@@ -41,6 +41,12 @@ export async function saveEntry(barcode: string, name: string, per100g: Macros, 
   });
 }
 
+export async function getEntryTimestamps(): Promise<number[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ created_at: number }>('SELECT created_at FROM entries');
+  return rows.map((r) => r.created_at);
+}
+
 export async function getTodayEntries(): Promise<TodayEntry[]> {
   const db = await getDb();
   const startOfToday = new Date();
