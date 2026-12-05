@@ -1,6 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 import { Macros, entryMacros } from './macros';
 
+export type Food = { barcode: string; name: string; per100g: Macros };
 export type TodayEntry = { id: number; name: string; grams: number; macros: Macros };
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -39,6 +40,21 @@ export async function saveEntry(barcode: string, name: string, per100g: Macros, 
     );
     await db.runAsync('INSERT INTO entries (barcode, grams, created_at) VALUES (?, ?, ?)', barcode, grams, now);
   });
+}
+
+export async function getFood(barcode: string): Promise<Food | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ barcode: string; name: string; carbs: number; protein: number; fat: number }>(
+    'SELECT barcode, name, carbs, protein, fat FROM foods WHERE barcode = ?',
+    barcode,
+  );
+  if (!row) return null;
+  return { barcode: row.barcode, name: row.name, per100g: { carbs: row.carbs, protein: row.protein, fat: row.fat } };
+}
+
+export async function saveEntryForFood(barcode: string, grams: number) {
+  const db = await getDb();
+  await db.runAsync('INSERT INTO entries (barcode, grams, created_at) VALUES (?, ?, ?)', barcode, grams, Date.now());
 }
 
 export async function getTodayEntries(): Promise<TodayEntry[]> {

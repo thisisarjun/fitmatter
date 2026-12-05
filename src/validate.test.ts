@@ -1,4 +1,17 @@
-import { parseAddForm } from './validate';
+import { parseAddForm, parseGrams } from './validate';
+
+describe('parseGrams', () => {
+  it.each([
+    ['40', 40],
+    [' 2,5 ', 2.5],
+    ['0', null],
+    ['', null],
+    ['-3', null],
+    ['abc', null],
+  ])('parses %j as %j', (text, expected) => {
+    expect(parseGrams(text)).toBe(expected);
+  });
+});
 
 const valid = { barcode: '123', name: 'Oats', carbs: '60', protein: '10', fat: '7', grams: '40' };
 

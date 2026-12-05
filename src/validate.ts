@@ -16,6 +16,11 @@ function nonNegative(text: string): number | null {
   return text.trim() !== '' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+export function parseGrams(text: string): number | null {
+  const grams = nonNegative(text);
+  return grams !== null && grams > 0 ? grams : null;
+}
+
 export function parseAddForm(form: AddForm): ParsedAdd | { error: string } {
   const barcode = form.barcode.trim();
   const name = form.name.trim();

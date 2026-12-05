@@ -2,21 +2,41 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AddScreen } from './src/AddScreen';
+import { Food, getFood } from './src/db';
 import { HomeScreen } from './src/HomeScreen';
+import { LogFoodScreen } from './src/LogFoodScreen';
+import { ScanScreen } from './src/ScanScreen';
+
+type Screen =
+  | { name: 'home' }
+  | { name: 'scan' }
+  | { name: 'form'; barcode?: string }
+  | { name: 'log'; food: Food };
 
 export default function App() {
-  const [adding, setAdding] = useState(false);
+  const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  const home = () => setScreen({ name: 'home' });
+
+  async function onScanned(barcode: string) {
+    const food = await getFood(barcode).catch(() => null);
+    setScreen(food ? { name: 'log', food } : { name: 'form', barcode });
+  }
 
   return (
     <SafeAreaProvider>
-      {adding ? (
-        <AddScreen
-          onCancel={() => setAdding(false)}
-          onDone={() => setAdding(false)}
-        />
-      ) : (
-        <HomeScreen onAdd={() => setAdding(true)} />
+      {screen.name === 'home' && <HomeScreen onAdd={() => setScreen({ name: 'scan' })} />}
+      {screen.name === 'scan' && (
+        <ScanScreen onScanned={onScanned} onType={() => setScreen({ name: 'form' })} onCancel={home} />
       )}
+      {screen.name === 'form' && (
+        <AddScreen
+          initialBarcode={screen.barcode}
+          onCancel={home}
+          onDone={home}
+          onKnownFood={(food) => setScreen({ name: 'log', food })}
+        />
+      )}
+      {screen.name === 'log' && <LogFoodScreen food={screen.food} onCancel={home} onDone={home} />}
       <StatusBar style="auto" />
     </SafeAreaProvider>
   );
