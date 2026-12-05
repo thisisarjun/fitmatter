@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Food, getFood, saveEntry } from './db';
@@ -24,6 +24,7 @@ export function AddScreen({ initialBarcode = '', onDone, onCancel, onKnownFood }
   const [form, setForm] = useState<AddForm>({ barcode: initialBarcode, name: '', carbs: '', protein: '', fat: '', grams: '' });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
 
   async function save() {
     const parsed = parseAddForm(form);
@@ -31,6 +32,8 @@ export function AddScreen({ initialBarcode = '', onDone, onCancel, onKnownFood }
       setError(parsed.error);
       return;
     }
+    if (inFlight.current) return;
+    inFlight.current = true;
     setSaving(true);
     try {
       const existing = await getFood(parsed.barcode);
@@ -42,6 +45,7 @@ export function AddScreen({ initialBarcode = '', onDone, onCancel, onKnownFood }
       onDone();
     } catch {
       setError('Could not save, try again');
+      inFlight.current = false;
       setSaving(false);
     }
   }

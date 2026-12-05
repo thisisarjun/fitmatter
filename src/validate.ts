@@ -1,3 +1,4 @@
+import { normalizeBarcode } from './barcode';
 import { Macros } from './macros';
 
 export type AddForm = {
@@ -22,7 +23,7 @@ export function parseGrams(text: string): number | null {
 }
 
 export function parseAddForm(form: AddForm): ParsedAdd | { error: string } {
-  const barcode = form.barcode.trim();
+  const barcode = normalizeBarcode(form.barcode);
   const name = form.name.trim();
   if (!barcode) return { error: 'Barcode is required' };
   if (!name) return { error: 'Name is required' };

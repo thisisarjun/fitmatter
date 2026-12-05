@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AddScreen } from './src/AddScreen';
+import { normalizeBarcode } from './src/barcode';
 import { Food, getFood } from './src/db';
 import { HomeScreen } from './src/HomeScreen';
 import { LogFoodScreen } from './src/LogFoodScreen';
@@ -17,7 +18,8 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const home = () => setScreen({ name: 'home' });
 
-  async function onScanned(barcode: string) {
+  async function onScanned(raw: string) {
+    const barcode = normalizeBarcode(raw);
     const food = await getFood(barcode).catch(() => null);
     setScreen(food ? { name: 'log', food } : { name: 'form', barcode });
   }

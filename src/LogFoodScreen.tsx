@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, StyleSheet, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Food, saveEntryForFood } from './db';
@@ -8,6 +8,7 @@ export function LogFoodScreen({ food, onDone, onCancel }: { food: Food; onDone: 
   const [grams, setGrams] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
 
   async function save() {
     const value = parseGrams(grams);
@@ -15,12 +16,15 @@ export function LogFoodScreen({ food, onDone, onCancel }: { food: Food; onDone: 
       setError('Grams must be more than 0');
       return;
     }
+    if (inFlight.current) return;
+    inFlight.current = true;
     setSaving(true);
     try {
       await saveEntryForFood(food.barcode, value);
       onDone();
     } catch {
       setError('Could not save, try again');
+      inFlight.current = false;
       setSaving(false);
     }
   }
