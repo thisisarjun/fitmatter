@@ -2,3 +2,4 @@ node_modules/
 .expo/
 .omc/
 .DS_Store
+.superpowers/
