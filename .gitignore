@@ -42,3 +42,4 @@ yarn-error.*
 
 .omc/
 .superpowers/
+.claude/worktrees/
