@@ -62,3 +62,8 @@ export async function getTodayEntries(): Promise<TodayEntry[]> {
     macros: entryMacros({ carbs, protein, fat }, rest.grams),
   }));
 }
+
+export async function deleteEntry(id: number) {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM entries WHERE id = ?', id);
+}

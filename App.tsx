@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AddScreen } from './src/AddScreen';
 import { HomeScreen } from './src/HomeScreen';
@@ -8,6 +9,7 @@ export default function App() {
   const [adding, setAdding] = useState(false);
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       {adding ? (
         <AddScreen
@@ -19,5 +21,6 @@ export default function App() {
       )}
       <StatusBar style="auto" />
     </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
