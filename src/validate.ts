@@ -1,0 +1,33 @@
+import { Macros } from './macros';
+
+export type AddForm = {
+  barcode: string;
+  name: string;
+  carbs: string;
+  protein: string;
+  fat: string;
+  grams: string;
+};
+
+export type ParsedAdd = { barcode: string; name: string; macros: Macros; grams: number };
+
+function nonNegative(text: string): number | null {
+  const value = Number(text.trim());
+  return text.trim() !== '' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+export function parseAddForm(form: AddForm): ParsedAdd | { error: string } {
+  const barcode = form.barcode.trim();
+  const name = form.name.trim();
+  if (!barcode) return { error: 'Barcode is required' };
+  if (!name) return { error: 'Name is required' };
+  const carbs = nonNegative(form.carbs);
+  const protein = nonNegative(form.protein);
+  const fat = nonNegative(form.fat);
+  if (carbs === null || protein === null || fat === null) {
+    return { error: 'Macros must be numbers of 0 or more' };
+  }
+  const grams = nonNegative(form.grams);
+  if (grams === null || grams <= 0) return { error: 'Grams must be more than 0' };
+  return { barcode, name, macros: { carbs, protein, fat }, grams };
+}

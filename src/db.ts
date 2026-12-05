@@ -1,0 +1,58 @@
+import * as SQLite from 'expo-sqlite';
+import { Macros, entryMacros } from './macros';
+
+export type TodayEntry = { id: number; name: string; grams: number; macros: Macros };
+
+let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+
+function getDb() {
+  dbPromise ??= SQLite.openDatabaseAsync('fitmatter.db').then(async (db) => {
+    await db.execAsync(`
+      PRAGMA foreign_keys = ON;
+      CREATE TABLE IF NOT EXISTS foods (
+        barcode TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        carbs REAL NOT NULL,
+        protein REAL NOT NULL,
+        fat REAL NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        barcode TEXT NOT NULL REFERENCES foods(barcode),
+        grams REAL NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+    `);
+    return db;
+  });
+  return dbPromise;
+}
+
+export async function saveEntry(barcode: string, name: string, per100g: Macros, grams: number) {
+  const db = await getDb();
+  const now = Date.now();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'INSERT OR IGNORE INTO foods (barcode, name, carbs, protein, fat, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      barcode, name, per100g.carbs, per100g.protein, per100g.fat, now,
+    );
+    await db.runAsync('INSERT INTO entries (barcode, grams, created_at) VALUES (?, ?, ?)', barcode, grams, now);
+  });
+}
+
+export async function getTodayEntries(): Promise<TodayEntry[]> {
+  const db = await getDb();
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const rows = await db.getAllAsync<{ id: number; name: string; grams: number; carbs: number; protein: number; fat: number }>(
+    `SELECT e.id, f.name, e.grams, f.carbs, f.protein, f.fat
+     FROM entries e JOIN foods f ON f.barcode = e.barcode
+     WHERE e.created_at >= ? ORDER BY e.created_at DESC`,
+    startOfToday.getTime(),
+  );
+  return rows.map(({ carbs, protein, fat, ...rest }) => ({
+    ...rest,
+    macros: entryMacros({ carbs, protein, fat }, rest.grams),
+  }));
+}
