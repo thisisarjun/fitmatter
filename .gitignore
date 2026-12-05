@@ -1,8 +1,3 @@
-node_modules/
-.expo/
-.omc/
-.DS_Store
-.superpowers/
 # Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 
 # dependencies
@@ -44,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+.omc/
+.superpowers/

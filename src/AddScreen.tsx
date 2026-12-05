@@ -16,6 +16,7 @@ const fields: { key: keyof AddForm; label: string; numeric: boolean }[] = [
 export function AddScreen({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [form, setForm] = useState<AddForm>({ barcode: '', name: '', carbs: '', protein: '', fat: '', grams: '' });
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   async function save() {
     const parsed = parseAddForm(form);
@@ -23,8 +24,14 @@ export function AddScreen({ onDone, onCancel }: { onDone: () => void; onCancel: 
       setError(parsed.error);
       return;
     }
-    await saveEntry(parsed.barcode, parsed.name, parsed.macros, parsed.grams);
-    onDone();
+    setSaving(true);
+    try {
+      await saveEntry(parsed.barcode, parsed.name, parsed.macros, parsed.grams);
+      onDone();
+    } catch {
+      setError('Could not save, try again');
+      setSaving(false);
+    }
   }
 
   return (
@@ -36,12 +43,12 @@ export function AddScreen({ onDone, onCancel }: { onDone: () => void; onCancel: 
             style={styles.input}
             placeholder={label}
             value={form[key]}
-            keyboardType={numeric ? 'decimal-pad' : 'default'}
+            keyboardType={key === 'barcode' ? 'number-pad' : numeric ? 'decimal-pad' : 'default'}
             onChangeText={(text) => setForm({ ...form, [key]: text })}
           />
         ))}
         {error && <Text style={styles.error}>{error}</Text>}
-        <Button title="Save" onPress={save} />
+        <Button title="Save" disabled={saving} onPress={save} />
         <Button title="Cancel" color="#888" onPress={onCancel} />
       </ScrollView>
     </SafeAreaView>

@@ -12,7 +12,7 @@ export type AddForm = {
 export type ParsedAdd = { barcode: string; name: string; macros: Macros; grams: number };
 
 function nonNegative(text: string): number | null {
-  const value = Number(text.trim());
+  const value = Number(text.trim().replace(',', '.'));
   return text.trim() !== '' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 

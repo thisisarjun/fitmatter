@@ -23,6 +23,10 @@ describe('parseAddForm', () => {
     expect(parseAddForm({ ...valid, ...override })).toHaveProperty('error');
   });
 
+  it('accepts a comma decimal separator', () => {
+    expect(parseAddForm({ ...valid, carbs: '1,5' })).toHaveProperty('macros.carbs', 1.5);
+  });
+
   it('allows zero macros', () => {
     expect(parseAddForm({ ...valid, carbs: '0' })).not.toHaveProperty('error');
   });

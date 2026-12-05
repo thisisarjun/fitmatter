@@ -6,20 +6,16 @@ import { HomeScreen } from './src/HomeScreen';
 
 export default function App() {
   const [adding, setAdding] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
 
   return (
     <SafeAreaProvider>
       {adding ? (
         <AddScreen
           onCancel={() => setAdding(false)}
-          onDone={() => {
-            setAdding(false);
-            setRefreshKey((k) => k + 1);
-          }}
+          onDone={() => setAdding(false)}
         />
       ) : (
-        <HomeScreen onAdd={() => setAdding(true)} refreshKey={refreshKey} />
+        <HomeScreen onAdd={() => setAdding(true)} />
       )}
       <StatusBar style="auto" />
     </SafeAreaProvider>

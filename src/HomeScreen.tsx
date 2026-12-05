@@ -4,13 +4,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { TodayEntry, getTodayEntries } from './db';
 import { totalMacros } from './macros';
 
-export function HomeScreen({ onAdd, refreshKey }: { onAdd: () => void; refreshKey: number }) {
+export function HomeScreen({ onAdd }: { onAdd: () => void }) {
   const [entries, setEntries] = useState<TodayEntry[]>([]);
 
   const load = useCallback(async () => setEntries(await getTodayEntries()), []);
   useEffect(() => {
     load();
-  }, [load, refreshKey]);
+  }, [load]);
 
   const total = totalMacros(entries.map((e) => e.macros));
 
