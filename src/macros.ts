@@ -9,6 +9,12 @@ export function entryMacros(per100g: Macros, grams: number): Macros {
   };
 }
 
+export function macroSplit(total: Macros): Macros {
+  const grams = total.carbs + total.protein + total.fat;
+  if (grams === 0) return { carbs: 0, protein: 0, fat: 0 };
+  return { carbs: total.carbs / grams, protein: total.protein / grams, fat: total.fat / grams };
+}
+
 export function totalMacros(entries: Macros[]): Macros {
   return entries.reduce(
     (sum, m) => ({

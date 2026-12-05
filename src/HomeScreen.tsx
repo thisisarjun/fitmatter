@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TodayEntry, getTodayEntries } from './db';
+import { MacroRing } from './MacroRing';
 import { totalMacros } from './macros';
 
 export function HomeScreen({ onAdd }: { onAdd: () => void }) {
@@ -20,6 +21,7 @@ export function HomeScreen({ onAdd }: { onAdd: () => void }) {
       <Text style={styles.totals}>
         Carbs {total.carbs.toFixed(1)}g · Protein {total.protein.toFixed(1)}g · Fat {total.fat.toFixed(1)}g
       </Text>
+      <MacroRing total={total} />
       <FlatList
         data={entries}
         keyExtractor={(e) => String(e.id)}
