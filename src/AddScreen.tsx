@@ -8,7 +8,7 @@ import { useTheme } from './theme';
 import { AddForm, parseAddForm } from './validate';
 
 const fields: { key: keyof AddForm; label: string; keyboardType: 'number-pad' | 'decimal-pad' | 'default' }[] = [
-  { key: 'barcode', label: 'Barcode', keyboardType: 'number-pad' },
+  { key: 'barcode', label: 'Barcode (optional)', keyboardType: 'number-pad' },
   { key: 'name', label: 'Name', keyboardType: 'default' },
   { key: 'carbs', label: 'Carbs per 100g', keyboardType: 'decimal-pad' },
   { key: 'protein', label: 'Protein per 100g', keyboardType: 'decimal-pad' },
@@ -49,7 +49,7 @@ export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone,
     inFlight.current = true;
     setSaving(true);
     try {
-      const existing = await getFood(parsed.barcode);
+      const existing = parsed.barcode ? await getFood(parsed.barcode) : null;
       if (existing) {
         onKnownFood(existing, form.grams);
         return;

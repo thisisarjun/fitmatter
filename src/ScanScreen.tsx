@@ -29,7 +29,7 @@ function RecentFoods({ onPick }: { onPick: (food: Food) => void }) {
       <ScrollView style={styles.recentList}>
         {foods.map((food) => (
           <Pressable
-            key={food.barcode}
+            key={food.id}
             accessibilityRole="button"
             style={styles.recentRow}
             onPress={() => onPick(food)}

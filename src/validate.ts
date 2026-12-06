@@ -10,7 +10,7 @@ export type AddForm = {
   grams: string;
 };
 
-export type ParsedAdd = { barcode: string; name: string; macros: Macros; grams: number };
+export type ParsedAdd = { barcode: string | null; name: string; macros: Macros; grams: number };
 
 function nonNegative(text: string): number | null {
   const value = Number(text.trim().replace(',', '.'));
@@ -23,9 +23,8 @@ export function parseGrams(text: string): number | null {
 }
 
 export function parseAddForm(form: AddForm): ParsedAdd | { error: string } {
-  const barcode = normalizeBarcode(form.barcode);
+  const barcode = normalizeBarcode(form.barcode) || null;
   const name = form.name.trim();
-  if (!barcode) return { error: 'Barcode is required' };
   if (!name) return { error: 'Name is required' };
   const carbs = nonNegative(form.carbs);
   const protein = nonNegative(form.protein);

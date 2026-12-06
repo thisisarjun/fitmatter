@@ -40,7 +40,6 @@ describe('parseAddForm', () => {
   });
 
   it.each([
-    ['barcode', { barcode: ' ' }],
     ['name', { name: '' }],
     ['negative macro', { fat: '-1' }],
     ['non-numeric macro', { carbs: 'abc' }],
@@ -48,6 +47,10 @@ describe('parseAddForm', () => {
     ['zero grams', { grams: '0' }],
   ])('rejects invalid %s', (_, override) => {
     expect(parseAddForm({ ...valid, ...override })).toHaveProperty('error');
+  });
+
+  it('parses a blank barcode as none', () => {
+    expect(parseAddForm({ ...valid, barcode: ' ' })).toMatchObject({ barcode: null });
   });
 
   it('accepts a comma decimal separator', () => {

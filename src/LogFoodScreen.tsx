@@ -25,7 +25,7 @@ export function LogFoodScreen({ food, initialGrams = '', notice, onDone, onCance
     inFlight.current = true;
     setSaving(true);
     try {
-      await saveEntryForFood(food.barcode, value);
+      await saveEntryForFood(food.id, value);
       onDone();
     } catch {
       setError('Could not save, try again');
