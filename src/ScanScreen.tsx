@@ -1,8 +1,10 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { Button, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from './Button';
 import { Food, getRecentFoods } from './db';
+import { useTheme } from './theme';
 
 type Props = {
   onScanned: (barcode: string) => void;
@@ -12,6 +14,7 @@ type Props = {
 };
 
 function RecentFoods({ onPick }: { onPick: (food: Food) => void }) {
+  const theme = useTheme();
   const [foods, setFoods] = useState<Food[] | null>(null);
 
   useEffect(() => {
@@ -20,14 +23,19 @@ function RecentFoods({ onPick }: { onPick: (food: Food) => void }) {
 
   if (!foods) return null;
   return (
-    <View style={styles.recent}>
-      <Text style={styles.recentTitle}>Recent</Text>
-      {foods.length === 0 && <Text style={styles.recentEmpty}>Nothing logged yet.</Text>}
+    <View style={[styles.recent, { backgroundColor: theme.background }]}>
+      <Text style={[styles.recentTitle, { color: theme.textMuted }]}>Recent</Text>
+      {foods.length === 0 && <Text style={[styles.recentEmpty, { color: theme.textMuted }]}>Nothing logged yet.</Text>}
       <ScrollView style={styles.recentList}>
         {foods.map((food) => (
-          <TouchableOpacity key={food.barcode} style={styles.recentRow} onPress={() => onPick(food)}>
-            <Text style={styles.recentName}>{food.name}</Text>
-          </TouchableOpacity>
+          <Pressable
+            key={food.barcode}
+            accessibilityRole="button"
+            style={styles.recentRow}
+            onPress={() => onPick(food)}
+          >
+            <Text style={[styles.recentName, { color: theme.text }]}>{food.name}</Text>
+          </Pressable>
         ))}
       </ScrollView>
     </View>
@@ -35,18 +43,23 @@ function RecentFoods({ onPick }: { onPick: (food: Food) => void }) {
 }
 
 export function ScanScreen({ onScanned, onPickFood, onType, onCancel }: Props) {
+  const theme = useTheme();
   const [permission, requestPermission] = useCameraPermissions();
   const handled = useRef(false);
 
-  if (!permission) return <SafeAreaView style={styles.container} />;
+  if (!permission) return <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} />;
 
   if (!permission.granted) {
     return (
-      <SafeAreaView style={styles.container}>
-        <Text style={styles.message}>Camera access is needed to scan barcodes. You can also type a Food in.</Text>
-        {permission.canAskAgain && <Button title="Allow camera" onPress={requestPermission} />}
-        <Button title="Type it in" onPress={onType} />
-        <Button title="Cancel" color="#888" onPress={onCancel} />
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <Text style={[styles.message, { color: theme.text }]}>
+          Camera access is needed to scan barcodes. You can also type a Food in.
+        </Text>
+        <View style={styles.actions}>
+          {permission.canAskAgain && <Button title="Allow camera" onPress={requestPermission} />}
+          <Button title="Type it in" variant="secondary" onPress={onType} />
+          <Button title="Cancel" variant="secondary" onPress={onCancel} />
+        </View>
         <RecentFoods onPick={onPickFood} />
       </SafeAreaView>
     );
@@ -65,22 +78,25 @@ export function ScanScreen({ onScanned, onPickFood, onType, onCancel }: Props) {
       />
       <SafeAreaView style={styles.overlay}>
         <RecentFoods onPick={onPickFood} />
-        <Button title="Type it in" color="#fff" onPress={onType} />
-        <Button title="Cancel" color="#fff" onPress={onCancel} />
+        <View style={styles.actions}>
+          <Button title="Type it in" onPress={onType} />
+          <Button title="Cancel" variant="secondary" onPress={onCancel} />
+        </View>
       </SafeAreaView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, justifyContent: 'center' },
+  container: { flex: 1, padding: 24, justifyContent: 'center' },
   camera: { flex: 1 },
-  message: { fontSize: 16, marginBottom: 16, textAlign: 'center' },
-  recent: { backgroundColor: '#fff', padding: 12, margin: 12, borderRadius: 8 },
-  recentTitle: { fontSize: 16, fontWeight: '600', marginBottom: 4 },
-  recentEmpty: { color: '#666' },
+  message: { fontSize: 17, marginBottom: 24, textAlign: 'center' },
+  actions: { gap: 12, paddingHorizontal: 24, paddingBottom: 8 },
+  recent: { padding: 16, margin: 24, borderRadius: 20 },
+  recentTitle: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 },
+  recentEmpty: { fontSize: 17 },
   recentList: { maxHeight: 220 },
-  recentRow: { paddingVertical: 10 },
-  recentName: { fontSize: 16 },
+  recentRow: { paddingVertical: 12 },
+  recentName: { fontSize: 17 },
   overlay: { flex: 1, justifyContent: 'flex-end' },
 });

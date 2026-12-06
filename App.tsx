@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AddScreen } from './src/AddScreen';
@@ -10,6 +10,7 @@ import { HomeScreen } from './src/HomeScreen';
 import { LogFoodScreen } from './src/LogFoodScreen';
 import { lookupProduct, Product } from './src/openFoodFacts';
 import { ScanScreen } from './src/ScanScreen';
+import { useTheme } from './src/theme';
 
 type Screen =
   | { name: 'home' }
@@ -19,6 +20,7 @@ type Screen =
   | { name: 'log'; food: Food };
 
 export default function App() {
+  const theme = useTheme();
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const home = () => setScreen({ name: 'home' });
 
@@ -41,33 +43,40 @@ export default function App() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-    <SafeAreaProvider>
-      {screen.name === 'home' && <HomeScreen onAdd={() => setScreen({ name: 'scan' })} />}
-      {screen.name === 'scan' && (
-        <ScanScreen
-          onScanned={onScanned}
-          onPickFood={(food) => setScreen({ name: 'log', food })}
-          onType={() => setScreen({ name: 'form' })} onCancel={home} />
-      )}
-      {screen.name === 'lookup' && (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator size="large" />
-        </View>
-      )}
-      {screen.name === 'form' && (
-        <AddScreen
-          initialBarcode={screen.barcode}
-          initialProduct={screen.product}
-          notice={screen.notice}
-          onCancel={home}
-          onDone={home}
-          onKnownFood={(food) => setScreen({ name: 'log', food })}
-        />
-      )}
-      {screen.name === 'log' && <LogFoodScreen food={screen.food} onCancel={home} onDone={home} />}
-      <StatusBar style="auto" />
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={styles.fill}>
+      <SafeAreaProvider>
+        {screen.name === 'home' && <HomeScreen onAdd={() => setScreen({ name: 'scan' })} />}
+        {screen.name === 'scan' && (
+          <ScanScreen
+            onScanned={onScanned}
+            onPickFood={(food) => setScreen({ name: 'log', food })}
+            onType={() => setScreen({ name: 'form' })}
+            onCancel={home}
+          />
+        )}
+        {screen.name === 'lookup' && (
+          <View style={[styles.center, { backgroundColor: theme.background }]}>
+            <ActivityIndicator size="large" />
+          </View>
+        )}
+        {screen.name === 'form' && (
+          <AddScreen
+            initialBarcode={screen.barcode}
+            initialProduct={screen.product}
+            notice={screen.notice}
+            onCancel={home}
+            onDone={home}
+            onKnownFood={(food) => setScreen({ name: 'log', food })}
+          />
+        )}
+        {screen.name === 'log' && <LogFoodScreen food={screen.food} onCancel={home} onDone={home} />}
+        <StatusBar style="auto" />
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+});

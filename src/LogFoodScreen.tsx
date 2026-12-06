@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react';
-import { Button, StyleSheet, Text, TextInput } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from './Button';
 import { Food, saveEntryForFood } from './db';
+import { useTheme } from './theme';
 import { parseGrams } from './validate';
 
 export function LogFoodScreen({ food, onDone, onCancel }: { food: Food; onDone: () => void; onCancel: () => void }) {
+  const theme = useTheme();
   const [grams, setGrams] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -30,30 +33,40 @@ export function LogFoodScreen({ food, onDone, onCancel }: { food: Food; onDone: 
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <Text style={styles.name}>{food.name}</Text>
-      <Text style={styles.macros}>
-        Per 100g: {food.per100g.carbs}g carbs, {food.per100g.protein}g protein, {food.per100g.fat}g fat
-      </Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <Text style={[styles.name, { color: theme.text }]}>{food.name}</Text>
+      <Text style={[styles.per, { color: theme.textMuted }]}>Per 100g</Text>
+      <View style={styles.macros}>
+        <Text style={[styles.macro, { color: theme.carbs }]}>C {food.per100g.carbs}g</Text>
+        <Text style={[styles.macro, { color: theme.protein }]}>P {food.per100g.protein}g</Text>
+        <Text style={[styles.macro, { color: theme.fat }]}>F {food.per100g.fat}g</Text>
+      </View>
       <TextInput
-        style={styles.input}
+        style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
         placeholder="Grams eaten"
+        placeholderTextColor={theme.textMuted}
+        accessibilityLabel="Grams eaten"
         value={grams}
         keyboardType="decimal-pad"
         autoFocus
         onChangeText={setGrams}
       />
-      {error && <Text style={styles.error}>{error}</Text>}
-      <Button title="Save" disabled={saving} onPress={save} />
-      <Button title="Cancel" color="#888" onPress={onCancel} />
+      {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
+      <View style={styles.actions}>
+        <Button title="Save" disabled={saving} onPress={save} />
+        <Button title="Cancel" variant="secondary" onPress={onCancel} />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  name: { fontSize: 22, fontWeight: '600', marginBottom: 4 },
-  macros: { color: '#555', marginBottom: 16 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, marginBottom: 12, fontSize: 16 },
-  error: { color: '#c00', marginBottom: 12 },
+  container: { flex: 1, padding: 24 },
+  name: { fontSize: 28, fontWeight: '700', marginBottom: 8 },
+  per: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 },
+  macros: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 4, marginBottom: 24 },
+  macro: { fontSize: 17, fontWeight: '600' },
+  input: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17, marginBottom: 12 },
+  error: { fontSize: 15, marginBottom: 12 },
+  actions: { gap: 12, marginTop: 12 },
 });

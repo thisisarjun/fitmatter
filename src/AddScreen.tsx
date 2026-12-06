@@ -1,17 +1,19 @@
 import { useRef, useState } from 'react';
-import { Button, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from './Button';
 import { Food, getFood, saveEntry } from './db';
 import { Product } from './openFoodFacts';
+import { useTheme } from './theme';
 import { AddForm, parseAddForm } from './validate';
 
-const fields: { key: keyof AddForm; label: string; numeric: boolean }[] = [
-  { key: 'barcode', label: 'Barcode', numeric: true },
-  { key: 'name', label: 'Name', numeric: false },
-  { key: 'carbs', label: 'Carbs per 100g', numeric: true },
-  { key: 'protein', label: 'Protein per 100g', numeric: true },
-  { key: 'fat', label: 'Fat per 100g', numeric: true },
-  { key: 'grams', label: 'Grams eaten', numeric: true },
+const fields: { key: keyof AddForm; label: string; keyboardType: 'number-pad' | 'decimal-pad' | 'default' }[] = [
+  { key: 'barcode', label: 'Barcode', keyboardType: 'number-pad' },
+  { key: 'name', label: 'Name', keyboardType: 'default' },
+  { key: 'carbs', label: 'Carbs per 100g', keyboardType: 'decimal-pad' },
+  { key: 'protein', label: 'Protein per 100g', keyboardType: 'decimal-pad' },
+  { key: 'fat', label: 'Fat per 100g', keyboardType: 'decimal-pad' },
+  { key: 'grams', label: 'Grams eaten', keyboardType: 'decimal-pad' },
 ];
 
 type Props = {
@@ -24,6 +26,7 @@ type Props = {
 };
 
 export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone, onCancel, onKnownFood }: Props) {
+  const theme = useTheme();
   const [form, setForm] = useState<AddForm>({
     barcode: initialBarcode,
     name: initialProduct?.name ?? '',
@@ -61,30 +64,38 @@ export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone,
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView keyboardShouldPersistTaps="handled">
-        {fields.map(({ key, label, numeric }) => (
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={[styles.title, { color: theme.text }]}>New Food</Text>
+        {fields.map(({ key, label, keyboardType }) => (
           <TextInput
             key={key}
-            style={styles.input}
+            style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
             placeholder={label}
+            placeholderTextColor={theme.textMuted}
+            accessibilityLabel={label}
             value={form[key]}
-            keyboardType={key === 'barcode' ? 'number-pad' : numeric ? 'decimal-pad' : 'default'}
+            keyboardType={keyboardType}
             onChangeText={(text) => setForm({ ...form, [key]: text })}
           />
         ))}
-        {notice && <Text style={styles.notice}>{notice}</Text>}
-        {error && <Text style={styles.error}>{error}</Text>}
-        <Button title="Save" disabled={saving} onPress={save} />
-        <Button title="Cancel" color="#888" onPress={onCancel} />
+        {notice && <Text style={[styles.notice, { color: theme.textMuted }]}>{notice}</Text>}
+        {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
+        <View style={styles.actions}>
+          <Button title="Save" disabled={saving} onPress={save} />
+          <Button title="Cancel" variant="secondary" onPress={onCancel} />
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, marginBottom: 12, fontSize: 16 },
-  notice: { color: '#555', marginBottom: 12 },
-  error: { color: '#c00', marginBottom: 12 },
+  container: { flex: 1 },
+  content: { padding: 24, gap: 12 },
+  title: { fontSize: 34, fontWeight: '700', marginBottom: 12 },
+  input: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
+  notice: { fontSize: 15 },
+  error: { fontSize: 15 },
+  actions: { gap: 12, marginTop: 12 },
 });

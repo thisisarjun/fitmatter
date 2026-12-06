@@ -1,13 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from './Button';
 import { TodayEntry, deleteEntry, getEntryTimestamps, getTodayEntries } from './db';
 import { MacroRing } from './MacroRing';
 import { totalMacros } from './macros';
 import { streak } from './streak';
+import { useTheme } from './theme';
+
+const MACROS = [
+  { key: 'carbs', letter: 'C', label: 'Carbs' },
+  { key: 'protein', letter: 'P', label: 'Protein' },
+  { key: 'fat', letter: 'F', label: 'Fat' },
+] as const;
 
 export function HomeScreen({ onAdd }: { onAdd: () => void }) {
+  const theme = useTheme();
   const [entries, setEntries] = useState<TodayEntry[]>([]);
   const [streakDays, setStreakDays] = useState(0);
 
@@ -21,22 +30,40 @@ export function HomeScreen({ onAdd }: { onAdd: () => void }) {
 
   const total = totalMacros(entries.map((e) => e.macros));
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>Today</Text>
-      <Text style={styles.streak}>Streak: {streakDays}</Text>
-      <Text style={styles.totals}>
-        Carbs {total.carbs.toFixed(1)}g · Protein {total.protein.toFixed(1)}g · Fat {total.fat.toFixed(1)}g
-      </Text>
+  const header = (
+    <View>
+      <View style={styles.titleRow}>
+        <Text style={[styles.title, { color: theme.text }]}>Today</Text>
+        <View style={[styles.pill, { backgroundColor: theme.surface }]}>
+          <Text style={[styles.pillText, { color: theme.text }]}>{streakDays}-day Streak</Text>
+        </View>
+      </View>
       <MacroRing total={total} />
+      <View style={styles.totals}>
+        {MACROS.map(({ key, label }) => (
+          <View key={key} style={styles.total}>
+            <Text style={[styles.totalValue, { color: theme[key] }]}>{total[key].toFixed(0)}g</Text>
+            <Text style={[styles.totalLabel, { color: theme.textMuted }]}>{label}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={[styles.section, { color: theme.textMuted }]}>Entries</Text>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <FlatList
+        style={styles.list}
+        contentContainerStyle={styles.listContent}
         data={entries}
         keyExtractor={(e) => String(e.id)}
-        ListEmptyComponent={<Text style={styles.empty}>No entries yet today</Text>}
+        ListHeaderComponent={header}
+        ListEmptyComponent={<Text style={[styles.empty, { color: theme.textMuted }]}>No entries yet today</Text>}
         renderItem={({ item }) => (
           <Swipeable
             renderRightActions={() => (
-              <View style={styles.deleteAction}>
+              <View style={[styles.deleteAction, { backgroundColor: theme.danger }]}>
                 <Text style={styles.deleteText}>Delete</Text>
               </View>
             )}
@@ -45,28 +72,47 @@ export function HomeScreen({ onAdd }: { onAdd: () => void }) {
               await load();
             }}
           >
-            <View style={styles.row}>
-              <Text style={styles.name}>{item.name} · {item.grams}g</Text>
-              <Text>
-                C {item.macros.carbs.toFixed(1)} · P {item.macros.protein.toFixed(1)} · F {item.macros.fat.toFixed(1)}
-              </Text>
+            <View style={[styles.row, { backgroundColor: theme.background, borderColor: theme.border }]}>
+              <Text style={[styles.name, { color: theme.text }]}>{item.name}</Text>
+              <Text style={[styles.grams, { color: theme.textMuted }]}>{item.grams}g</Text>
+              <View style={styles.rowMacros}>
+                {MACROS.map(({ key, letter }) => (
+                  <Text key={key} style={[styles.rowMacro, { color: theme[key] }]}>
+                    {letter} {item.macros[key].toFixed(1)}
+                  </Text>
+                ))}
+              </View>
             </View>
           </Swipeable>
         )}
       />
-      <Button title="Add" onPress={onAdd} />
+      <View style={styles.footer}>
+        <Button title="Add" onPress={onAdd} />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  title: { fontSize: 28, fontWeight: '700' },
-  streak: { fontSize: 16, marginTop: 4 },
-  totals: { fontSize: 16, marginVertical: 12 },
-  empty: { color: '#888', marginTop: 24 },
-  deleteAction: { backgroundColor: '#d33', justifyContent: 'center', paddingHorizontal: 24 },
-  deleteText: { color: '#fff', fontWeight: '600' },
-  row: { paddingVertical: 8, backgroundColor: '#fff', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#ccc' },
-  name: { fontWeight: '600' },
+  container: { flex: 1 },
+  list: { flex: 1 },
+  listContent: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16 },
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 24 },
+  title: { fontSize: 34, fontWeight: '700' },
+  pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  pillText: { fontSize: 15, fontWeight: '600' },
+  totals: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 24, marginBottom: 32 },
+  total: { alignItems: 'center' },
+  totalValue: { fontSize: 28, fontWeight: '700' },
+  totalLabel: { fontSize: 15, marginTop: 2 },
+  section: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 },
+  empty: { fontSize: 17, paddingVertical: 24 },
+  deleteAction: { justifyContent: 'center', paddingHorizontal: 24 },
+  deleteText: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  row: { paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  name: { fontSize: 17, fontWeight: '600' },
+  grams: { fontSize: 15, marginTop: 2 },
+  rowMacros: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 6 },
+  rowMacro: { fontSize: 15, fontWeight: '600' },
+  footer: { paddingHorizontal: 24, paddingBottom: 8, paddingTop: 8 },
 });
