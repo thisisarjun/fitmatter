@@ -4,10 +4,10 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AddScreen } from './src/AddScreen';
 import { normalizeBarcode } from './src/barcode';
+import { Dashboards } from './src/Dashboards';
 import { EditEntryScreen } from './src/EditEntryScreen';
 import { Food, TodayEntry, getFood } from './src/db';
 import { GoalScreen } from './src/GoalScreen';
-import { HomeScreen } from './src/HomeScreen';
 import { LogFoodScreen } from './src/LogFoodScreen';
 import { Macros } from './src/macros';
 import { Meal } from './src/meals';
@@ -50,7 +50,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       {screen.name === 'home' && (
-        <HomeScreen
+        <Dashboards
           onAdd={() => setScreen({ name: 'scan' })}
           onEdit={(entry) => setScreen({ name: 'edit', entry })}
           onGoal={(goal) => setScreen({ name: 'goal', goal })}

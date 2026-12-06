@@ -109,6 +109,17 @@ export async function getTodayEntries(): Promise<TodayEntry[]> {
   }));
 }
 
+export async function getEntriesSince(start: number): Promise<{ createdAt: number; macros: Macros }[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ createdAt: number; carbs: number; protein: number; fat: number; grams: number }>(
+    `SELECT e.created_at AS createdAt, e.grams, f.carbs, f.protein, f.fat
+     FROM entries e JOIN foods f ON f.id = e.food_id
+     WHERE e.created_at >= ?`,
+    start,
+  );
+  return rows.map((r) => ({ createdAt: r.createdAt, macros: entryMacros(r, r.grams) }));
+}
+
 export async function deleteEntry(id: number) {
   const db = await getDb();
   await db.runAsync('DELETE FROM entries WHERE id = ?', id);

@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from './Button';
 import { TodayEntry, getEntryTimestamps, getGoal, getTodayEntries } from './db';
 import { MacroRing } from './MacroRing';
 import { Macros, goalShare, totalMacros } from './macros';
@@ -15,9 +13,9 @@ const MACROS = [
   { key: 'fat', letter: 'F', label: 'Fat' },
 ] as const;
 
-type Props = { onAdd: () => void; onEdit: (entry: TodayEntry) => void; onGoal: (goal: Macros | null) => void };
+type Props = { onEdit: (entry: TodayEntry) => void; onGoal: (goal: Macros | null) => void };
 
-export function HomeScreen({ onAdd, onEdit, onGoal }: Props) {
+export function HomeScreen({ onEdit, onGoal }: Props) {
   const theme = useTheme();
   const [entries, setEntries] = useState<TodayEntry[]>([]);
   const [streakDays, setStreakDays] = useState(0);
@@ -28,9 +26,10 @@ export function HomeScreen({ onAdd, onEdit, onGoal }: Props) {
 
   const load = useCallback(async () => {
     try {
-      setEntries(await getTodayEntries());
-      setStreakDays(streak(await getEntryTimestamps(), Date.now()));
-      setGoal(await getGoal());
+      const [today, timestamps, savedGoal] = await Promise.all([getTodayEntries(), getEntryTimestamps(), getGoal()]);
+      setEntries(today);
+      setStreakDays(streak(timestamps, Date.now()));
+      setGoal(savedGoal);
       setGoalLoaded(true);
       setError(null);
     } catch {
@@ -69,10 +68,12 @@ export function HomeScreen({ onAdd, onEdit, onGoal }: Props) {
             accessible={!!goal}
             accessibilityLabel={goal ? `${label}, ${total[key].toFixed(0)} of ${goal[key]} grams` : undefined}
           >
-            <Text style={[styles.totalValue, goal && styles.totalValueGoal, { color: theme[key] }]}>
+            <Text style={[styles.totalValue, goal && styles.totalValueGoal, { color: theme[key] }]} maxFontSizeMultiplier={1.3}>
               {total[key].toFixed(0)}{goal ? ` / ${goal[key]}` : ''}g
             </Text>
-            <Text style={[styles.totalLabel, { color: theme.textMuted }]}>{label}</Text>
+            <Text style={[styles.totalLabel, { color: theme.textMuted }]} maxFontSizeMultiplier={1.3}>
+              {label}
+            </Text>
             {goal && (
               <View style={[styles.bar, { backgroundColor: theme.surface }]}>
                 <View style={[styles.barFill, { backgroundColor: theme[key], width: `${goalShare(total[key], goal[key]) * 100}%` }]} />
@@ -86,7 +87,7 @@ export function HomeScreen({ onAdd, onEdit, onGoal }: Props) {
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={styles.container}>
       <SectionList
         stickySectionHeadersEnabled={false}
         style={styles.list}
@@ -118,10 +119,7 @@ export function HomeScreen({ onAdd, onEdit, onGoal }: Props) {
           </Pressable>
         )}
       />
-      <View style={styles.footer}>
-        <Button title="Add" onPress={onAdd} />
-      </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -150,5 +148,4 @@ const styles = StyleSheet.create({
   grams: { fontSize: 15, marginTop: 2 },
   rowMacros: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 6 },
   rowMacro: { fontSize: 15, fontWeight: '600' },
-  footer: { paddingHorizontal: 24, paddingBottom: 8, paddingTop: 8 },
 });

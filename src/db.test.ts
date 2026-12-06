@@ -165,3 +165,11 @@ test('keeps the Daily goal, replacing it on save, across reopening', async () =>
   launch();
   expect(await db.getGoal()).toEqual({ carbs: 180, protein: 160, fat: 50 });
 });
+
+test('gets Entries since a start time, inclusive', async () => {
+  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
+  const at = Date.now();
+
+  expect(await db.getEntriesSince(at)).toEqual([{ createdAt: at, macros }]);
+  expect(await db.getEntriesSince(at + 1)).toEqual([]);
+});
