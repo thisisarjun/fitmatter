@@ -65,7 +65,7 @@ export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone,
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text style={[styles.title, { color: theme.text }]}>New Food</Text>
         {fields.map(({ key, label, keyboardType }) => (
           <TextInput
