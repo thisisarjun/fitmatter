@@ -51,16 +51,18 @@ export function ScanScreen({ onScanned, onPickFood, onType, onCancel }: Props) {
 
   if (!permission.granted) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-        <Text style={[styles.message, { color: theme.text }]}>
-          Camera access is needed to scan barcodes. You can also type a Food in.
-        </Text>
-        <View style={styles.actions}>
-          {permission.canAskAgain && <Button title="Allow camera" onPress={requestPermission} />}
-          <Button title="Type it in" variant="secondary" onPress={onType} />
-          <Button title="Cancel" variant="secondary" onPress={onCancel} />
-        </View>
+      <SafeAreaView style={[styles.fill, { backgroundColor: theme.background }]}>
+        <ScrollView contentContainerStyle={styles.container}>
+          <Text style={[styles.message, { color: theme.text }]}>
+            Camera access is needed to scan barcodes. You can also type a Food in.
+          </Text>
+          <View style={styles.actions}>
+            {permission.canAskAgain && <Button title="Allow camera" onPress={requestPermission} />}
+            <Button title="Type it in" variant="secondary" onPress={onType} />
+            <Button title="Cancel" variant="secondary" onPress={onCancel} />
+          </View>
         <RecentFoods onPick={onPickFood} />
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -88,7 +90,8 @@ export function ScanScreen({ onScanned, onPickFood, onType, onCancel }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, justifyContent: 'center' },
+  fill: { flex: 1 },
+  container: { flexGrow: 1, padding: 24, justifyContent: 'center' },
   camera: { flex: 1 },
   message: { fontSize: 17, marginBottom: 24, textAlign: 'center' },
   actions: { gap: 12, paddingHorizontal: 24, paddingBottom: 8 },

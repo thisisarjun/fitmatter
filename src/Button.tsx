@@ -14,7 +14,6 @@ export function Button({ title, onPress, variant = 'primary', disabled }: Props)
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}

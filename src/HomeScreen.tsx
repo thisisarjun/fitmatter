@@ -63,8 +63,8 @@ export function HomeScreen({ onAdd }: { onAdd: () => void }) {
         renderItem={({ item }) => (
           <Swipeable
             renderRightActions={() => (
-              <View style={[styles.deleteAction, { backgroundColor: theme.danger }]}>
-                <Text style={styles.deleteText}>Delete</Text>
+              <View style={[styles.deleteAction, { backgroundColor: theme.destructive }]}>
+                <Text style={[styles.deleteText, { color: theme.onDestructive }]}>Delete</Text>
               </View>
             )}
             onSwipeableOpen={async () => {
@@ -101,14 +101,14 @@ const styles = StyleSheet.create({
   title: { fontSize: 34, fontWeight: '700' },
   pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   pillText: { fontSize: 15, fontWeight: '600' },
-  totals: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 24, marginBottom: 32 },
+  totals: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', gap: 16, marginTop: 24, marginBottom: 32 },
   total: { alignItems: 'center' },
   totalValue: { fontSize: 28, fontWeight: '700' },
   totalLabel: { fontSize: 15, marginTop: 2 },
   section: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 },
   empty: { fontSize: 17, paddingVertical: 24 },
   deleteAction: { justifyContent: 'center', paddingHorizontal: 24 },
-  deleteText: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  deleteText: { fontSize: 17, fontWeight: '600' },
   row: { paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   name: { fontSize: 17, fontWeight: '600' },
   grams: { fontSize: 15, marginTop: 2 },
