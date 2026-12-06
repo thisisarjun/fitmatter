@@ -3,14 +3,17 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { Food, saveEntryForFood } from './db';
+import { MealPicker } from './MealPicker';
+import { Meal } from './meals';
 import { useTheme } from './theme';
 import { parseGrams } from './validate';
 
-type Props = { food: Food; initialGrams?: string; notice?: string; onDone: () => void; onCancel: () => void };
+type Props = { food: Food; initialGrams?: string; initialMeal?: Meal; notice?: string; onDone: () => void; onCancel: () => void };
 
-export function LogFoodScreen({ food, initialGrams = '', notice, onDone, onCancel }: Props) {
+export function LogFoodScreen({ food, initialGrams = '', initialMeal, notice, onDone, onCancel }: Props) {
   const theme = useTheme();
   const [grams, setGrams] = useState(initialGrams);
+  const [meal, setMeal] = useState<Meal | null>(initialMeal ?? null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
@@ -21,11 +24,15 @@ export function LogFoodScreen({ food, initialGrams = '', notice, onDone, onCance
       setError('Grams must be more than 0');
       return;
     }
+    if (!meal) {
+      setError('Pick a Meal');
+      return;
+    }
     if (inFlight.current) return;
     inFlight.current = true;
     setSaving(true);
     try {
-      await saveEntryForFood(food.barcode, value);
+      await saveEntryForFood(food.id, value, meal);
       onDone();
     } catch {
       setError('Could not save, try again');
@@ -55,6 +62,7 @@ export function LogFoodScreen({ food, initialGrams = '', notice, onDone, onCance
           autoFocus
           onChangeText={setGrams}
         />
+        <MealPicker value={meal} onChange={setMeal} />
         {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
         <View style={styles.actions}>
           <Button title="Save" disabled={saving} onPress={save} />
@@ -74,6 +82,6 @@ const styles = StyleSheet.create({
   macro: { fontSize: 17, fontWeight: '600' },
   input: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17, marginBottom: 12 },
   notice: { fontSize: 15, marginBottom: 12 },
-  error: { fontSize: 15, marginBottom: 12 },
+  error: { fontSize: 15, marginTop: 12 },
   actions: { gap: 12, marginTop: 12 },
 });

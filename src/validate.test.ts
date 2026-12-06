@@ -1,4 +1,4 @@
-import { parseAddForm, parseGrams } from './validate';
+import { parseAddForm, parseFood, parseGoal, parseGrams } from './validate';
 
 describe('parseGrams', () => {
   it.each([
@@ -40,7 +40,6 @@ describe('parseAddForm', () => {
   });
 
   it.each([
-    ['barcode', { barcode: ' ' }],
     ['name', { name: '' }],
     ['negative macro', { fat: '-1' }],
     ['non-numeric macro', { carbs: 'abc' }],
@@ -50,11 +49,45 @@ describe('parseAddForm', () => {
     expect(parseAddForm({ ...valid, ...override })).toHaveProperty('error');
   });
 
+  it('parses a blank barcode as none', () => {
+    expect(parseAddForm({ ...valid, barcode: ' ' })).toMatchObject({ barcode: null });
+  });
+
   it('accepts a comma decimal separator', () => {
     expect(parseAddForm({ ...valid, carbs: '1,5' })).toHaveProperty('macros.carbs', 1.5);
   });
 
   it('allows zero macros', () => {
     expect(parseAddForm({ ...valid, carbs: '0' })).not.toHaveProperty('error');
+  });
+});
+
+describe('parseFood', () => {
+  it('returns the trimmed name and Macros', () => {
+    expect(parseFood({ ...valid, name: ' Oats ' })).toEqual({ name: 'Oats', macros: { carbs: 60, protein: 10, fat: 7 } });
+  });
+
+  it('requires a name', () => {
+    expect(parseFood({ ...valid, name: ' ' })).toEqual({ error: 'Name is required' });
+  });
+
+  it('rejects Macros over 100g together', () => {
+    expect(parseFood({ ...valid, carbs: '60', protein: '30', fat: '10.6' })).toEqual({
+      error: "Macros per 100g can't add up to more than 100g",
+    });
+  });
+});
+
+describe('parseGoal', () => {
+  it('parses grams with a comma or zero', () => {
+    expect(parseGoal({ carbs: '200', protein: '62,5', fat: '0' })).toEqual({ carbs: 200, protein: 62.5, fat: 0 });
+  });
+
+  it.each([
+    [{ carbs: '', protein: '10', fat: '10' }, 'Goal must be numbers of 0 or more'],
+    [{ carbs: '10', protein: '-1', fat: '10' }, 'Goal must be numbers of 0 or more'],
+    [{ carbs: '0', protein: '0', fat: '0' }, 'Set at least one above 0'],
+  ])('rejects %j', (form, error) => {
+    expect(parseGoal(form)).toEqual({ error });
   });
 });

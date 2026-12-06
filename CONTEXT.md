@@ -1,11 +1,11 @@
 # Fitmatter
 
-A personal food log for iPhone: scan a product's barcode, log what you ate, see your macro split and logging streak. Everything lives on the user's phone.
+A personal food log for iPhone: scan a barcode or type a food in, log what you ate, see your macro split and logging streak. Everything lives on the user's phone.
 
 ## Language
 
 **Food**:
-A product in the user's personal catalog, identified by its barcode, with its **Macros** per 100g. Created the first time a barcode is scanned, after the user reviews or types its Macros; fixed once saved.
+Something the user eats, kept in their personal catalog with its **Macros** per 100g. A packaged Food is recognised by its barcode; others, like a banana, have none. Created when the user first scans it or types it in. Its name and Macros can be corrected later, which also corrects every past **Entry** of it.
 _Avoid_: Item, product, ingredient
 
 **Macros**:
@@ -20,9 +20,17 @@ _Avoid_: Ratio, breakdown
 Energy in kcal, worked out from **Macros**: 4 per gram of carbs or protein, 9 per gram of fat.
 _Avoid_: Energy
 
+**Daily goal**:
+The grams of each of the **Macros** the user aims to eat in a day. Its **Calories** follow from those grams and are never set separately. There is one goal at a time; every day, past or present, is compared against the current one.
+_Avoid_: Target, budget, limit
+
 **Entry**:
-One record of the user eating an amount of a **Food**, measured in grams. Always belongs to the day it was made; never backdated or edited, only deleted.
+One record of the user eating an amount of a **Food**, measured in grams. Can be edited or deleted, but always belongs to the day it was made; never backdated.
 _Avoid_: Log, meal, serving
+
+**Meal**:
+Which of breakfast, lunch, snacks or dinner an **Entry** was eaten as, chosen by the user for each Entry. Belongs to the Entry, not the **Food**.
+_Avoid_: Category, meal type
 
 **Logged day**:
 A calendar day, in the phone's local time, with at least one **Entry**.
