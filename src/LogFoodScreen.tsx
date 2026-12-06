@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { Food, saveEntryForFood } from './db';
@@ -36,35 +36,38 @@ export function LogFoodScreen({ food, initialGrams = '', notice, onDone, onCance
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      <Text style={[styles.name, { color: theme.text }]}>{food.name}</Text>
-      <Text style={[styles.per, { color: theme.textMuted }]}>Per 100g</Text>
-      <View style={styles.macros}>
-        <Text style={[styles.macro, { color: theme.carbs }]}>C {food.per100g.carbs}g</Text>
-        <Text style={[styles.macro, { color: theme.protein }]}>P {food.per100g.protein}g</Text>
-        <Text style={[styles.macro, { color: theme.fat }]}>F {food.per100g.fat}g</Text>
-      </View>
-      {notice && <Text style={[styles.notice, { color: theme.textMuted }]}>{notice}</Text>}
-      <TextInput
-        style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
-        placeholder="Grams eaten"
-        placeholderTextColor={theme.textMuted}
-        accessibilityLabel="Grams eaten"
-        value={grams}
-        keyboardType="decimal-pad"
-        autoFocus
-        onChangeText={setGrams}
-      />
-      {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
-      <View style={styles.actions}>
-        <Button title="Save" disabled={saving} onPress={save} />
-        <Button title="Cancel" variant="secondary" onPress={onCancel} />
-      </View>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <Text style={[styles.name, { color: theme.text }]}>{food.name}</Text>
+        <Text style={[styles.per, { color: theme.textMuted }]}>Per 100g</Text>
+        <View style={styles.macros}>
+          <Text style={[styles.macro, { color: theme.carbs }]}>C {food.per100g.carbs}g</Text>
+          <Text style={[styles.macro, { color: theme.protein }]}>P {food.per100g.protein}g</Text>
+          <Text style={[styles.macro, { color: theme.fat }]}>F {food.per100g.fat}g</Text>
+        </View>
+        {notice && <Text style={[styles.notice, { color: theme.textMuted }]}>{notice}</Text>}
+        <TextInput
+          style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
+          placeholder="Grams eaten"
+          placeholderTextColor={theme.textMuted}
+          accessibilityLabel="Grams eaten"
+          value={grams}
+          keyboardType="decimal-pad"
+          autoFocus
+          onChangeText={setGrams}
+        />
+        {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
+        <View style={styles.actions}>
+          <Button title="Save" disabled={saving} onPress={save} />
+          <Button title="Cancel" variant="secondary" onPress={onCancel} />
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24 },
+  container: { flex: 1 },
+  content: { padding: 24 },
   name: { fontSize: 28, fontWeight: '700', marginBottom: 8 },
   per: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8 },
   macros: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 4, marginBottom: 24 },
