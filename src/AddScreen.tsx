@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { saveEntry } from './db';
+import { Food, getFood, saveEntry } from './db';
 import { AddForm, parseAddForm } from './validate';
 
 const fields: { key: keyof AddForm; label: string; numeric: boolean }[] = [
@@ -13,10 +13,18 @@ const fields: { key: keyof AddForm; label: string; numeric: boolean }[] = [
   { key: 'grams', label: 'Grams eaten', numeric: true },
 ];
 
-export function AddScreen({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
-  const [form, setForm] = useState<AddForm>({ barcode: '', name: '', carbs: '', protein: '', fat: '', grams: '' });
+type Props = {
+  initialBarcode?: string;
+  onDone: () => void;
+  onCancel: () => void;
+  onKnownFood: (food: Food) => void;
+};
+
+export function AddScreen({ initialBarcode = '', onDone, onCancel, onKnownFood }: Props) {
+  const [form, setForm] = useState<AddForm>({ barcode: initialBarcode, name: '', carbs: '', protein: '', fat: '', grams: '' });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
 
   async function save() {
     const parsed = parseAddForm(form);
@@ -24,12 +32,20 @@ export function AddScreen({ onDone, onCancel }: { onDone: () => void; onCancel: 
       setError(parsed.error);
       return;
     }
+    if (inFlight.current) return;
+    inFlight.current = true;
     setSaving(true);
     try {
+      const existing = await getFood(parsed.barcode);
+      if (existing) {
+        onKnownFood(existing);
+        return;
+      }
       await saveEntry(parsed.barcode, parsed.name, parsed.macros, parsed.grams);
       onDone();
     } catch {
       setError('Could not save, try again');
+      inFlight.current = false;
       setSaving(false);
     }
   }
