@@ -68,16 +68,16 @@ export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone,
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={[styles.title, { color: theme.text }]}>New Food</Text>
         {fields.map(({ key, label, keyboardType }) => (
-          <TextInput
-            key={key}
-            style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
-            placeholder={label}
-            placeholderTextColor={theme.textMuted}
-            accessibilityLabel={label}
-            value={form[key]}
-            keyboardType={keyboardType}
-            onChangeText={(text) => setForm({ ...form, [key]: text })}
-          />
+          <View key={key} style={styles.field}>
+            <Text style={[styles.label, { color: theme.textMuted }]}>{label}</Text>
+            <TextInput
+              style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
+              accessibilityLabel={label}
+              value={form[key]}
+              keyboardType={keyboardType}
+              onChangeText={(text) => setForm({ ...form, [key]: text })}
+            />
+          </View>
         ))}
         {notice && <Text style={[styles.notice, { color: theme.textMuted }]}>{notice}</Text>}
         {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
@@ -94,6 +94,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 24, gap: 12 },
   title: { fontSize: 34, fontWeight: '700', marginBottom: 12 },
+  field: { gap: 6 },
+  label: { fontSize: 15 },
   input: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
   notice: { fontSize: 15 },
   error: { fontSize: 15 },
