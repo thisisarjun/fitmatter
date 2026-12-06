@@ -26,6 +26,9 @@ function getDb() {
       );
     `);
     return db;
+  }).catch((error) => {
+    dbPromise = null;
+    throw error;
   });
   return dbPromise;
 }
