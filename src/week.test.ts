@@ -74,6 +74,14 @@ describe('weekSummary', () => {
     expect(average).toBeNull();
   });
 
+  test.each([
+    ['Berlin clock change', new Date(2026, 9, 25, 23, 30), new Date(2026, 9, 25, 12)],
+    ['New York clock change', new Date(2026, 10, 1, 23, 30), new Date(2026, 10, 1, 12)],
+  ])('puts late Sunday on the %s in the last day', (_name, createdAt, today) => {
+    const { kcal } = weekSummary([{ createdAt: createdAt.getTime(), macros }], today.getTime());
+    expect(kcal).toEqual([0, 0, 0, 0, 0, 0, 165]);
+  });
+
   test('has no average without Entries', () => {
     expect(weekSummary([], now).average).toBeNull();
   });
