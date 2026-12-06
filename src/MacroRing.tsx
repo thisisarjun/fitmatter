@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Macros, macroSplit } from './macros';
+import { Macros, calories, macroSplit } from './macros';
 import { useTheme } from './theme';
 
 const SIZE = 200;
@@ -12,7 +12,7 @@ const KEYS = ['carbs', 'protein', 'fat'] as const;
 export function MacroRing({ total }: { total: Macros }) {
   const theme = useTheme();
   const split = macroSplit(total);
-  const grams = total.carbs + total.protein + total.fat;
+  const kcal = Math.round(calories(total));
   const percent = (key: (typeof KEYS)[number]) => Math.round(split[key] * 100);
   let offset = 0;
 
@@ -20,7 +20,7 @@ export function MacroRing({ total }: { total: Macros }) {
     <View
       style={styles.wrap}
       accessible
-      accessibilityLabel={`Macro split: carbs ${percent('carbs')} percent, protein ${percent('protein')} percent, fat ${percent('fat')} percent. Total ${Math.round(grams)} grams.`}
+      accessibilityLabel={`Macro split: carbs ${percent('carbs')} percent, protein ${percent('protein')} percent, fat ${percent('fat')} percent. Total ${kcal} calories.`}
     >
       <Svg width={SIZE} height={SIZE}>
         <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke={theme.surface} strokeWidth={STROKE} fill="none" />
@@ -47,8 +47,8 @@ export function MacroRing({ total }: { total: Macros }) {
         })}
       </Svg>
       <View style={styles.center} pointerEvents="none">
-        <Text style={[styles.grams, { color: theme.text }]} maxFontSizeMultiplier={1.3}>{Math.round(grams)}g</Text>
-        <Text style={[styles.caption, { color: theme.textMuted }]} maxFontSizeMultiplier={1.3}>today</Text>
+        <Text style={[styles.calories, { color: theme.text }]} maxFontSizeMultiplier={1.3}>{kcal}</Text>
+        <Text style={[styles.caption, { color: theme.textMuted }]} maxFontSizeMultiplier={1.3}>kcal</Text>
       </View>
     </View>
   );
@@ -57,6 +57,6 @@ export function MacroRing({ total }: { total: Macros }) {
 const styles = StyleSheet.create({
   wrap: { alignSelf: 'center', width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' },
   center: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
-  grams: { fontSize: 36, fontWeight: '700' },
+  calories: { fontSize: 36, fontWeight: '700' },
   caption: { fontSize: 15 },
 });

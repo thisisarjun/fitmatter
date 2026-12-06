@@ -16,6 +16,10 @@ _Avoid_: Nutrients, nutrition (when meaning just these three)
 Each macro's share of the day's total **Macros** by weight (grams), not by calories.
 _Avoid_: Ratio, breakdown
 
+**Calories**:
+Energy in kcal, worked out from **Macros**: 4 per gram of carbs or protein, 9 per gram of fat.
+_Avoid_: Energy
+
 **Entry**:
 One record of the user eating an amount of a **Food**, measured in grams. Always belongs to the day it was made; never backdated or edited, only deleted.
 _Avoid_: Log, meal, serving

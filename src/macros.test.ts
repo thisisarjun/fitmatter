@@ -1,4 +1,4 @@
-import { entryMacros, macroSplit, totalMacros } from './macros';
+import { calories, entryMacros, macroSplit, totalMacros } from './macros';
 
 describe('macroSplit', () => {
   it('shares by grams, not calories', () => {
@@ -30,4 +30,8 @@ describe('totalMacros', () => {
       ]),
     ).toEqual({ carbs: 5, protein: 7, fat: 9 });
   });
+});
+
+test('calories count 4 per gram of carbs and protein, 9 per gram of fat', () => {
+  expect(calories({ carbs: 69, protein: 7.6, fat: 15 })).toBeCloseTo(441.4);
 });
