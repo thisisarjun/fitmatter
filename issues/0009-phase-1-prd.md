@@ -56,7 +56,7 @@ Tap any Entry to edit or delete it. Pick a Meal for each Entry and see today gro
 ### Week
 
 27. As a user, I want to swipe sideways between Today and Week, so that moving is quick.
-28. As a user, I want a bar of Calories for each of the last 7 days, so that I see my pattern.
+28. As a user, I want a bar of Calories for each day of this week, Monday to Sunday, so that I see my pattern.
 29. As a user with a Daily goal, I want a goal line across the bars, so that I see which days went over.
 30. As a user, I want my average Macros over Logged days only, so that days I forgot don't skew them.
 31. As a user with nothing logged this week, I want an empty state, so that I don't see meaningless averages.
@@ -72,7 +72,7 @@ Tap any Entry to edit or delete it. Pick a Meal for each Entry and see today gro
 - **Meal picker:** no default on logging; saving without one is an error. Shared by both logging screens and the edit screen.
 - **Validation:** Food rules (name required, Macros 0 or more and within 100g per 100g) are shared by adding and editing. Goal grams are 0 or more, with at least one above 0.
 - **Meal order:** breakfast, lunch, snacks, dinner.
-- **Week:** the 7 local calendar days ending today, stepped by calendar so clock changes don't shift a day. Today counts toward the average once logged.
+- **Week:** the current local calendar week, Monday to Sunday, stepped by calendar so clock changes don't shift a day. Days still to come show no bar. Today counts toward the average once logged.
 - **Goal comparison:** every day is compared to the current Daily goal. Bars stop at full when over; the numbers still show the real amount.
 - **Navigation:** the existing screen switch stays; no navigation library. Dashboards use the platform's paged scrolling.
 
