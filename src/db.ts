@@ -3,7 +3,7 @@ import { Macros, entryMacros } from './macros';
 import { Meal } from './meals';
 
 export type Food = { id: number; barcode: string | null; name: string; per100g: Macros };
-export type TodayEntry = { id: number; name: string; grams: number; meal: Meal; macros: Macros };
+export type TodayEntry = { id: number; name: string; grams: number; meal: Meal; macros: Macros; foodId: number; per100g: Macros };
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -93,14 +93,15 @@ export async function getTodayEntries(): Promise<TodayEntry[]> {
   const db = await getDb();
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
-  const rows = await db.getAllAsync<{ id: number; name: string; grams: number; meal: Meal; carbs: number; protein: number; fat: number }>(
-    `SELECT e.id, f.name, e.grams, e.meal, f.carbs, f.protein, f.fat
+  const rows = await db.getAllAsync<{ id: number; foodId: number; name: string; grams: number; meal: Meal; carbs: number; protein: number; fat: number }>(
+    `SELECT e.id, e.food_id AS foodId, f.name, e.grams, e.meal, f.carbs, f.protein, f.fat
      FROM entries e JOIN foods f ON f.id = e.food_id
      WHERE e.created_at >= ? ORDER BY e.created_at DESC`,
     startOfToday.getTime(),
   );
   return rows.map(({ carbs, protein, fat, ...rest }) => ({
     ...rest,
+    per100g: { carbs, protein, fat },
     macros: entryMacros({ carbs, protein, fat }, rest.grams),
   }));
 }
@@ -110,7 +111,13 @@ export async function deleteEntry(id: number) {
   await db.runAsync('DELETE FROM entries WHERE id = ?', id);
 }
 
-export async function updateEntry(id: number, grams: number, meal: Meal) {
+export async function updateEntry(id: number, grams: number, meal: Meal, food: { id: number; name: string; per100g: Macros }) {
   const db = await getDb();
-  await db.runAsync('UPDATE entries SET grams = ?, meal = ? WHERE id = ?', grams, meal, id);
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE entries SET grams = ?, meal = ? WHERE id = ?', grams, meal, id);
+    await db.runAsync(
+      'UPDATE foods SET name = ?, carbs = ?, protein = ?, fat = ? WHERE id = ?',
+      food.name, food.per100g.carbs, food.per100g.protein, food.per100g.fat, food.id,
+    );
+  });
 }

@@ -98,21 +98,60 @@ test('replaces the old tables once', async () => {
 
 test('edits an Entry without moving its day', async () => {
   await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
+  jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
+  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
   const saved = await db.getEntryTimestamps();
+  const [banana, oats] = await db.getTodayEntries();
 
   jest.setSystemTime(new Date(2026, 2, 11, 12));
-  await db.updateEntry(1, 250, 'dinner');
+  await db.updateEntry(oats.id, 250, 'dinner', { id: oats.foodId, name: oats.name, per100g: oats.per100g });
 
   expect(await db.getEntryTimestamps()).toEqual(saved);
   jest.setSystemTime(new Date(2026, 2, 10, 13));
-  expect(await db.getTodayEntries()).toMatchObject([{ grams: 250, meal: 'dinner' }]);
+  expect(await db.getTodayEntries()).toMatchObject([
+    { name: 'Banana', grams: 100, meal: 'breakfast' },
+    { name: 'Oats', grams: 250, meal: 'dinner' },
+  ]);
+  expect(banana.grams).toBe(100);
 });
 
 test('deletes an Entry but keeps its Food', async () => {
   await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
+  jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
+  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
+  const [, oats] = await db.getTodayEntries();
 
-  await db.deleteEntry(1);
+  await db.deleteEntry(oats.id);
 
-  expect(await db.getTodayEntries()).toEqual([]);
+  expect(await db.getTodayEntries()).toMatchObject([{ name: 'Banana', grams: 100 }]);
   expect(await db.getFood('123')).toMatchObject({ name: 'Oats' });
+});
+
+test('correcting a Food corrects past Entries', async () => {
+  await db.saveEntry('123', 'Oats', macros, 100, 'lunch');
+  jest.setSystemTime(new Date(2026, 2, 11, 12));
+  const [food] = await db.getRecentFoods();
+  await db.saveEntryForFood(food.id, 100, 'lunch');
+  const [second] = await db.getTodayEntries();
+
+  await db.updateEntry(second.id, 100, 'lunch', {
+    id: second.foodId,
+    name: 'Rolled oats',
+    per100g: { carbs: 60, protein: 10, fat: 7 },
+  });
+
+  jest.setSystemTime(new Date(2026, 2, 10, 13));
+  const corrected = { name: 'Rolled oats', per100g: { carbs: 60, protein: 10, fat: 7 }, macros: { carbs: 60, protein: 10, fat: 7 } };
+  expect(await db.getTodayEntries()).toMatchObject([corrected, corrected]);
+});
+
+test('saves Entry and Food together or not at all', async () => {
+  await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
+  const [entry] = await db.getTodayEntries();
+
+  await expect(
+    db.updateEntry(entry.id, 99, 'dinner', { id: entry.foodId, name: null as never, per100g: macros }),
+  ).rejects.toThrow();
+
+  expect(await db.getTodayEntries()).toMatchObject([{ grams: 40, meal: 'lunch', name: 'Oats' }]);
 });

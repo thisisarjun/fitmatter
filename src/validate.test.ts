@@ -1,4 +1,4 @@
-import { parseAddForm, parseGrams } from './validate';
+import { parseAddForm, parseFood, parseGrams } from './validate';
 
 describe('parseGrams', () => {
   it.each([
@@ -59,5 +59,21 @@ describe('parseAddForm', () => {
 
   it('allows zero macros', () => {
     expect(parseAddForm({ ...valid, carbs: '0' })).not.toHaveProperty('error');
+  });
+});
+
+describe('parseFood', () => {
+  it('returns the trimmed name and Macros', () => {
+    expect(parseFood({ ...valid, name: ' Oats ' })).toEqual({ name: 'Oats', macros: { carbs: 60, protein: 10, fat: 7 } });
+  });
+
+  it('requires a name', () => {
+    expect(parseFood({ ...valid, name: ' ' })).toEqual({ error: 'Name is required' });
+  });
+
+  it('rejects Macros over 100g together', () => {
+    expect(parseFood({ ...valid, carbs: '60', protein: '30', fat: '10.6' })).toEqual({
+      error: "Macros per 100g can't add up to more than 100g",
+    });
   });
 });
