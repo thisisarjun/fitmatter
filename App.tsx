@@ -1,11 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AddScreen } from './src/AddScreen';
 import { normalizeBarcode } from './src/barcode';
-import { Food, getFood } from './src/db';
+import { EditEntryScreen } from './src/EditEntryScreen';
+import { Food, TodayEntry, getFood } from './src/db';
 import { HomeScreen } from './src/HomeScreen';
 import { LogFoodScreen } from './src/LogFoodScreen';
 import { Meal } from './src/meals';
@@ -18,6 +18,7 @@ type Screen =
   | { name: 'scan' }
   | { name: 'lookup' }
   | { name: 'form'; barcode?: string; product?: Product; notice?: string }
+  | { name: 'edit'; entry: TodayEntry }
   | { name: 'log'; food: Food; grams?: string; meal?: Meal; notice?: string };
 
 export default function App() {
@@ -44,44 +45,42 @@ export default function App() {
   }
 
   return (
-    <GestureHandlerRootView style={styles.fill}>
-      <SafeAreaProvider>
-        {screen.name === 'home' && <HomeScreen onAdd={() => setScreen({ name: 'scan' })} />}
-        {screen.name === 'scan' && (
-          <ScanScreen
-            onScanned={onScanned}
-            onPickFood={(food) => setScreen({ name: 'log', food })}
-            onType={() => setScreen({ name: 'form' })}
-            onCancel={home}
-          />
-        )}
-        {screen.name === 'lookup' && (
-          <View style={[styles.center, { backgroundColor: theme.background }]}>
-            <ActivityIndicator size="large" />
-          </View>
-        )}
-        {screen.name === 'form' && (
-          <AddScreen
-            initialBarcode={screen.barcode}
-            initialProduct={screen.product}
-            notice={screen.notice}
-            onCancel={home}
-            onDone={home}
-            onKnownFood={(food, grams, meal) =>
-              setScreen({ name: 'log', food, grams, meal, notice: 'Already saved — using the saved Macros' })
-            }
-          />
-        )}
-        {screen.name === 'log' && (
-          <LogFoodScreen food={screen.food} initialGrams={screen.grams} initialMeal={screen.meal} notice={screen.notice} onCancel={home} onDone={home} />
-        )}
-        <StatusBar style="auto" />
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <SafeAreaProvider>
+      {screen.name === 'home' && <HomeScreen onAdd={() => setScreen({ name: 'scan' })} onEdit={(entry) => setScreen({ name: 'edit', entry })} />}
+      {screen.name === 'scan' && (
+        <ScanScreen
+          onScanned={onScanned}
+          onPickFood={(food) => setScreen({ name: 'log', food })}
+          onType={() => setScreen({ name: 'form' })}
+          onCancel={home}
+        />
+      )}
+      {screen.name === 'lookup' && (
+        <View style={[styles.center, { backgroundColor: theme.background }]}>
+          <ActivityIndicator size="large" />
+        </View>
+      )}
+      {screen.name === 'form' && (
+        <AddScreen
+          initialBarcode={screen.barcode}
+          initialProduct={screen.product}
+          notice={screen.notice}
+          onCancel={home}
+          onDone={home}
+          onKnownFood={(food, grams, meal) =>
+            setScreen({ name: 'log', food, grams, meal, notice: 'Already saved — using the saved Macros' })
+          }
+        />
+      )}
+      {screen.name === 'edit' && <EditEntryScreen entry={screen.entry} onCancel={home} onDone={home} />}
+      {screen.name === 'log' && (
+        <LogFoodScreen food={screen.food} initialGrams={screen.grams} initialMeal={screen.meal} notice={screen.notice} onCancel={home} onDone={home} />
+      )}
+      <StatusBar style="auto" />
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

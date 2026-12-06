@@ -109,3 +109,8 @@ export async function deleteEntry(id: number) {
   const db = await getDb();
   await db.runAsync('DELETE FROM entries WHERE id = ?', id);
 }
+
+export async function updateEntry(id: number, grams: number, meal: Meal) {
+  const db = await getDb();
+  await db.runAsync('UPDATE entries SET grams = ?, meal = ? WHERE id = ?', grams, meal, id);
+}

@@ -82,6 +82,6 @@ const styles = StyleSheet.create({
   macro: { fontSize: 17, fontWeight: '600' },
   input: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17, marginBottom: 12 },
   notice: { fontSize: 15, marginBottom: 12 },
-  error: { fontSize: 15, marginBottom: 12 },
+  error: { fontSize: 15, marginTop: 12 },
   actions: { gap: 12, marginTop: 12 },
 });

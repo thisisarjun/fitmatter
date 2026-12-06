@@ -4,13 +4,14 @@ import { useTheme } from './theme';
 type Props = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'destructive';
   disabled?: boolean;
 };
 
 export function Button({ title, onPress, variant = 'primary', disabled }: Props) {
   const theme = useTheme();
-  const primary = variant === 'primary';
+  const backgrounds = { primary: theme.accent, secondary: theme.surface, destructive: theme.destructive };
+  const labels = { primary: theme.onAccent, secondary: theme.text, destructive: theme.onDestructive };
   return (
     <Pressable
       accessibilityRole="button"
@@ -19,11 +20,11 @@ export function Button({ title, onPress, variant = 'primary', disabled }: Props)
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: primary ? theme.accent : theme.surface },
+        { backgroundColor: backgrounds[variant] },
         (pressed || disabled) && styles.dimmed,
       ]}
     >
-      <Text style={[styles.label, { color: primary ? theme.onAccent : theme.text }]}>{title}</Text>
+      <Text style={[styles.label, { color: labels[variant] }]}>{title}</Text>
     </Pressable>
   );
 }

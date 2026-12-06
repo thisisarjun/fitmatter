@@ -28,6 +28,6 @@ export function MealPicker({ value, onChange }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },
+  pill: { borderRadius: 999, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' },
   text: { fontSize: 15, fontWeight: '600' },
 });

@@ -95,3 +95,24 @@ test('replaces the old tables once', async () => {
 
   expect(await db.getTodayEntries()).toMatchObject([{ name: 'Banana' }]);
 });
+
+test('edits an Entry without moving its day', async () => {
+  await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
+  const saved = await db.getEntryTimestamps();
+
+  jest.setSystemTime(new Date(2026, 2, 11, 12));
+  await db.updateEntry(1, 250, 'dinner');
+
+  expect(await db.getEntryTimestamps()).toEqual(saved);
+  jest.setSystemTime(new Date(2026, 2, 10, 13));
+  expect(await db.getTodayEntries()).toMatchObject([{ grams: 250, meal: 'dinner' }]);
+});
+
+test('deletes an Entry but keeps its Food', async () => {
+  await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
+
+  await db.deleteEntry(1);
+
+  expect(await db.getTodayEntries()).toEqual([]);
+  expect(await db.getFood('123')).toMatchObject({ name: 'Oats' });
+});
