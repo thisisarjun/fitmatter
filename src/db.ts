@@ -58,6 +58,17 @@ export async function getFood(barcode: string): Promise<Food | null> {
   return { barcode: row.barcode, name: row.name, per100g: { carbs: row.carbs, protein: row.protein, fat: row.fat } };
 }
 
+export async function getRecentFoods(limit = 10): Promise<Food[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ barcode: string; name: string; carbs: number; protein: number; fat: number }>(
+    `SELECT f.barcode, f.name, f.carbs, f.protein, f.fat
+     FROM entries e JOIN foods f ON f.barcode = e.barcode
+     GROUP BY e.barcode ORDER BY MAX(e.created_at) DESC LIMIT ?`,
+    limit,
+  );
+  return rows.map((r) => ({ barcode: r.barcode, name: r.name, per100g: { carbs: r.carbs, protein: r.protein, fat: r.fat } }));
+}
+
 export async function saveEntryForFood(barcode: string, grams: number) {
   const db = await getDb();
   await db.runAsync('INSERT INTO entries (barcode, grams, created_at) VALUES (?, ?, ?)', barcode, grams, Date.now());

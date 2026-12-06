@@ -30,7 +30,10 @@ export default function App() {
     <SafeAreaProvider>
       {screen.name === 'home' && <HomeScreen onAdd={() => setScreen({ name: 'scan' })} />}
       {screen.name === 'scan' && (
-        <ScanScreen onScanned={onScanned} onType={() => setScreen({ name: 'form' })} onCancel={home} />
+        <ScanScreen
+          onScanned={onScanned}
+          onPickFood={(food) => setScreen({ name: 'log', food })}
+          onType={() => setScreen({ name: 'form' })} onCancel={home} />
       )}
       {screen.name === 'form' && (
         <AddScreen
