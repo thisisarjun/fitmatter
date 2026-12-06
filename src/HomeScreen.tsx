@@ -69,7 +69,7 @@ export function HomeScreen({ onAdd, onEdit, onGoal }: Props) {
             accessible={!!goal}
             accessibilityLabel={goal ? `${label}, ${total[key].toFixed(0)} of ${goal[key]} grams` : undefined}
           >
-            <Text style={[styles.totalValue, { color: theme[key] }]}>
+            <Text style={[styles.totalValue, goal && styles.totalValueGoal, { color: theme[key] }]}>
               {total[key].toFixed(0)}{goal ? ` / ${goal[key]}` : ''}g
             </Text>
             <Text style={[styles.totalLabel, { color: theme.textMuted }]}>{label}</Text>
@@ -133,9 +133,10 @@ const styles = StyleSheet.create({
   title: { fontSize: 34, fontWeight: '700' },
   pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   pillText: { fontSize: 15, fontWeight: '600' },
-  totals: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', gap: 16, marginTop: 24, marginBottom: 32 },
-  total: { alignItems: 'center' },
-  totalValue: { fontSize: 28, fontWeight: '700' },
+  totals: { flexDirection: 'row', gap: 16, marginTop: 24, marginBottom: 32 },
+  total: { flex: 1, alignItems: 'center' },
+  totalValue: { fontSize: 28, fontWeight: '700', textAlign: 'center' },
+  totalValueGoal: { fontSize: 17 },
   totalLabel: { fontSize: 15, marginTop: 2 },
   bar: { alignSelf: 'stretch', height: 4, borderRadius: 2, marginTop: 6, overflow: 'hidden' },
   barFill: { height: 4 },
