@@ -1,4 +1,4 @@
-import { parseAddForm, parseFood, parseGrams } from './validate';
+import { parseAddForm, parseFood, parseGoal, parseGrams } from './validate';
 
 describe('parseGrams', () => {
   it.each([
@@ -75,5 +75,19 @@ describe('parseFood', () => {
     expect(parseFood({ ...valid, carbs: '60', protein: '30', fat: '10.6' })).toEqual({
       error: "Macros per 100g can't add up to more than 100g",
     });
+  });
+});
+
+describe('parseGoal', () => {
+  it('parses grams with a comma or zero', () => {
+    expect(parseGoal({ carbs: '200', protein: '62,5', fat: '0' })).toEqual({ carbs: 200, protein: 62.5, fat: 0 });
+  });
+
+  it.each([
+    [{ carbs: '', protein: '10', fat: '10' }, 'Goal must be numbers of 0 or more'],
+    [{ carbs: '10', protein: '-1', fat: '10' }, 'Goal must be numbers of 0 or more'],
+    [{ carbs: '0', protein: '0', fat: '0' }, 'Set at least one above 0'],
+  ])('rejects %j', (form, error) => {
+    expect(parseGoal(form)).toEqual({ error });
   });
 });

@@ -37,6 +37,9 @@ function getDb() {
         `);
       });
     }
+    await db.execAsync(
+      'CREATE TABLE IF NOT EXISTS goal (id INTEGER PRIMARY KEY CHECK (id = 1), carbs REAL NOT NULL, protein REAL NOT NULL, fat REAL NOT NULL)',
+    );
     return db;
   }).catch((error) => {
     dbPromise = null;
@@ -120,4 +123,14 @@ export async function updateEntry(id: number, grams: number, meal: Meal, food: {
       food.name, food.per100g.carbs, food.per100g.protein, food.per100g.fat, food.id,
     );
   });
+}
+
+export async function getGoal(): Promise<Macros | null> {
+  const db = await getDb();
+  return db.getFirstAsync<Macros>('SELECT carbs, protein, fat FROM goal WHERE id = 1');
+}
+
+export async function saveGoal(goal: Macros) {
+  const db = await getDb();
+  await db.runAsync('INSERT OR REPLACE INTO goal (id, carbs, protein, fat) VALUES (1, ?, ?, ?)', goal.carbs, goal.protein, goal.fat);
 }

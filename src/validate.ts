@@ -12,7 +12,7 @@ export type AddForm = {
 
 export type ParsedAdd = { barcode: string | null; name: string; macros: Macros; grams: number };
 
-function nonNegative(text: string): number | null {
+export function nonNegative(text: string): number | null {
   const value = Number(text.trim().replace(',', '.'));
   return text.trim() !== '' && Number.isFinite(value) && value >= 0 ? value : null;
 }
@@ -43,4 +43,13 @@ export function parseAddForm(form: AddForm): ParsedAdd | { error: string } {
   const grams = nonNegative(form.grams);
   if (grams === null || grams <= 0) return { error: 'Grams must be more than 0' };
   return { barcode: normalizeBarcode(form.barcode) || null, ...food, grams };
+}
+
+export function parseGoal(form: { carbs: string; protein: string; fat: string }): Macros | { error: string } {
+  const carbs = nonNegative(form.carbs);
+  const protein = nonNegative(form.protein);
+  const fat = nonNegative(form.fat);
+  if (carbs === null || protein === null || fat === null) return { error: 'Goal must be numbers of 0 or more' };
+  if (carbs + protein + fat === 0) return { error: 'Set at least one above 0' };
+  return { carbs, protein, fat };
 }

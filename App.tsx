@@ -6,8 +6,10 @@ import { AddScreen } from './src/AddScreen';
 import { normalizeBarcode } from './src/barcode';
 import { EditEntryScreen } from './src/EditEntryScreen';
 import { Food, TodayEntry, getFood } from './src/db';
+import { GoalScreen } from './src/GoalScreen';
 import { HomeScreen } from './src/HomeScreen';
 import { LogFoodScreen } from './src/LogFoodScreen';
+import { Macros } from './src/macros';
 import { Meal } from './src/meals';
 import { lookupProduct, Product } from './src/openFoodFacts';
 import { ScanScreen } from './src/ScanScreen';
@@ -19,6 +21,7 @@ type Screen =
   | { name: 'lookup' }
   | { name: 'form'; barcode?: string; product?: Product; notice?: string }
   | { name: 'edit'; entry: TodayEntry }
+  | { name: 'goal'; goal: Macros | null }
   | { name: 'log'; food: Food; grams?: string; meal?: Meal; notice?: string };
 
 export default function App() {
@@ -46,7 +49,14 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      {screen.name === 'home' && <HomeScreen onAdd={() => setScreen({ name: 'scan' })} onEdit={(entry) => setScreen({ name: 'edit', entry })} />}
+      {screen.name === 'home' && (
+        <HomeScreen
+          onAdd={() => setScreen({ name: 'scan' })}
+          onEdit={(entry) => setScreen({ name: 'edit', entry })}
+          onGoal={(goal) => setScreen({ name: 'goal', goal })}
+        />
+      )}
+      {screen.name === 'goal' && <GoalScreen goal={screen.goal} onCancel={home} onDone={home} />}
       {screen.name === 'scan' && (
         <ScanScreen
           onScanned={onScanned}

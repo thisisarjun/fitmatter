@@ -1,4 +1,4 @@
-import { calories, entryMacros, macroSplit, totalMacros } from './macros';
+import { calories, entryMacros, goalShare, macroSplit, totalMacros } from './macros';
 
 describe('macroSplit', () => {
   it('shares by grams, not calories', () => {
@@ -34,4 +34,15 @@ describe('totalMacros', () => {
 
 test('calories count 4 per gram of carbs and protein, 9 per gram of fat', () => {
   expect(calories({ carbs: 69, protein: 7.6, fat: 15 })).toBeCloseTo(441.4);
+});
+
+describe('goalShare', () => {
+  it.each([
+    [50, 200, 0.25],
+    [300, 200, 1],
+    [0, 0, 0],
+    [5, 0, 1],
+  ])('shares %d of %d as %d', (eaten, goal, expected) => {
+    expect(goalShare(eaten, goal)).toBe(expected);
+  });
 });

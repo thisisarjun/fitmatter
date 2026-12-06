@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { Food, getFood, saveEntry } from './db';
+import { Field } from './Field';
 import { MealPicker } from './MealPicker';
 import { Meal } from './meals';
 import { Product } from './openFoodFacts';
@@ -75,16 +76,7 @@ export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone,
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text style={[styles.title, { color: theme.text }]}>New Food</Text>
         {fields.map(({ key, label, keyboardType }) => (
-          <View key={key} style={styles.field}>
-            <Text style={[styles.label, { color: theme.textMuted }]}>{label}</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
-              accessibilityLabel={label}
-              value={form[key]}
-              keyboardType={keyboardType}
-              onChangeText={(text) => setForm({ ...form, [key]: text })}
-            />
-          </View>
+          <Field key={key} label={label} value={form[key]} keyboardType={keyboardType} onChangeText={(text) => setForm({ ...form, [key]: text })} />
         ))}
         <MealPicker value={meal} onChange={setMeal} />
         {notice && <Text style={[styles.notice, { color: theme.textMuted }]}>{notice}</Text>}
@@ -102,9 +94,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 24, gap: 12 },
   title: { fontSize: 34, fontWeight: '700', marginBottom: 12 },
-  field: { gap: 6 },
-  label: { fontSize: 15 },
-  input: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
   notice: { fontSize: 15 },
   error: { fontSize: 15 },
   actions: { gap: 12, marginTop: 12 },

@@ -101,7 +101,7 @@ test('edits an Entry without moving its day', async () => {
   jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
   await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
   const saved = await db.getEntryTimestamps();
-  const [banana, oats] = await db.getTodayEntries();
+  const [, oats] = await db.getTodayEntries();
 
   jest.setSystemTime(new Date(2026, 2, 11, 12));
   await db.updateEntry(oats.id, 250, 'dinner', { id: oats.foodId, name: oats.name, per100g: oats.per100g });
@@ -112,7 +112,6 @@ test('edits an Entry without moving its day', async () => {
     { name: 'Banana', grams: 100, meal: 'breakfast' },
     { name: 'Oats', grams: 250, meal: 'dinner' },
   ]);
-  expect(banana.grams).toBe(100);
 });
 
 test('deletes an Entry but keeps its Food', async () => {
@@ -154,4 +153,15 @@ test('saves Entry and Food together or not at all', async () => {
   ).rejects.toThrow();
 
   expect(await db.getTodayEntries()).toMatchObject([{ grams: 40, meal: 'lunch', name: 'Oats' }]);
+});
+
+test('keeps the Daily goal, replacing it on save, across reopening', async () => {
+  expect(await db.getGoal()).toBeNull();
+
+  await db.saveGoal({ carbs: 200, protein: 150, fat: 60 });
+  await db.saveGoal({ carbs: 180, protein: 160, fat: 50 });
+  expect(await db.getGoal()).toEqual({ carbs: 180, protein: 160, fat: 50 });
+
+  launch();
+  expect(await db.getGoal()).toEqual({ carbs: 180, protein: 160, fat: 50 });
 });

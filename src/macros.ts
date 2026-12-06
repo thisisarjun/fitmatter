@@ -29,3 +29,8 @@ export function totalMacros(entries: Macros[]): Macros {
     { carbs: 0, protein: 0, fat: 0 },
   );
 }
+
+export function goalShare(eaten: number, goal: number): number {
+  if (goal <= 0) return eaten > 0 ? 1 : 0;
+  return Math.min(1, eaten / goal);
+}

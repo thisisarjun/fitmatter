@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { TodayEntry, deleteEntry, updateEntry } from './db';
+import { Field } from './Field';
 import { MealPicker } from './MealPicker';
 import { Meal } from './meals';
 import { useTheme } from './theme';
@@ -63,28 +64,11 @@ export function EditEntryScreen({ entry, onDone, onCancel }: Props) {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text accessibilityRole="header" style={[styles.name, { color: theme.text }]}>Edit Entry</Text>
-        <TextInput
-          style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
-          placeholder="Grams eaten"
-          placeholderTextColor={theme.textMuted}
-          accessibilityLabel="Grams eaten"
-          value={grams}
-          keyboardType="decimal-pad"
-          onChangeText={setGrams}
-        />
+        <Field label="Grams eaten" value={grams} keyboardType="decimal-pad" onChangeText={setGrams} />
         <MealPicker value={meal} onChange={setMeal} />
         <Text style={[styles.note, { color: theme.textMuted }]}>Changes here apply to every Entry of this Food</Text>
         {foodFields.map(({ key, label, keyboardType }) => (
-          <View key={key} style={styles.field}>
-            <Text style={[styles.label, { color: theme.textMuted }]}>{label}</Text>
-            <TextInput
-              style={[styles.fieldInput, { backgroundColor: theme.surface, color: theme.text }]}
-              accessibilityLabel={label}
-              value={food[key]}
-              keyboardType={keyboardType}
-              onChangeText={(text) => setFood({ ...food, [key]: text })}
-            />
-          </View>
+          <Field key={key} label={label} value={food[key]} keyboardType={keyboardType} onChangeText={(text) => setFood({ ...food, [key]: text })} />
         ))}
         {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
         <View style={styles.actions}>
@@ -99,13 +83,9 @@ export function EditEntryScreen({ entry, onDone, onCancel }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 24 },
-  name: { fontSize: 28, fontWeight: '700', marginBottom: 24 },
-  input: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17, marginBottom: 12 },
-  note: { fontSize: 15, marginTop: 24, marginBottom: 12 },
-  field: { gap: 6, marginBottom: 12 },
-  label: { fontSize: 15 },
-  fieldInput: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
-  error: { fontSize: 15, marginTop: 12 },
-  actions: { gap: 12, marginTop: 12 },
+  content: { padding: 24, gap: 12 },
+  name: { fontSize: 28, fontWeight: '700', marginBottom: 12 },
+  note: { fontSize: 15, marginTop: 12 },
+  error: { fontSize: 15 },
+  actions: { gap: 12 },
 });

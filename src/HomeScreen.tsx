@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
-import { TodayEntry, getEntryTimestamps, getTodayEntries } from './db';
+import { TodayEntry, getEntryTimestamps, getGoal, getTodayEntries } from './db';
 import { MacroRing } from './MacroRing';
-import { totalMacros } from './macros';
+import { Macros, goalShare, totalMacros } from './macros';
 import { MEAL_LABELS, groupByMeal } from './meals';
 import { streak } from './streak';
 import { useTheme } from './theme';
@@ -15,10 +15,14 @@ const MACROS = [
   { key: 'fat', letter: 'F', label: 'Fat' },
 ] as const;
 
-export function HomeScreen({ onAdd, onEdit }: { onAdd: () => void; onEdit: (entry: TodayEntry) => void }) {
+type Props = { onAdd: () => void; onEdit: (entry: TodayEntry) => void; onGoal: (goal: Macros | null) => void };
+
+export function HomeScreen({ onAdd, onEdit, onGoal }: Props) {
   const theme = useTheme();
   const [entries, setEntries] = useState<TodayEntry[]>([]);
   const [streakDays, setStreakDays] = useState(0);
+  const [goal, setGoal] = useState<Macros | null>(null);
+  const [goalLoaded, setGoalLoaded] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
 
@@ -26,6 +30,8 @@ export function HomeScreen({ onAdd, onEdit }: { onAdd: () => void; onEdit: (entr
     try {
       setEntries(await getTodayEntries());
       setStreakDays(streak(await getEntryTimestamps(), Date.now()));
+      setGoal(await getGoal());
+      setGoalLoaded(true);
       setError(null);
     } catch {
       setError('Could not load today, try again');
@@ -49,12 +55,29 @@ export function HomeScreen({ onAdd, onEdit }: { onAdd: () => void; onEdit: (entr
           <Text style={[styles.pillText, { color: theme.text }]}>{streakDays}-day Streak</Text>
         </View>
       </View>
-      <MacroRing total={total} />
+      <MacroRing total={total} goal={goal} onPress={() => goalLoaded && onGoal(goal)} />
+      {goalLoaded && !goal && (
+        <Pressable accessibilityRole="link" style={styles.setGoal} onPress={() => onGoal(null)}>
+          <Text style={[styles.setGoalText, { color: theme.text }]}>Set goal</Text>
+        </Pressable>
+      )}
       <View style={styles.totals}>
         {MACROS.map(({ key, label }) => (
-          <View key={key} style={styles.total}>
-            <Text style={[styles.totalValue, { color: theme[key] }]}>{total[key].toFixed(0)}g</Text>
+          <View
+            key={key}
+            style={styles.total}
+            accessible={!!goal}
+            accessibilityLabel={goal ? `${label}, ${total[key].toFixed(0)} of ${goal[key]} grams` : undefined}
+          >
+            <Text style={[styles.totalValue, { color: theme[key] }]}>
+              {total[key].toFixed(0)}{goal ? ` / ${goal[key]}` : ''}g
+            </Text>
             <Text style={[styles.totalLabel, { color: theme.textMuted }]}>{label}</Text>
+            {goal && (
+              <View style={[styles.bar, { backgroundColor: theme.surface }]}>
+                <View style={[styles.barFill, { backgroundColor: theme[key], width: `${goalShare(total[key], goal[key]) * 100}%` }]} />
+              </View>
+            )}
           </View>
         ))}
       </View>
@@ -114,6 +137,10 @@ const styles = StyleSheet.create({
   total: { alignItems: 'center' },
   totalValue: { fontSize: 28, fontWeight: '700' },
   totalLabel: { fontSize: 15, marginTop: 2 },
+  bar: { alignSelf: 'stretch', height: 4, borderRadius: 2, marginTop: 6, overflow: 'hidden' },
+  barFill: { height: 4 },
+  setGoal: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: 8 },
+  setGoalText: { fontSize: 17, fontWeight: '600', textDecorationLine: 'underline' },
   section: { fontSize: 13, fontWeight: '600', letterSpacing: 0.8, marginTop: 12, marginBottom: 4 },
   error: { fontSize: 15, paddingVertical: 8 },
   empty: { fontSize: 17, paddingVertical: 24 },
