@@ -61,7 +61,7 @@ export function ScanScreen({ onScanned, onPickFood, onType, onCancel }: Props) {
             <Button title="Type it in" variant="secondary" onPress={onType} />
             <Button title="Cancel" variant="secondary" onPress={onCancel} />
           </View>
-        <RecentFoods onPick={onPickFood} />
+          <RecentFoods onPick={onPickFood} />
         </ScrollView>
       </SafeAreaView>
     );
