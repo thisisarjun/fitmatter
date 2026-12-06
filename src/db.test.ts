@@ -29,9 +29,9 @@ test('retries opening the database after a failure', async () => {
 });
 
 test('saves two Foods without a barcode', async () => {
-  await db.saveEntry(null, 'Banana', macros, 100);
+  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
   jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
-  await db.saveEntry(null, 'Apple', macros, 100);
+  await db.saveEntry(null, 'Apple', macros, 100, 'snacks');
 
   expect(await db.getRecentFoods()).toMatchObject([
     { name: 'Apple', barcode: null },
@@ -40,30 +40,30 @@ test('saves two Foods without a barcode', async () => {
 });
 
 test('logs a Food again by id', async () => {
-  await db.saveEntry(null, 'Banana', macros, 100);
+  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
   const [food] = await db.getRecentFoods();
   jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
-  await db.saveEntryForFood(food.id, 50);
+  await db.saveEntryForFood(food.id, 50, 'dinner');
 
   const entries = await db.getTodayEntries();
   expect(entries).toMatchObject([
-    { name: 'Banana', grams: 50 },
-    { name: 'Banana', grams: 100 },
+    { name: 'Banana', grams: 50, meal: 'dinner' },
+    { name: 'Banana', grams: 100, meal: 'breakfast' },
   ]);
   expect(await db.getRecentFoods()).toHaveLength(1);
 });
 
 test('finds a Food by barcode', async () => {
-  await db.saveEntry('123', 'Oats', macros, 40);
+  await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
 
   expect(await db.getFood('123')).toMatchObject({ barcode: '123', name: 'Oats' });
   expect(await db.getFood('999')).toBeNull();
 });
 
 test('does not save an Entry when the barcode is taken', async () => {
-  await db.saveEntry('123', 'Oats', macros, 40);
+  await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
 
-  await expect(db.saveEntry('123', 'Oats', macros, 40)).rejects.toThrow();
+  await expect(db.saveEntry('123', 'Oats', macros, 40, 'lunch')).rejects.toThrow();
   expect(await db.getTodayEntries()).toHaveLength(1);
 });
 
@@ -90,7 +90,7 @@ test('replaces the old tables once', async () => {
   launch();
 
   expect(await db.getTodayEntries()).toEqual([]);
-  await db.saveEntry(null, 'Banana', macros, 100);
+  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
   launch();
 
   expect(await db.getTodayEntries()).toMatchObject([{ name: 'Banana' }]);

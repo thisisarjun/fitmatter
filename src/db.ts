@@ -1,8 +1,9 @@
 import * as SQLite from 'expo-sqlite';
 import { Macros, entryMacros } from './macros';
+import { Meal } from './meals';
 
 export type Food = { id: number; barcode: string | null; name: string; per100g: Macros };
-export type TodayEntry = { id: number; name: string; grams: number; macros: Macros };
+export type TodayEntry = { id: number; name: string; grams: number; meal: Meal; macros: Macros };
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -11,7 +12,7 @@ function getDb() {
     await db.execAsync('PRAGMA foreign_keys = ON');
     const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
     // Wipes pre-Phase-1 test data; later schema changes must migrate instead.
-    if ((row?.user_version ?? 0) < 1) {
+    if ((row?.user_version ?? 0) < 2) {
       await db.withTransactionAsync(async () => {
         await db.execAsync(`
           DROP TABLE IF EXISTS entries;
@@ -29,9 +30,10 @@ function getDb() {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             food_id INTEGER NOT NULL REFERENCES foods(id),
             grams REAL NOT NULL,
+            meal TEXT NOT NULL,
             created_at INTEGER NOT NULL
           );
-          PRAGMA user_version = 1;
+          PRAGMA user_version = 2;
         `);
       });
     }
@@ -43,7 +45,7 @@ function getDb() {
   return dbPromise;
 }
 
-export async function saveEntry(barcode: string | null, name: string, per100g: Macros, grams: number) {
+export async function saveEntry(barcode: string | null, name: string, per100g: Macros, grams: number, meal: Meal) {
   const db = await getDb();
   const now = Date.now();
   await db.withTransactionAsync(async () => {
@@ -51,7 +53,7 @@ export async function saveEntry(barcode: string | null, name: string, per100g: M
       'INSERT INTO foods (barcode, name, carbs, protein, fat, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       barcode, name, per100g.carbs, per100g.protein, per100g.fat, now,
     );
-    await db.runAsync('INSERT INTO entries (food_id, grams, created_at) VALUES (?, ?, ?)', food.lastInsertRowId, grams, now);
+    await db.runAsync('INSERT INTO entries (food_id, grams, meal, created_at) VALUES (?, ?, ?, ?)', food.lastInsertRowId, grams, meal, now);
   });
 }
 
@@ -82,17 +84,17 @@ export async function getRecentFoods(limit = 10): Promise<Food[]> {
   return rows.map((r) => ({ id: r.id, barcode: r.barcode, name: r.name, per100g: { carbs: r.carbs, protein: r.protein, fat: r.fat } }));
 }
 
-export async function saveEntryForFood(foodId: number, grams: number) {
+export async function saveEntryForFood(foodId: number, grams: number, meal: Meal) {
   const db = await getDb();
-  await db.runAsync('INSERT INTO entries (food_id, grams, created_at) VALUES (?, ?, ?)', foodId, grams, Date.now());
+  await db.runAsync('INSERT INTO entries (food_id, grams, meal, created_at) VALUES (?, ?, ?, ?)', foodId, grams, meal, Date.now());
 }
 
 export async function getTodayEntries(): Promise<TodayEntry[]> {
   const db = await getDb();
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
-  const rows = await db.getAllAsync<{ id: number; name: string; grams: number; carbs: number; protein: number; fat: number }>(
-    `SELECT e.id, f.name, e.grams, f.carbs, f.protein, f.fat
+  const rows = await db.getAllAsync<{ id: number; name: string; grams: number; meal: Meal; carbs: number; protein: number; fat: number }>(
+    `SELECT e.id, f.name, e.grams, e.meal, f.carbs, f.protein, f.fat
      FROM entries e JOIN foods f ON f.id = e.food_id
      WHERE e.created_at >= ? ORDER BY e.created_at DESC`,
     startOfToday.getTime(),

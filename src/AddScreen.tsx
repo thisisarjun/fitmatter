@@ -3,6 +3,8 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { Food, getFood, saveEntry } from './db';
+import { MealPicker } from './MealPicker';
+import { Meal } from './meals';
 import { Product } from './openFoodFacts';
 import { useTheme } from './theme';
 import { AddForm, parseAddForm } from './validate';
@@ -22,7 +24,7 @@ type Props = {
   notice?: string;
   onDone: () => void;
   onCancel: () => void;
-  onKnownFood: (food: Food, grams: string) => void;
+  onKnownFood: (food: Food, grams: string, meal: Meal) => void;
 };
 
 export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone, onCancel, onKnownFood }: Props) {
@@ -35,6 +37,7 @@ export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone,
     fat: initialProduct?.fat?.toString() ?? '',
     grams: '',
   });
+  const [meal, setMeal] = useState<Meal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
@@ -45,16 +48,20 @@ export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone,
       setError(parsed.error);
       return;
     }
+    if (!meal) {
+      setError('Pick a Meal');
+      return;
+    }
     if (inFlight.current) return;
     inFlight.current = true;
     setSaving(true);
     try {
       const existing = parsed.barcode ? await getFood(parsed.barcode) : null;
       if (existing) {
-        onKnownFood(existing, form.grams);
+        onKnownFood(existing, form.grams, meal);
         return;
       }
-      await saveEntry(parsed.barcode, parsed.name, parsed.macros, parsed.grams);
+      await saveEntry(parsed.barcode, parsed.name, parsed.macros, parsed.grams, meal);
       onDone();
     } catch {
       setError('Could not save, try again');
@@ -79,6 +86,7 @@ export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone,
             />
           </View>
         ))}
+        <MealPicker value={meal} onChange={setMeal} />
         {notice && <Text style={[styles.notice, { color: theme.textMuted }]}>{notice}</Text>}
         {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
         <View style={styles.actions}>

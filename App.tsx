@@ -8,6 +8,7 @@ import { normalizeBarcode } from './src/barcode';
 import { Food, getFood } from './src/db';
 import { HomeScreen } from './src/HomeScreen';
 import { LogFoodScreen } from './src/LogFoodScreen';
+import { Meal } from './src/meals';
 import { lookupProduct, Product } from './src/openFoodFacts';
 import { ScanScreen } from './src/ScanScreen';
 import { useTheme } from './src/theme';
@@ -17,7 +18,7 @@ type Screen =
   | { name: 'scan' }
   | { name: 'lookup' }
   | { name: 'form'; barcode?: string; product?: Product; notice?: string }
-  | { name: 'log'; food: Food; grams?: string; notice?: string };
+  | { name: 'log'; food: Food; grams?: string; meal?: Meal; notice?: string };
 
 export default function App() {
   const theme = useTheme();
@@ -66,13 +67,13 @@ export default function App() {
             notice={screen.notice}
             onCancel={home}
             onDone={home}
-            onKnownFood={(food, grams) =>
-              setScreen({ name: 'log', food, grams, notice: 'Already saved — using the saved Macros' })
+            onKnownFood={(food, grams, meal) =>
+              setScreen({ name: 'log', food, grams, meal, notice: 'Already saved — using the saved Macros' })
             }
           />
         )}
         {screen.name === 'log' && (
-          <LogFoodScreen food={screen.food} initialGrams={screen.grams} notice={screen.notice} onCancel={home} onDone={home} />
+          <LogFoodScreen food={screen.food} initialGrams={screen.grams} initialMeal={screen.meal} notice={screen.notice} onCancel={home} onDone={home} />
         )}
         <StatusBar style="auto" />
       </SafeAreaProvider>

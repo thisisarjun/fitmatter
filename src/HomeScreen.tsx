@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, FlatList, StyleSheet, Text, View } from 'react-native';
+import { AppState, SectionList, StyleSheet, Text, View } from 'react-native';
 import Swipeable, { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { TodayEntry, deleteEntry, getEntryTimestamps, getTodayEntries } from './db';
 import { MacroRing } from './MacroRing';
 import { totalMacros } from './macros';
+import { MEAL_LABELS, groupByMeal } from './meals';
 import { streak } from './streak';
 import { useTheme } from './theme';
 
@@ -59,22 +60,27 @@ export function HomeScreen({ onAdd }: { onAdd: () => void }) {
           </View>
         ))}
       </View>
-      <Text style={[styles.section, { color: theme.textMuted }]}>Entries</Text>
       {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
     </View>
   );
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      <FlatList
+      <SectionList
+        stickySectionHeadersEnabled={false}
         style={styles.list}
         contentContainerStyle={styles.listContent}
-        data={entries}
+        sections={groupByMeal(entries)}
         keyExtractor={(e) => String(e.id)}
         ListHeaderComponent={header}
         ListEmptyComponent={
           error ? undefined : <Text style={[styles.empty, { color: theme.textMuted }]}>No entries yet today</Text>
         }
+        renderSectionHeader={({ section }) => (
+          <Text style={[styles.section, { color: theme.textMuted }]}>
+            {MEAL_LABELS[section.meal]} · {section.kcal} kcal
+          </Text>
+        )}
         renderItem={({ item }) => (
           <Swipeable
             ref={(ref) => {
@@ -130,7 +136,7 @@ const styles = StyleSheet.create({
   total: { alignItems: 'center' },
   totalValue: { fontSize: 28, fontWeight: '700' },
   totalLabel: { fontSize: 15, marginTop: 2 },
-  section: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 },
+  section: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 12, marginBottom: 4 },
   error: { fontSize: 15, paddingVertical: 8 },
   empty: { fontSize: 17, paddingVertical: 24 },
   deleteAction: { justifyContent: 'center', paddingHorizontal: 24 },
