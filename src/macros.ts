@@ -15,6 +15,10 @@ export function macroSplit(total: Macros): Macros {
   return { carbs: total.carbs / grams, protein: total.protein / grams, fat: total.fat / grams };
 }
 
+export function calories({ carbs, protein, fat }: Macros): number {
+  return carbs * 4 + protein * 4 + fat * 9;
+}
+
 export function totalMacros(entries: Macros[]): Macros {
   return entries.reduce(
     (sum, m) => ({
