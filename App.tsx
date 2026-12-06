@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AddScreen } from './src/AddScreen';
@@ -7,12 +8,14 @@ import { normalizeBarcode } from './src/barcode';
 import { Food, getFood } from './src/db';
 import { HomeScreen } from './src/HomeScreen';
 import { LogFoodScreen } from './src/LogFoodScreen';
+import { lookupProduct, Product } from './src/openFoodFacts';
 import { ScanScreen } from './src/ScanScreen';
 
 type Screen =
   | { name: 'home' }
   | { name: 'scan' }
-  | { name: 'form'; barcode?: string }
+  | { name: 'lookup' }
+  | { name: 'form'; barcode?: string; product?: Product; notice?: string }
   | { name: 'log'; food: Food };
 
 export default function App() {
@@ -22,7 +25,19 @@ export default function App() {
   async function onScanned(raw: string) {
     const barcode = normalizeBarcode(raw);
     const food = await getFood(barcode).catch(() => null);
-    setScreen(food ? { name: 'log', food } : { name: 'form', barcode });
+    if (food) {
+      setScreen({ name: 'log', food });
+      return;
+    }
+    setScreen({ name: 'lookup' });
+    const result = await lookupProduct(barcode);
+    if (result === 'unavailable') {
+      setScreen({ name: 'form', barcode, notice: 'No connection — enter from the label' });
+    } else if (result === null) {
+      setScreen({ name: 'form', barcode, notice: 'Not found — enter from the label' });
+    } else {
+      setScreen({ name: 'form', barcode, product: result });
+    }
   }
 
   return (
@@ -35,9 +50,16 @@ export default function App() {
           onPickFood={(food) => setScreen({ name: 'log', food })}
           onType={() => setScreen({ name: 'form' })} onCancel={home} />
       )}
+      {screen.name === 'lookup' && (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator size="large" />
+        </View>
+      )}
       {screen.name === 'form' && (
         <AddScreen
           initialBarcode={screen.barcode}
+          initialProduct={screen.product}
+          notice={screen.notice}
           onCancel={home}
           onDone={home}
           onKnownFood={(food) => setScreen({ name: 'log', food })}
