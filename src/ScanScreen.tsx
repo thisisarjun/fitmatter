@@ -1,11 +1,40 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { useRef } from 'react';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Button, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Food, getRecentFoods } from './db';
 
-type Props = { onScanned: (barcode: string) => void; onType: () => void; onCancel: () => void };
+type Props = {
+  onScanned: (barcode: string) => void;
+  onPickFood: (food: Food) => void;
+  onType: () => void;
+  onCancel: () => void;
+};
 
-export function ScanScreen({ onScanned, onType, onCancel }: Props) {
+function RecentFoods({ onPick }: { onPick: (food: Food) => void }) {
+  const [foods, setFoods] = useState<Food[] | null>(null);
+
+  useEffect(() => {
+    getRecentFoods().then(setFoods).catch(() => setFoods([]));
+  }, []);
+
+  if (!foods) return null;
+  return (
+    <View style={styles.recent}>
+      <Text style={styles.recentTitle}>Recent</Text>
+      {foods.length === 0 && <Text style={styles.recentEmpty}>Nothing logged yet.</Text>}
+      <ScrollView style={styles.recentList}>
+        {foods.map((food) => (
+          <TouchableOpacity key={food.barcode} style={styles.recentRow} onPress={() => onPick(food)}>
+            <Text style={styles.recentName}>{food.name}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+export function ScanScreen({ onScanned, onPickFood, onType, onCancel }: Props) {
   const [permission, requestPermission] = useCameraPermissions();
   const handled = useRef(false);
 
@@ -18,6 +47,7 @@ export function ScanScreen({ onScanned, onType, onCancel }: Props) {
         {permission.canAskAgain && <Button title="Allow camera" onPress={requestPermission} />}
         <Button title="Type it in" onPress={onType} />
         <Button title="Cancel" color="#888" onPress={onCancel} />
+        <RecentFoods onPick={onPickFood} />
       </SafeAreaView>
     );
   }
@@ -34,6 +64,7 @@ export function ScanScreen({ onScanned, onType, onCancel }: Props) {
         }}
       />
       <SafeAreaView style={styles.overlay}>
+        <RecentFoods onPick={onPickFood} />
         <Button title="Type it in" color="#fff" onPress={onType} />
         <Button title="Cancel" color="#fff" onPress={onCancel} />
       </SafeAreaView>
@@ -45,5 +76,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: 16, justifyContent: 'center' },
   camera: { flex: 1 },
   message: { fontSize: 16, marginBottom: 16, textAlign: 'center' },
+  recent: { backgroundColor: '#fff', padding: 12, margin: 12, borderRadius: 8 },
+  recentTitle: { fontSize: 16, fontWeight: '600', marginBottom: 4 },
+  recentEmpty: { color: '#666' },
+  recentList: { maxHeight: 220 },
+  recentRow: { paddingVertical: 10 },
+  recentName: { fontSize: 16 },
   overlay: { flex: 1, justifyContent: 'flex-end' },
 });
