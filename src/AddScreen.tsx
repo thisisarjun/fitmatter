@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Food, getFood, saveEntry } from './db';
+import { Product } from './openFoodFacts';
 import { AddForm, parseAddForm } from './validate';
 
 const fields: { key: keyof AddForm; label: string; numeric: boolean }[] = [
@@ -15,13 +16,22 @@ const fields: { key: keyof AddForm; label: string; numeric: boolean }[] = [
 
 type Props = {
   initialBarcode?: string;
+  initialProduct?: Product;
+  notice?: string;
   onDone: () => void;
   onCancel: () => void;
   onKnownFood: (food: Food) => void;
 };
 
-export function AddScreen({ initialBarcode = '', onDone, onCancel, onKnownFood }: Props) {
-  const [form, setForm] = useState<AddForm>({ barcode: initialBarcode, name: '', carbs: '', protein: '', fat: '', grams: '' });
+export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone, onCancel, onKnownFood }: Props) {
+  const [form, setForm] = useState<AddForm>({
+    barcode: initialBarcode,
+    name: initialProduct?.name ?? '',
+    carbs: initialProduct?.carbs?.toString() ?? '',
+    protein: initialProduct?.protein?.toString() ?? '',
+    fat: initialProduct?.fat?.toString() ?? '',
+    grams: '',
+  });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
@@ -63,6 +73,7 @@ export function AddScreen({ initialBarcode = '', onDone, onCancel, onKnownFood }
             onChangeText={(text) => setForm({ ...form, [key]: text })}
           />
         ))}
+        {notice && <Text style={styles.notice}>{notice}</Text>}
         {error && <Text style={styles.error}>{error}</Text>}
         <Button title="Save" disabled={saving} onPress={save} />
         <Button title="Cancel" color="#888" onPress={onCancel} />
@@ -74,5 +85,6 @@ export function AddScreen({ initialBarcode = '', onDone, onCancel, onKnownFood }
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 16 },
   input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, marginBottom: 12, fontSize: 16 },
+  notice: { color: '#555', marginBottom: 12 },
   error: { color: '#c00', marginBottom: 12 },
 });
