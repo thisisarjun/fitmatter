@@ -35,6 +35,16 @@ describe('parseProduct', () => {
     expect(parseProduct(payload)).toEqual({ name: undefined, carbs: undefined, protein: undefined, fat: undefined });
   });
 
+  it('rounds float noise to 1 decimal', () => {
+    const payload = { status: 1, product: { nutriments: { carbohydrates_100g: 6.300000190734863, proteins_100g: '2.449999', fat_100g: 0 } } };
+    expect(parseProduct(payload)).toEqual({ name: undefined, carbs: 6.3, protein: 2.4, fat: 0 });
+  });
+
+  it('leaves blank strings and arrays undefined, not 0', () => {
+    const payload = { status: 1, product: { nutriments: { carbohydrates_100g: ' ', proteins_100g: [], fat_100g: true } } };
+    expect(parseProduct(payload)).toEqual({ name: undefined, carbs: undefined, protein: undefined, fat: undefined });
+  });
+
   it('accepts string numbers', () => {
     const payload = { status: 1, product: { product_name: 'Milk', nutriments: { carbohydrates_100g: '4.8', proteins_100g: '3,4', fat_100g: '' } } };
     expect(parseProduct(payload)).toEqual({ name: 'Milk', carbs: 4.8, protein: undefined, fat: undefined });

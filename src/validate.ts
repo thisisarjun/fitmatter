@@ -33,6 +33,9 @@ export function parseAddForm(form: AddForm): ParsedAdd | { error: string } {
   if (carbs === null || protein === null || fat === null) {
     return { error: 'Macros must be numbers of 0 or more' };
   }
+  if (carbs > 100 || protein > 100 || fat > 100 || carbs + protein + fat > 100.5) {
+    return { error: "Macros per 100g can't add up to more than 100g" };
+  }
   const grams = nonNegative(form.grams);
   if (grams === null || grams <= 0) return { error: 'Grams must be more than 0' };
   return { barcode, name, macros: { carbs, protein, fat }, grams };

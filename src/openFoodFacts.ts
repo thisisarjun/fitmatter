@@ -1,9 +1,9 @@
 export type Product = { name?: string; carbs?: number; protein?: number; fat?: number };
 
 function amount(value: unknown): number | undefined {
-  if (value === null || value === '' || typeof value === 'boolean') return undefined;
+  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim() !== '')) return undefined;
   const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? n : undefined;
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 10) / 10 : undefined;
 }
 
 export function parseProduct(payload: unknown): Product | null {

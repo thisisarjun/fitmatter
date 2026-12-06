@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
-import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, FlatList, StyleSheet, Text, View } from 'react-native';
+import Swipeable, { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { TodayEntry, deleteEntry, getEntryTimestamps, getTodayEntries } from './db';
@@ -20,12 +20,24 @@ export function HomeScreen({ onAdd }: { onAdd: () => void }) {
   const [entries, setEntries] = useState<TodayEntry[]>([]);
   const [streakDays, setStreakDays] = useState(0);
 
+  const rows = useRef(new Map<number, SwipeableMethods>());
+  const [error, setError] = useState<string | null>(null);
+
   const load = useCallback(async () => {
-    setEntries(await getTodayEntries());
-    setStreakDays(streak(await getEntryTimestamps(), Date.now()));
+    try {
+      setEntries(await getTodayEntries());
+      setStreakDays(streak(await getEntryTimestamps(), Date.now()));
+      setError(null);
+    } catch {
+      setError('Could not load today, try again');
+    }
   }, []);
   useEffect(() => {
     load();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') load();
+    });
+    return () => sub.remove();
   }, [load]);
 
   const total = totalMacros(entries.map((e) => e.macros));
@@ -48,6 +60,7 @@ export function HomeScreen({ onAdd }: { onAdd: () => void }) {
         ))}
       </View>
       <Text style={[styles.section, { color: theme.textMuted }]}>Entries</Text>
+      {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
     </View>
   );
 
@@ -59,16 +72,28 @@ export function HomeScreen({ onAdd }: { onAdd: () => void }) {
         data={entries}
         keyExtractor={(e) => String(e.id)}
         ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={[styles.empty, { color: theme.textMuted }]}>No entries yet today</Text>}
+        ListEmptyComponent={
+          error ? undefined : <Text style={[styles.empty, { color: theme.textMuted }]}>No entries yet today</Text>
+        }
         renderItem={({ item }) => (
           <Swipeable
+            ref={(ref) => {
+              if (ref) rows.current.set(item.id, ref);
+              else rows.current.delete(item.id);
+            }}
             renderRightActions={() => (
               <View style={[styles.deleteAction, { backgroundColor: theme.destructive }]}>
                 <Text style={[styles.deleteText, { color: theme.onDestructive }]}>Delete</Text>
               </View>
             )}
             onSwipeableOpen={async () => {
-              await deleteEntry(item.id);
+              try {
+                await deleteEntry(item.id);
+              } catch {
+                setError('Could not delete, try again');
+                rows.current.get(item.id)?.close();
+                return;
+              }
               await load();
             }}
           >
@@ -106,6 +131,7 @@ const styles = StyleSheet.create({
   totalValue: { fontSize: 28, fontWeight: '700' },
   totalLabel: { fontSize: 15, marginTop: 2 },
   section: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 },
+  error: { fontSize: 15, paddingVertical: 8 },
   empty: { fontSize: 17, paddingVertical: 24 },
   deleteAction: { justifyContent: 'center', paddingHorizontal: 24 },
   deleteText: { fontSize: 17, fontWeight: '600' },

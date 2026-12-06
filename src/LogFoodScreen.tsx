@@ -6,9 +6,11 @@ import { Food, saveEntryForFood } from './db';
 import { useTheme } from './theme';
 import { parseGrams } from './validate';
 
-export function LogFoodScreen({ food, onDone, onCancel }: { food: Food; onDone: () => void; onCancel: () => void }) {
+type Props = { food: Food; initialGrams?: string; notice?: string; onDone: () => void; onCancel: () => void };
+
+export function LogFoodScreen({ food, initialGrams = '', notice, onDone, onCancel }: Props) {
   const theme = useTheme();
-  const [grams, setGrams] = useState('');
+  const [grams, setGrams] = useState(initialGrams);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
@@ -41,6 +43,7 @@ export function LogFoodScreen({ food, onDone, onCancel }: { food: Food; onDone: 
         <Text style={[styles.macro, { color: theme.protein }]}>P {food.per100g.protein}g</Text>
         <Text style={[styles.macro, { color: theme.fat }]}>F {food.per100g.fat}g</Text>
       </View>
+      {notice && <Text style={[styles.notice, { color: theme.textMuted }]}>{notice}</Text>}
       <TextInput
         style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
         placeholder="Grams eaten"
@@ -67,6 +70,7 @@ const styles = StyleSheet.create({
   macros: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 4, marginBottom: 24 },
   macro: { fontSize: 17, fontWeight: '600' },
   input: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17, marginBottom: 12 },
+  notice: { fontSize: 15, marginBottom: 12 },
   error: { fontSize: 15, marginBottom: 12 },
   actions: { gap: 12, marginTop: 12 },
 });

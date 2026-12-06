@@ -22,7 +22,7 @@ type Props = {
   notice?: string;
   onDone: () => void;
   onCancel: () => void;
-  onKnownFood: (food: Food) => void;
+  onKnownFood: (food: Food, grams: string) => void;
 };
 
 export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone, onCancel, onKnownFood }: Props) {
@@ -51,7 +51,7 @@ export function AddScreen({ initialBarcode = '', initialProduct, notice, onDone,
     try {
       const existing = await getFood(parsed.barcode);
       if (existing) {
-        onKnownFood(existing);
+        onKnownFood(existing, form.grams);
         return;
       }
       await saveEntry(parsed.barcode, parsed.name, parsed.macros, parsed.grams);

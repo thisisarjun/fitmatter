@@ -17,7 +17,7 @@ type Screen =
   | { name: 'scan' }
   | { name: 'lookup' }
   | { name: 'form'; barcode?: string; product?: Product; notice?: string }
-  | { name: 'log'; food: Food };
+  | { name: 'log'; food: Food; grams?: string; notice?: string };
 
 export default function App() {
   const theme = useTheme();
@@ -66,10 +66,14 @@ export default function App() {
             notice={screen.notice}
             onCancel={home}
             onDone={home}
-            onKnownFood={(food) => setScreen({ name: 'log', food })}
+            onKnownFood={(food, grams) =>
+              setScreen({ name: 'log', food, grams, notice: 'Already saved — using the saved Macros' })
+            }
           />
         )}
-        {screen.name === 'log' && <LogFoodScreen food={screen.food} onCancel={home} onDone={home} />}
+        {screen.name === 'log' && (
+          <LogFoodScreen food={screen.food} initialGrams={screen.grams} notice={screen.notice} onCancel={home} onDone={home} />
+        )}
         <StatusBar style="auto" />
       </SafeAreaProvider>
     </GestureHandlerRootView>

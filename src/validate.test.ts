@@ -26,6 +26,20 @@ describe('parseAddForm', () => {
   });
 
   it.each([
+    ['single macro over 100', { carbs: '250', protein: '0', fat: '0' }],
+    ['sum over 100.5', { carbs: '60', protein: '30', fat: '10.6' }],
+  ])('rejects %s', (_, override) => {
+    expect(parseAddForm({ ...valid, ...override })).toEqual({ error: "Macros per 100g can't add up to more than 100g" });
+  });
+
+  it.each([
+    ['100.3 total', { carbs: '60', protein: '30', fat: '10.3' }],
+    ['100 total', { carbs: '60', protein: '30', fat: '10' }],
+  ])('accepts %s', (_, override) => {
+    expect(parseAddForm({ ...valid, ...override })).not.toHaveProperty('error');
+  });
+
+  it.each([
     ['barcode', { barcode: ' ' }],
     ['name', { name: '' }],
     ['negative macro', { fat: '-1' }],
