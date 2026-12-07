@@ -5,11 +5,11 @@ A personal food log for iPhone: scan a barcode or type a food in, log what you a
 ## Language
 
 **Food**:
-Something the user eats, kept in their personal catalog with its **Macros** per 100g. A packaged Food is recognised by its barcode; others, like a banana, have none. Created when the user first scans it or types it in. Its name and Macros can be corrected later, which also corrects every past **Entry** of it.
-_Avoid_: Item, product, ingredient
+Something the user eats, kept in their personal catalog as a template: it fills in a new **Entry**, which can then be changed freely. Comes from a barcode scan or from what the user types.
+_Avoid_: Item, product, ingredient, template
 
 **Macros**:
-Carbs, protein and fat, in grams. A **Food** states them per 100g; when a barcode isn't found the user enters them by hand.
+Carbs, protein and fat, in grams. On an **Entry** they are the amounts eaten.
 _Avoid_: Nutrients, nutrition (when meaning just these three)
 
 **Macro split**:
@@ -25,7 +25,7 @@ The grams of each of the **Macros** the user aims to eat in a day. Its **Calorie
 _Avoid_: Target, budget, limit
 
 **Entry**:
-One record of the user eating an amount of a **Food**, measured in grams. Can be edited or deleted, but always belongs to the day it was made; never backdated.
+One independent record of something the user ate, with its own name and **Macros**. Can be edited or deleted without affecting any other Entry, and changing a **Food** never changes it. Always belongs to the day it was made; never backdated.
 _Avoid_: Log, meal, serving
 
 **Meal**:
