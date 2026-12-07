@@ -198,6 +198,26 @@ EntryScreen props: { day: string; entry?: Entry; onDone: () => void; onCancel: (
 
 ---
 
+### Task 6: Folders
+
+Added by the user. Moves only: no behaviour change.
+
+**Files:** Move everything in `src/` except `theme.ts` and `useDay.ts`:
+
+| Folder | Files |
+|---|---|
+| `src/screens/` | `Dashboards`, `EntryScreen`, `GoalScreen`, `HomeScreen`, `ScanScreen`, `WeekScreen` |
+| `src/components/` | `Button`, `DayBar`, `Field`, `FoodSuggestions`, `MacroRing`, `MealPicker` |
+| `src/logic/` | `barcode`, `days`, `entryForm`, `foods`, `macros`, `meals`, `streak`, `validate`, `week` |
+| `src/data/` | `db`, `findFood`, `openFoodFacts`, `testDb` |
+
+- [ ] **Step 1: Move** with `git mv`, each test beside its file, and fix imports and `jest.mock` paths. Where `logic` or `components` import a type from `db.ts`, move that type to the `logic` file it describes.
+- [ ] **Step 2: Check the boundaries.** `grep -rnE "from '\.\./(screens|components|data)/" src/logic`, `grep -rnE "from '\.\./(screens|data)/" src/components` and `grep -rnE "from '\.\./(screens|components)/" src/data` print nothing.
+- [ ] **Step 3: Run** `npm test && npx tsc --noEmit`. Expected: PASS with the same number of tests as before.
+- [ ] **Step 4: Commit** `refactor: sort src into folders`.
+
+---
+
 ## Final check
 
 On the simulator, starting with Phase 1 data: the upgrade keeps it; 80 / 269 / 77 shows 2089 kcal; a suggestion fills and scales; an Entry added to yesterday stays there and restores the Streak; the calendar opens and returns; Log again copies once. Scanning needs the user's iPhone.
