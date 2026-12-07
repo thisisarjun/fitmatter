@@ -1,5 +1,7 @@
 # Phase 2: simple logging
 
+Status: on hold while requirements grow. Changed so far: grams are back as an optional field that scales the Macros of a saved or scanned Food, and the catalog with name suggestions joins this phase.
+
 ## Why
 
 Logging food should take seconds. MyFitnessPal and similar apps are too much work, which is why Fitmatter exists. When a choice is unclear, the simpler one wins.
@@ -13,6 +15,8 @@ Logging food should take seconds. MyFitnessPal and similar apps are too much wor
 ## Not in this phase
 
 Portion calculators, saved meals, calories from labels, corrections for fibre or alcohol.
+
+Phase 3, likely: photo estimates. The user gives Claude a photo and ingredients, and it estimates carbs, protein, fat and portion, leaning slightly over or under as asked. The result fills in the same screen. Today the user does this in Claude and retypes it into MyFitnessPal.
 
 It fails if adding food takes more steps than today, or if existing Entries are lost.
 

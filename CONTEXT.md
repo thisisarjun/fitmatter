@@ -25,7 +25,7 @@ The grams of each of the **Macros** the user aims to eat in a day. Its **Calorie
 _Avoid_: Target, budget, limit
 
 **Entry**:
-One independent record of something the user ate, with its own name and **Macros**. Can be edited or deleted without affecting any other Entry, and changing a **Food** never changes it. Always belongs to the day it was made; never backdated.
+One independent record of something the user ate, with its own name and **Macros**, and its weight in grams if known. Can be edited or deleted without affecting any other Entry, and changing a **Food** never changes it. Always belongs to the day it was made; never backdated.
 _Avoid_: Log, meal, serving
 
 **Meal**:
