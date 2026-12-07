@@ -1,18 +1,18 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { normalizeBarcode } from './barcode';
-import { Button } from './Button';
-import { Entry, Food, deleteEntry, getFoods, saveEntry, updateEntry } from './db';
-import { changeField, emptyForm, EntryForm, fillForm, FormField, liveCalories, parseEntryForm, setBarcode } from './entryForm';
-import { Field } from './Field';
-import { findFood } from './findFood';
-import { FoodSuggestions } from './FoodSuggestions';
-import { suggestFoods } from './foods';
-import { MealPicker } from './MealPicker';
-import { Meal } from './meals';
+import { normalizeBarcode } from '../logic/barcode';
+import { Button } from '../components/Button';
+import { Entry, deleteEntry, getFoods, saveEntry, updateEntry } from '../data/db';
+import { changeField, emptyForm, EntryForm, fillForm, FormField, liveCalories, parseEntryForm, setBarcode } from '../logic/entryForm';
+import { Field } from '../components/Field';
+import { findFood } from '../data/findFood';
+import { FoodSuggestions } from '../components/FoodSuggestions';
+import { Food, suggestFoods } from '../logic/foods';
+import { MealPicker } from '../components/MealPicker';
+import { Meal } from '../logic/meals';
 import { ScanScreen } from './ScanScreen';
-import { useTheme } from './theme';
+import { useTheme } from '../theme';
 
 const fields: { key: FormField; label: string; keyboardType: 'decimal-pad' | 'default' }[] = [
   { key: 'name', label: 'Name', keyboardType: 'default' },

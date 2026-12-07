@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Food } from './db';
-import { calories } from './macros';
-import { useTheme } from './theme';
+import { Food } from '../logic/foods';
+import { calories } from '../logic/macros';
+import { useTheme } from '../theme';
 
 type Props = { foods: Food[]; onPick: (food: Food) => void };
 

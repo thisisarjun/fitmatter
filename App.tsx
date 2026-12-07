@@ -1,11 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Dashboards } from './src/Dashboards';
-import { Entry } from './src/db';
-import { EntryScreen } from './src/EntryScreen';
-import { GoalScreen } from './src/GoalScreen';
-import { Macros } from './src/macros';
+import { Dashboards } from './src/screens/Dashboards';
+import { Entry } from './src/data/db';
+import { EntryScreen } from './src/screens/EntryScreen';
+import { GoalScreen } from './src/screens/GoalScreen';
+import { Macros } from './src/logic/macros';
 import { useDay } from './src/useDay';
 
 type Screen = { name: 'home' } | { name: 'entry'; day: string; entry?: Entry } | { name: 'goal'; goal: Macros | null };

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Macros, calories, macroSplit } from './macros';
-import { useTheme } from './theme';
+import { Macros, calories, macroSplit } from '../logic/macros';
+import { useTheme } from '../theme';
 
 const SIZE = 200;
 const STROKE = 18;

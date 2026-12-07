@@ -1,8 +1,8 @@
 import * as SQLite from 'expo-sqlite';
-import { Macros } from './macros';
-import { Meal } from './meals';
+import { Macros } from '../logic/macros';
+import { Food } from '../logic/foods';
+import { Meal } from '../logic/meals';
 
-export type Food = { name: string; barcode: string | null; macros: Macros; grams: number | null };
 export type NewEntry = Food & { meal: Meal; day: string };
 export type Entry = NewEntry & { id: number };
 

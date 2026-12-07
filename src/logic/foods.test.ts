@@ -1,5 +1,4 @@
-import type { Food } from './db';
-import { suggestFoods } from './foods';
+import { Food, suggestFoods } from './foods';
 
 const macros = { carbs: 20, protein: 10, fat: 5 };
 const food = (name: string, carbs = 20): Food => ({ name, barcode: null, macros: { ...macros, carbs }, grams: null });

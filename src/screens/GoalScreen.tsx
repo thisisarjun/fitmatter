@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from './Button';
-import { saveGoal } from './db';
-import { Field } from './Field';
-import { Macros, calories } from './macros';
-import { useTheme } from './theme';
-import { nonNegative, parseGoal } from './validate';
+import { Button } from '../components/Button';
+import { saveGoal } from '../data/db';
+import { Field } from '../components/Field';
+import { Macros, calories } from '../logic/macros';
+import { useTheme } from '../theme';
+import { nonNegative, parseGoal } from '../logic/validate';
 
 const fields = [
   { key: 'carbs', label: 'Carbs (g)' },

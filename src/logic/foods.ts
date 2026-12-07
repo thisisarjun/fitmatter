@@ -1,4 +1,6 @@
-import type { Food } from './db';
+import { Macros } from './macros';
+
+export type Food = { name: string; barcode: string | null; macros: Macros; grams: number | null };
 
 const key = (food: Food) => food.name.trim().toLocaleLowerCase();
 

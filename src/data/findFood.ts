@@ -1,5 +1,5 @@
 import { getFoodByBarcode } from './db';
-import { Filling } from './entryForm';
+import { Filling } from '../logic/entryForm';
 import { lookupProduct } from './openFoodFacts';
 
 export async function findFood(barcode: string): Promise<(Filling & { source: 'entry' | 'lookup' }) | 'not-found' | 'unavailable'> {

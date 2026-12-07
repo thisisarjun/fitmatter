@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { dayKey } from './days';
+import { dayKey } from './logic/days';
 
 export function useDay() {
   const [{ day, today }, setState] = useState(() => {

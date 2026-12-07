@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
-import { DayBar } from './DayBar';
-import { Entry, copyMeal, getEntries, getGoal, getLoggedDays } from './db';
-import { MacroRing } from './MacroRing';
-import { Macros, calories, goalShare, totalMacros } from './macros';
-import { MEAL_LABELS, Meal, groupByMeal } from './meals';
-import { streak } from './streak';
-import { useTheme } from './theme';
+import { DayBar } from '../components/DayBar';
+import { Entry, copyMeal, getEntries, getGoal, getLoggedDays } from '../data/db';
+import { MacroRing } from '../components/MacroRing';
+import { Macros, calories, goalShare, totalMacros } from '../logic/macros';
+import { MEAL_LABELS, Meal, groupByMeal } from '../logic/meals';
+import { streak } from '../logic/streak';
+import { useTheme } from '../theme';
 
 const MACROS = [
   { key: 'carbs', letter: 'C', label: 'Carbs' },

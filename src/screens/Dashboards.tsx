@@ -1,10 +1,10 @@
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from './Button';
-import { Entry } from './db';
+import { Button } from '../components/Button';
+import { Entry } from '../data/db';
 import { HomeScreen } from './HomeScreen';
-import { Macros } from './macros';
-import { useTheme } from './theme';
+import { Macros } from '../logic/macros';
+import { useTheme } from '../theme';
 import { WeekScreen } from './WeekScreen';
 
 type Props = {

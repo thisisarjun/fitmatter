@@ -2,8 +2,8 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { Button } from './Button';
-import { addDays, dayDate, dayKey, dayLabel } from './days';
-import { useTheme } from './theme';
+import { addDays, dayDate, dayKey, dayLabel } from '../logic/days';
+import { useTheme } from '../theme';
 
 type Props = { day: string; today: string; onChange: (day: string) => void };
 

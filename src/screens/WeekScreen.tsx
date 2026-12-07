@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { dayKey } from './days';
-import { getEntriesSince, getGoal } from './db';
-import { Macros, calories } from './macros';
-import { useTheme } from './theme';
-import { weekDays, weekSummary } from './week';
+import { dayKey } from '../logic/days';
+import { getEntriesSince, getGoal } from '../data/db';
+import { Macros, calories } from '../logic/macros';
+import { useTheme } from '../theme';
+import { weekDays, weekSummary } from '../logic/week';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];

@@ -2,8 +2,8 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from './Button';
-import { useTheme } from './theme';
+import { Button } from '../components/Button';
+import { useTheme } from '../theme';
 
 type Props = { onScanned: (barcode: string) => void; onCancel: () => void };
 

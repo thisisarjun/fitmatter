@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MEALS, MEAL_LABELS, Meal } from './meals';
-import { useTheme } from './theme';
+import { MEALS, MEAL_LABELS, Meal } from '../logic/meals';
+import { useTheme } from '../theme';
 
 type Props = { value: Meal | null; onChange: (meal: Meal) => void };
 
