@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackupActions } from './BackupActions';
 import { dayKey } from '../logic/days';
 import { getEntriesSince, getGoal } from '../data/db';
 import { Macros, calories } from '../logic/macros';
@@ -18,7 +19,7 @@ const MACROS = [
 
 type Summary = { kcal: number[]; average: Macros | null };
 
-export function WeekScreen() {
+export function WeekScreen({ onRestored }: { onRestored: () => void }) {
   const theme = useTheme();
   const [summary, setSummary] = useState<Summary | null>(null);
   const [goal, setGoal] = useState<Macros | null>(null);
@@ -111,6 +112,7 @@ export function WeekScreen() {
           </View>
         </View>
       )}
+      <BackupActions onRestored={onRestored} />
     </ScrollView>
   );
 }

@@ -1,4 +1,5 @@
 import * as SQLite from 'expo-sqlite';
+import { Backup } from '../logic/backup';
 import { Macros } from '../logic/macros';
 import { Food } from '../logic/foods';
 import { Meal } from '../logic/meals';
@@ -149,4 +150,25 @@ export async function getGoal(): Promise<Macros | null> {
 export async function saveGoal(goal: Macros) {
   const db = await getDb();
   await db.runAsync('INSERT OR REPLACE INTO goal (id, carbs, protein, fat) VALUES (1, ?, ?, ?)', goal.carbs, goal.protein, goal.fat);
+}
+
+export async function readBackup(): Promise<Backup> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<Row & { createdAt: number }>(`SELECT ${COLUMNS}, created_at AS createdAt FROM entries ORDER BY id`);
+  const entries = rows.map(({ id, carbs, protein, fat, ...rest }) => ({ ...rest, macros: { carbs, protein, fat } }));
+  return { entries, goal: await getGoal() };
+}
+
+export async function restoreBackup({ entries, goal }: Backup) {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    await db.execAsync('DELETE FROM entries; DELETE FROM goal;');
+    for (const { name, barcode, macros, grams, meal, day, createdAt } of entries) {
+      await db.runAsync(
+        'INSERT INTO entries (name, barcode, carbs, protein, fat, grams, meal, day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        name, barcode, macros.carbs, macros.protein, macros.fat, grams, meal, day, createdAt,
+      );
+    }
+    if (goal) await saveGoal(goal);
+  });
 }

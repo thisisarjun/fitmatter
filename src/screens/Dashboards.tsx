@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
@@ -19,15 +20,16 @@ type Props = {
 export function Dashboards({ day, today, onDay, onAdd, onEdit, onGoal }: Props) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
+  const [restores, setRestores] = useState(0);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.pager}>
         <View style={{ width }}>
-          <HomeScreen day={day} today={today} onDay={onDay} onEdit={onEdit} onGoal={onGoal} />
+          <HomeScreen key={restores} day={day} today={today} onDay={onDay} onEdit={onEdit} onGoal={onGoal} />
         </View>
         <View style={{ width }}>
-          <WeekScreen />
+          <WeekScreen key={restores} onRestored={() => setRestores((n) => n + 1)} />
         </View>
       </ScrollView>
       <View style={styles.footer}>

@@ -1,3 +1,4 @@
+import { formatBackup, parseBackup } from '../logic/backup';
 import { openTestDb } from './testDb';
 
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
@@ -288,4 +289,38 @@ test('logs a past Meal again as independent Entries on the other day', async () 
   const copies = await db.getEntries(today);
   await db.deleteEntry(copies[0].id);
   expect(await db.getEntries(yesterday)).toEqual(before);
+});
+
+test('a backup restores everything on another phone, replacing what was there', async () => {
+  await db.saveEntry(oats);
+  await db.saveEntry({ ...oats, name: 'Milk', barcode: null, grams: null, day: '2026-03-08' });
+  await db.saveGoal({ carbs: 200, protein: 150, fat: 60 });
+  const backup = parseBackup(formatBackup(await db.readBackup()))!;
+
+  file = openTestDb();
+  launch();
+  await db.saveEntry({ ...oats, name: 'Banana' });
+  await db.restoreBackup(backup);
+
+  expect(await db.readBackup()).toEqual(backup);
+  expect(await db.getFoods()).toMatchObject([{ name: 'Milk', grams: null }, { name: 'Oats', barcode: '123', grams: 40 }]);
+  expect(await db.getGoal()).toEqual({ carbs: 200, protein: 150, fat: 60 });
+});
+
+test('restoring a backup without a goal clears the goal', async () => {
+  await db.saveGoal({ carbs: 200, protein: 150, fat: 60 });
+  await db.restoreBackup({ entries: [], goal: null });
+
+  expect(await db.getGoal()).toBeNull();
+});
+
+test('a failed restore keeps what was there', async () => {
+  await db.saveEntry(oats);
+  await db.saveGoal({ carbs: 200, protein: 150, fat: 60 });
+  const before = await db.readBackup();
+  const bad = { ...before.entries[0], name: null as never };
+
+  await expect(db.restoreBackup({ entries: [before.entries[0], bad], goal: null })).rejects.toThrow();
+
+  expect(await db.readBackup()).toEqual(before);
 });
