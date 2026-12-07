@@ -7,9 +7,16 @@ import { Macros } from './macros';
 import { useTheme } from './theme';
 import { WeekScreen } from './WeekScreen';
 
-type Props = { onAdd: () => void; onEdit: (entry: Entry) => void; onGoal: (goal: Macros | null) => void };
+type Props = {
+  day: string;
+  today: string;
+  onDay: (day: string) => void;
+  onAdd: () => void;
+  onEdit: (entry: Entry) => void;
+  onGoal: (goal: Macros | null) => void;
+};
 
-export function Dashboards({ onAdd, onEdit, onGoal }: Props) {
+export function Dashboards({ day, today, onDay, onAdd, onEdit, onGoal }: Props) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
 
@@ -17,7 +24,7 @@ export function Dashboards({ onAdd, onEdit, onGoal }: Props) {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.pager}>
         <View style={{ width }}>
-          <HomeScreen onEdit={onEdit} onGoal={onGoal} />
+          <HomeScreen day={day} today={today} onDay={onDay} onEdit={onEdit} onGoal={onGoal} />
         </View>
         <View style={{ width }}>
           <WeekScreen />

@@ -28,7 +28,8 @@
         {
           "cameraPermission": "Fitmatter uses the camera to scan food barcodes."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ]
   }
 }

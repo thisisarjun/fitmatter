@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
-import { dayKey } from './days';
+import { DayBar } from './DayBar';
 import { Entry, getEntries, getGoal, getLoggedDays } from './db';
 import { MacroRing } from './MacroRing';
 import { Macros, calories, goalShare, totalMacros } from './macros';
@@ -14,47 +14,61 @@ const MACROS = [
   { key: 'fat', letter: 'F', label: 'Fat' },
 ] as const;
 
-type Props = { onEdit: (entry: Entry) => void; onGoal: (goal: Macros | null) => void };
+type Props = {
+  day: string;
+  today: string;
+  onDay: (day: string) => void;
+  onEdit: (entry: Entry) => void;
+  onGoal: (goal: Macros | null) => void;
+};
 
-export function HomeScreen({ onEdit, onGoal }: Props) {
+export function HomeScreen({ day, today, onDay, onEdit, onGoal }: Props) {
   const theme = useTheme();
-  const [entries, setEntries] = useState<Entry[]>([]);
+  const [loaded, setLoaded] = useState<{ day: string; entries: Entry[] } | null>(null);
   const [streakDays, setStreakDays] = useState(0);
   const [goal, setGoal] = useState<Macros | null>(null);
   const [goalLoaded, setGoalLoaded] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const today = dayKey(new Date());
-      const [todays, loggedDays, savedGoal] = await Promise.all([getEntries(today), getLoggedDays(), getGoal()]);
-      setEntries(todays);
-      setStreakDays(streak(loggedDays, today));
-      setGoal(savedGoal);
-      setGoalLoaded(true);
-      setError(null);
-    } catch {
-      setError('Could not load today, try again');
-    }
-  }, []);
   useEffect(() => {
+    let current = true;
+    async function load() {
+      try {
+        const [dayEntries, loggedDays, savedGoal] = await Promise.all([getEntries(day), getLoggedDays(), getGoal()]);
+        if (!current) return;
+        setLoaded({ day, entries: dayEntries });
+        setStreakDays(streak(loggedDays, today));
+        setGoal(savedGoal);
+        setGoalLoaded(true);
+        setError(null);
+      } catch {
+        if (current) setError('Could not load this day, try again');
+      }
+    }
     load();
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') load();
     });
-    return () => sub.remove();
-  }, [load]);
+    return () => {
+      current = false;
+      sub.remove();
+    };
+  }, [day, today]);
 
+  const entries = loaded?.day === day ? loaded.entries : [];
+  const dayLoaded = loaded?.day === day;
   const total = totalMacros(entries.map((e) => e.macros));
 
   const header = (
     <View>
       <View style={styles.titleRow}>
-        <Text style={[styles.title, { color: theme.text }]}>Today</Text>
-        <View style={[styles.pill, { backgroundColor: theme.surface }]}>
-          <Text style={[styles.pillText, { color: theme.text }]}>{streakDays}-day Streak</Text>
-        </View>
+        <DayBar day={day} today={today} onChange={onDay} />
+        {day === today && (
+          <View style={[styles.pill, { backgroundColor: theme.surface }]}>
+            <Text style={[styles.pillText, { color: theme.text }]}>{streakDays}-day Streak</Text>
+          </View>
+        )}
       </View>
       <MacroRing total={total} goal={goal} onPress={() => goalLoaded && onGoal(goal)} />
       {goalLoaded && !goal && (
@@ -98,7 +112,11 @@ export function HomeScreen({ onEdit, onGoal }: Props) {
         keyExtractor={(e) => String(e.id)}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          error ? undefined : <Text style={[styles.empty, { color: theme.textMuted }]}>No entries yet today</Text>
+          error || !dayLoaded ? undefined : (
+            <Text style={[styles.empty, { color: theme.textMuted }]}>
+              {day === today ? 'No entries yet today' : 'No entries this day'}
+            </Text>
+          )
         }
         renderSectionHeader={({ section }) => (
           <Text accessibilityRole="header" style={[styles.section, { color: theme.textMuted }]}>
@@ -132,7 +150,6 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   listContent: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16 },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 24 },
-  title: { fontSize: 34, fontWeight: '700' },
   pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   pillText: { fontSize: 15, fontWeight: '600' },
   totals: { flexDirection: 'row', gap: 16, marginTop: 24, marginBottom: 32 },
