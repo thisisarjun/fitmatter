@@ -9,5 +9,6 @@ export async function findFood(barcode: string): Promise<(Filling & { source: 'e
   if (product === null) return 'not-found';
   if (product === 'unavailable') return product;
   const { name, carbs, protein, fat } = product;
+  if (name === undefined && carbs === undefined && protein === undefined && fat === undefined) return 'not-found';
   return { name, barcode, macros: { carbs, protein, fat }, grams: 100, source: 'lookup' };
 }

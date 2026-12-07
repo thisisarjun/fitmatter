@@ -23,7 +23,7 @@ export function DayBar({ day, today, onChange }: Props) {
       >
         <Text style={[styles.arrowText, { color: theme.text }]}>‹</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Choose a day" style={styles.label} onPress={() => setOpen(true)}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${dayLabel(day, today)}, choose a day`} style={styles.label} onPress={() => setOpen(true)}>
         <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
           {dayLabel(day, today)}
         </Text>

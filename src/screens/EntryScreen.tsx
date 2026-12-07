@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { normalizeBarcode } from '../logic/barcode';
 import { Button } from '../components/Button';
 import { Entry, deleteEntry, getFoods, saveEntry, updateEntry } from '../data/db';
-import { changeField, emptyForm, EntryForm, fillForm, FormField, liveCalories, parseEntryForm, setBarcode } from '../logic/entryForm';
+import { changeField, emptyForm, EntryForm, fillForm, FormField, liveCalories, mergeLookup, parseEntryForm, setBarcode } from '../logic/entryForm';
 import { Field } from '../components/Field';
 import { findFood } from '../data/findFood';
 import { FoodSuggestions } from '../components/FoodSuggestions';
@@ -61,7 +61,8 @@ export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
       setForm((current) => setBarcode(current, barcode));
       setNotice('No connection, type it in');
     } else {
-      setForm(fillForm(found));
+      setForm((current) => (found.source === 'lookup' ? mergeLookup(current, found) : fillForm(found)));
+      setError(null);
       setSuggestionsHidden(true);
       setNotice(found.source === 'lookup' ? 'Filled from barcode: amounts for 100g' : null);
     }

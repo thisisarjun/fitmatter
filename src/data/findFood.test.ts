@@ -37,6 +37,12 @@ test('is not-found when Open Food Facts has no product', async () => {
   expect(await findFood('123')).toBe('not-found');
 });
 
+test('is not-found when the product has no name and no Macros', async () => {
+  lookupProduct.mockResolvedValue({});
+
+  expect(await findFood('123')).toBe('not-found');
+});
+
 test('passes unavailable through', async () => {
   lookupProduct.mockResolvedValue('unavailable');
 

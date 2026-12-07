@@ -5,6 +5,7 @@ import {
   fillForm,
   FormField,
   liveCalories,
+  mergeLookup,
   parseEntryForm,
   setBarcode,
 } from './entryForm';
@@ -63,6 +64,32 @@ describe('scaling by grams', () => {
     const form = fillForm({ ...oats, macros: { carbs: 60, protein: 13 } });
     expect(form.fat).toBe('');
     expect(typed(form, ['grams', '200']).fat).toBe('');
+  });
+});
+
+describe('mergeLookup', () => {
+  const typedForm = typed(emptyForm, ['name', 'Oats'], ['carbs', '30']);
+
+  it('keeps the typed name when the product has none', () => {
+    const form = mergeLookup(typedForm, { barcode: '123', macros: { carbs: 60 }, grams: 100 });
+    expect(form).toMatchObject({ name: 'Oats', carbs: '60', barcode: '123', grams: '100', picked: false });
+  });
+
+  it('keeps and scales a typed Macro the product lacks', () => {
+    const form = mergeLookup(typedForm, { name: 'Porridge', barcode: '123', macros: { protein: 13 }, grams: 100 });
+    expect(macroFields(form)).toEqual({ carbs: '30', protein: '13', fat: '' });
+    expect(macroFields(typed(form, ['grams', '200']))).toEqual({ carbs: '60', protein: '26', fat: '' });
+  });
+
+  it('replaces typed values with what the product gives', () => {
+    const form = mergeLookup(typedForm, oats);
+    expect(form).toMatchObject({ name: 'Oats', carbs: '60', protein: '13', fat: '7' });
+  });
+
+  it('keeps a blank Macro blank and an invalid one out of the base', () => {
+    const form = mergeLookup(typed(emptyForm, ['carbs', 'abc']), { name: 'Oats', barcode: '123', macros: { protein: 13 }, grams: 100 });
+    expect(macroFields(form)).toEqual({ carbs: 'abc', protein: '13', fat: '' });
+    expect(form.base).toEqual({ macros: { protein: 13 }, grams: 100 });
   });
 });
 
