@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { TodayEntry, deleteEntry, updateEntry } from './db';
@@ -60,6 +60,17 @@ export function EditEntryScreen({ entry, onDone, onCancel }: Props) {
     run(() => updateEntry(entry.id, value, meal, { id: entry.foodId, name: parsed.name, per100g: parsed.macros }), 'Could not save, try again');
   }
 
+  function confirmDelete() {
+    Alert.alert('Delete this Entry?', `${entry.name}, ${entry.grams}g`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => run(() => deleteEntry(entry.id), 'Could not delete, try again'),
+      },
+    ]);
+  }
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
@@ -73,7 +84,7 @@ export function EditEntryScreen({ entry, onDone, onCancel }: Props) {
         {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
         <View style={styles.actions}>
           <Button title="Save" disabled={busy} onPress={save} />
-          <Button title="Delete" variant="destructive" disabled={busy} onPress={() => run(() => deleteEntry(entry.id), 'Could not delete, try again')} />
+          <Button title="Delete" variant="destructive" disabled={busy} onPress={confirmDelete} />
           <Button title="Cancel" variant="secondary" disabled={busy} onPress={onCancel} />
         </View>
       </ScrollView>
