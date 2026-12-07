@@ -25,7 +25,7 @@ The grams of each of the **Macros** the user aims to eat in a day. Its **Calorie
 _Avoid_: Target, budget, limit
 
 **Entry**:
-One independent record of something the user ate, with its own name and **Macros**, and its weight in grams if known. Can be edited or deleted without affecting any other Entry, and changing a **Food** never changes it. Always belongs to the day it was made; never backdated.
+One independent record of something the user ate, with its own name and **Macros**, and its weight in grams if known. Can be edited or deleted without affecting any other Entry, and changing a **Food** never changes it. Belongs to the day it was eaten, which can be today or any past day.
 _Avoid_: Log, meal, serving
 
 **Meal**:
@@ -33,7 +33,7 @@ Which of breakfast, lunch, snacks or dinner an **Entry** was eaten as, chosen by
 _Avoid_: Category, meal type
 
 **Logged day**:
-A calendar day, in the phone's local time, with at least one **Entry**.
+A calendar day, in the phone's local time, with at least one **Entry**, even one added later.
 
 **Streak**:
 The number of consecutive **Logged days** ending yesterday, plus today if today is already a **Logged day**. An unlogged today does not break it; a whole unlogged day does.
