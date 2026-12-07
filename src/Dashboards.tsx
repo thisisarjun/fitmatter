@@ -1,13 +1,13 @@
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
-import { TodayEntry } from './db';
+import { Entry } from './db';
 import { HomeScreen } from './HomeScreen';
 import { Macros } from './macros';
 import { useTheme } from './theme';
 import { WeekScreen } from './WeekScreen';
 
-type Props = { onAdd: () => void; onEdit: (entry: TodayEntry) => void; onGoal: (goal: Macros | null) => void };
+type Props = { onAdd: () => void; onEdit: (entry: Entry) => void; onGoal: (goal: Macros | null) => void };
 
 export function Dashboards({ onAdd, onEdit, onGoal }: Props) {
   const theme = useTheme();

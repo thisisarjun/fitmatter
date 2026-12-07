@@ -3,6 +3,7 @@ import { openTestDb } from './testDb';
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
 
 const macros = { carbs: 20, protein: 10, fat: 5 };
+const oats = { name: 'Oats', barcode: '123', macros, grams: 40 as number | null, meal: 'lunch' as const, day: '2026-03-10' };
 let file: ReturnType<typeof openTestDb>;
 let open: jest.Mock;
 let db: typeof import('./db');
@@ -14,6 +15,30 @@ function launch() {
   db = require('./db');
 }
 
+const versionTwoTables = `
+  CREATE TABLE foods (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    barcode TEXT UNIQUE,
+    name TEXT NOT NULL,
+    carbs REAL NOT NULL,
+    protein REAL NOT NULL,
+    fat REAL NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    food_id INTEGER NOT NULL REFERENCES foods(id),
+    grams REAL NOT NULL,
+    meal TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE goal (id INTEGER PRIMARY KEY CHECK (id = 1), carbs REAL NOT NULL, protein REAL NOT NULL, fat REAL NOT NULL);
+  INSERT INTO goal VALUES (1, 200, 150, 60);
+  PRAGMA user_version = 2;
+`;
+
+const lateOnNine = new Date(2026, 2, 9, 23, 30).getTime();
+
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 2, 10, 12) });
   file = openTestDb();
@@ -24,47 +49,8 @@ afterEach(() => jest.useRealTimers());
 test('retries opening the database after a failure', async () => {
   open.mockRejectedValueOnce(new Error('disk busy'));
 
-  await expect(db.getEntryTimestamps()).rejects.toThrow('disk busy');
-  await expect(db.getEntryTimestamps()).resolves.toEqual([]);
-});
-
-test('saves two Foods without a barcode', async () => {
-  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
-  jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
-  await db.saveEntry(null, 'Apple', macros, 100, 'snacks');
-
-  expect(await db.getRecentFoods()).toMatchObject([
-    { name: 'Apple', barcode: null },
-    { name: 'Banana', barcode: null },
-  ]);
-});
-
-test('logs a Food again by id', async () => {
-  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
-  const [food] = await db.getRecentFoods();
-  jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
-  await db.saveEntryForFood(food.id, 50, 'dinner');
-
-  const entries = await db.getTodayEntries();
-  expect(entries).toMatchObject([
-    { name: 'Banana', grams: 50, meal: 'dinner' },
-    { name: 'Banana', grams: 100, meal: 'breakfast' },
-  ]);
-  expect(await db.getRecentFoods()).toHaveLength(1);
-});
-
-test('finds a Food by barcode', async () => {
-  await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
-
-  expect(await db.getFood('123')).toMatchObject({ barcode: '123', name: 'Oats' });
-  expect(await db.getFood('999')).toBeNull();
-});
-
-test('does not save an Entry when the barcode is taken', async () => {
-  await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
-
-  await expect(db.saveEntry('123', 'Oats', macros, 40, 'lunch')).rejects.toThrow();
-  expect(await db.getTodayEntries()).toHaveLength(1);
+  await expect(db.getLoggedDays()).rejects.toThrow('disk busy');
+  await expect(db.getLoggedDays()).resolves.toEqual([]);
 });
 
 test('replaces the old tables once', async () => {
@@ -89,70 +75,162 @@ test('replaces the old tables once', async () => {
   `);
   launch();
 
-  expect(await db.getTodayEntries()).toEqual([]);
-  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
+  expect(await db.getEntries('2026-03-10')).toEqual([]);
+  await db.saveEntry({ ...oats, name: 'Banana', barcode: null });
   launch();
 
-  expect(await db.getTodayEntries()).toMatchObject([{ name: 'Banana' }]);
+  expect(await db.getEntries('2026-03-10')).toMatchObject([{ name: 'Banana' }]);
 });
 
-test('edits an Entry without moving its day', async () => {
-  await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
+describe('upgrading from version 2', () => {
+  async function seed() {
+    file = openTestDb();
+    await file.execAsync(versionTwoTables);
+    await file.execAsync(`
+      INSERT INTO foods VALUES (1, '123', 'Oats', 60, 13, 7, ${lateOnNine});
+      INSERT INTO entries (food_id, grams, meal, created_at) VALUES (1, 40, 'lunch', ${lateOnNine});
+    `);
+    launch();
+  }
+
+  test('gives each Entry its own Macros, grams, Meal and local day, once', async () => {
+    await seed();
+
+    const [entry] = await db.getEntries('2026-03-09');
+    expect(entry).toMatchObject({ name: 'Oats', barcode: '123', grams: 40, meal: 'lunch', day: '2026-03-09' });
+    expect(entry.macros.carbs).toBeCloseTo(24);
+    expect(entry.macros.protein).toBeCloseTo(5.2);
+    expect(entry.macros.fat).toBeCloseTo(2.8);
+    expect(await db.getGoal()).toEqual({ carbs: 200, protein: 150, fat: 60 });
+
+    launch();
+    const again = await db.getEntries('2026-03-09');
+    expect(again).toHaveLength(1);
+    expect(again[0]).toEqual(entry);
+  });
+
+  test('drops Foods with no Entries and keeps Entry ids', async () => {
+    await seed();
+    await file.execAsync(`
+      INSERT INTO foods VALUES (2, '999', 'Unused', 1, 1, 1, ${lateOnNine});
+      INSERT INTO entries (food_id, grams, meal, created_at) VALUES (1, 100, 'dinner', ${lateOnNine + 1});
+    `);
+    launch();
+
+    const entries = await db.getEntries('2026-03-09');
+    expect(entries.map((e) => e.id)).toEqual([2, 1]);
+    expect(await db.getFoodByBarcode('999')).toBeNull();
+  });
+
+  test('rolls back whole when it fails, then upgrades once fixed', async () => {
+    file = openTestDb();
+    await file.execAsync(versionTwoTables.replace('name TEXT NOT NULL', 'name TEXT'));
+    await file.execAsync(`
+      INSERT INTO foods VALUES (1, '123', 'Oats', 60, 13, 7, ${lateOnNine});
+      INSERT INTO foods VALUES (2, '456', NULL, 1, 1, 1, ${lateOnNine});
+      INSERT INTO entries (food_id, grams, meal, created_at) VALUES (1, 40, 'lunch', ${lateOnNine});
+      INSERT INTO entries (food_id, grams, meal, created_at) VALUES (2, 40, 'lunch', ${lateOnNine});
+    `);
+    launch();
+
+    await expect(db.getLoggedDays()).rejects.toThrow();
+
+    const tables = await file.getAllAsync("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name");
+    expect(tables).toEqual([{ name: 'entries' }, { name: 'foods' }, { name: 'goal' }, { name: 'sqlite_sequence' }]);
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 2 });
+    expect(await file.getAllAsync('SELECT id, food_id, grams FROM entries ORDER BY id')).toEqual([
+      { id: 1, food_id: 1, grams: 40 },
+      { id: 2, food_id: 2, grams: 40 },
+    ]);
+
+    await file.execAsync("UPDATE foods SET name = 'Rice' WHERE id = 2");
+    launch();
+    expect(await db.getEntries('2026-03-09')).toHaveLength(2);
+  });
+});
+
+test('edits one of two Oats Entries and leaves the other and its day alone', async () => {
+  await db.saveEntry({ ...oats, day: '2026-03-08' });
   jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
-  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
-  const saved = await db.getEntryTimestamps();
-  const [, oats] = await db.getTodayEntries();
+  await db.saveEntry(oats);
+  const [today] = await db.getEntries('2026-03-10');
 
-  jest.setSystemTime(new Date(2026, 2, 11, 12));
-  await db.updateEntry(oats.id, 250, 'dinner', { id: oats.foodId, name: oats.name, per100g: oats.per100g });
+  jest.setSystemTime(new Date(2026, 2, 12, 12));
+  await db.updateEntry(today.id, {
+    name: 'Rolled oats',
+    barcode: '123',
+    macros: { carbs: 30, protein: 11, fat: 6 },
+    grams: 60,
+    meal: 'dinner',
+  });
 
-  expect(await db.getEntryTimestamps()).toEqual(saved);
-  jest.setSystemTime(new Date(2026, 2, 10, 13));
-  expect(await db.getTodayEntries()).toMatchObject([
-    { name: 'Banana', grams: 100, meal: 'breakfast' },
-    { name: 'Oats', grams: 250, meal: 'dinner' },
+  expect(await db.getEntries('2026-03-10')).toMatchObject([
+    { name: 'Rolled oats', macros: { carbs: 30, protein: 11, fat: 6 }, grams: 60, meal: 'dinner', day: '2026-03-10' },
+  ]);
+  expect(await db.getEntries('2026-03-08')).toMatchObject([
+    { name: 'Oats', macros, grams: 40, meal: 'lunch', day: '2026-03-08' },
   ]);
 });
 
-test('deletes an Entry but keeps its Food', async () => {
-  await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
-  jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
-  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
-  const [, oats] = await db.getTodayEntries();
+test('saves and loads an Entry without grams', async () => {
+  await db.saveEntry({ ...oats, grams: null });
 
-  await db.deleteEntry(oats.id);
-
-  expect(await db.getTodayEntries()).toMatchObject([{ name: 'Banana', grams: 100 }]);
-  expect(await db.getFood('123')).toMatchObject({ name: 'Oats' });
+  expect(await db.getEntries('2026-03-10')).toMatchObject([{ name: 'Oats', grams: null }]);
 });
 
-test('correcting a Food corrects past Entries', async () => {
-  await db.saveEntry('123', 'Oats', macros, 100, 'lunch');
-  jest.setSystemTime(new Date(2026, 2, 11, 12));
-  const [food] = await db.getRecentFoods();
-  await db.saveEntryForFood(food.id, 100, 'lunch');
-  const [second] = await db.getTodayEntries();
+test('puts an Entry saved for a past day in that day and in Logged days only', async () => {
+  await db.saveEntry({ ...oats, day: '2026-03-08' });
 
-  await db.updateEntry(second.id, 100, 'lunch', {
-    id: second.foodId,
-    name: 'Rolled oats',
-    per100g: { carbs: 60, protein: 10, fat: 7 },
+  expect(await db.getEntries('2026-03-08')).toHaveLength(1);
+  expect(await db.getEntries('2026-03-10')).toEqual([]);
+  expect(await db.getLoggedDays()).toEqual(['2026-03-08']);
+});
+
+test('lists Logged days once each', async () => {
+  await db.saveEntry(oats);
+  await db.saveEntry(oats);
+  await db.saveEntry({ ...oats, day: '2026-03-08' });
+
+  expect((await db.getLoggedDays()).sort()).toEqual(['2026-03-08', '2026-03-10']);
+});
+
+test('lists a day last logged first', async () => {
+  await db.saveEntry({ ...oats, name: 'First' });
+  await db.saveEntry({ ...oats, name: 'Second' });
+  jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
+  await db.saveEntry({ ...oats, name: 'Third' });
+
+  expect((await db.getEntries('2026-03-10')).map((e) => e.name)).toEqual(['Third', 'Second', 'First']);
+});
+
+test('deletes an Entry and no other', async () => {
+  await db.saveEntry(oats);
+  await db.saveEntry({ ...oats, name: 'Banana', barcode: null });
+  const [banana] = await db.getEntries('2026-03-10');
+
+  await db.deleteEntry(banana.id);
+
+  expect(await db.getEntries('2026-03-10')).toMatchObject([{ name: 'Oats' }]);
+});
+
+describe('getFoodByBarcode', () => {
+  test('returns the last logged numbers even when logged for an earlier day', async () => {
+    await db.saveEntry({ ...oats, macros: { carbs: 1, protein: 1, fat: 1 }, day: '2026-03-10' });
+    jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
+    await db.saveEntry({ ...oats, name: 'Oats late', day: '2026-03-01' });
+
+    expect(await db.getFoodByBarcode('123')).toEqual({ name: 'Oats late', barcode: '123', macros, grams: 40 });
   });
 
-  jest.setSystemTime(new Date(2026, 2, 10, 13));
-  const corrected = { name: 'Rolled oats', per100g: { carbs: 60, protein: 10, fat: 7 }, macros: { carbs: 60, protein: 10, fat: 7 } };
-  expect(await db.getTodayEntries()).toMatchObject([corrected, corrected]);
-});
+  test('is null for an unknown barcode and once its only Entry is deleted', async () => {
+    await db.saveEntry(oats);
+    expect(await db.getFoodByBarcode('999')).toBeNull();
 
-test('saves Entry and Food together or not at all', async () => {
-  await db.saveEntry('123', 'Oats', macros, 40, 'lunch');
-  const [entry] = await db.getTodayEntries();
+    const [entry] = await db.getEntries('2026-03-10');
+    await db.deleteEntry(entry.id);
 
-  await expect(
-    db.updateEntry(entry.id, 99, 'dinner', { id: entry.foodId, name: null as never, per100g: macros }),
-  ).rejects.toThrow();
-
-  expect(await db.getTodayEntries()).toMatchObject([{ grams: 40, meal: 'lunch', name: 'Oats' }]);
+    expect(await db.getFoodByBarcode('123')).toBeNull();
+  });
 });
 
 test('keeps the Daily goal, replacing it on save, across reopening', async () => {
@@ -166,10 +244,10 @@ test('keeps the Daily goal, replacing it on save, across reopening', async () =>
   expect(await db.getGoal()).toEqual({ carbs: 180, protein: 160, fat: 50 });
 });
 
-test('gets Entries since a start time, inclusive', async () => {
-  await db.saveEntry(null, 'Banana', macros, 100, 'breakfast');
-  const at = Date.now();
+test('gets Entry days and Macros from a day on, inclusive', async () => {
+  await db.saveEntry({ ...oats, day: '2026-03-09' });
+  await db.saveEntry({ ...oats, day: '2026-03-08' });
 
-  expect(await db.getEntriesSince(at)).toEqual([{ createdAt: at, macros }]);
-  expect(await db.getEntriesSince(at + 1)).toEqual([]);
+  expect(await db.getEntriesSince('2026-03-09')).toEqual([{ day: '2026-03-09', macros }]);
+  expect(await db.getEntriesSince('2026-03-10')).toEqual([]);
 });

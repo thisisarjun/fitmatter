@@ -1,4 +1,4 @@
-import { calories, entryMacros, goalShare, macroSplit, totalMacros } from './macros';
+import { calories, goalShare, macroSplit, totalMacros } from './macros';
 
 describe('macroSplit', () => {
   it('shares by grams, not calories', () => {
@@ -11,12 +11,6 @@ describe('macroSplit', () => {
 
   it('gives one macro the full share', () => {
     expect(macroSplit({ carbs: 0, protein: 12, fat: 0 })).toEqual({ carbs: 0, protein: 1, fat: 0 });
-  });
-});
-
-describe('entryMacros', () => {
-  it('scales per-100g macros by grams / 100', () => {
-    expect(entryMacros({ carbs: 50, protein: 10, fat: 2 }, 150)).toEqual({ carbs: 75, protein: 15, fat: 3 });
   });
 });
 

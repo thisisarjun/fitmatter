@@ -1,0 +1,140 @@
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { normalizeBarcode } from './barcode';
+import { Button } from './Button';
+import { Entry, deleteEntry, saveEntry, updateEntry } from './db';
+import { changeField, emptyForm, EntryForm, fillForm, FormField, liveCalories, parseEntryForm, setBarcode } from './entryForm';
+import { Field } from './Field';
+import { findFood } from './findFood';
+import { MealPicker } from './MealPicker';
+import { Meal } from './meals';
+import { ScanScreen } from './ScanScreen';
+import { useTheme } from './theme';
+
+const fields: { key: FormField; label: string; keyboardType: 'decimal-pad' | 'default' }[] = [
+  { key: 'name', label: 'Name', keyboardType: 'default' },
+  { key: 'carbs', label: 'Carbs (g)', keyboardType: 'decimal-pad' },
+  { key: 'protein', label: 'Protein (g)', keyboardType: 'decimal-pad' },
+  { key: 'fat', label: 'Fat (g)', keyboardType: 'decimal-pad' },
+  { key: 'grams', label: 'Grams (optional)', keyboardType: 'decimal-pad' },
+];
+
+type Props = { day: string; entry?: Entry; onDone: () => void; onCancel: () => void };
+
+export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
+  const theme = useTheme();
+  const [form, setForm] = useState<EntryForm>(entry ? fillForm(entry) : emptyForm);
+  const [meal, setMeal] = useState<Meal | null>(entry?.meal ?? null);
+  const [mode, setMode] = useState<'form' | 'scan' | 'lookup'>('form');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+
+  async function onScanned(raw: string) {
+    setMode('lookup');
+    const barcode = normalizeBarcode(raw);
+    const found = await findFood(barcode);
+    if (found === 'not-found') {
+      setForm((current) => setBarcode(current, barcode));
+      setNotice('Not found, type it in');
+    } else if (found === 'unavailable') {
+      setForm((current) => setBarcode(current, barcode));
+      setNotice('No connection, type it in');
+    } else {
+      setForm(fillForm(found));
+      setNotice(found.source === 'lookup' ? 'Filled from barcode: amounts for 100g' : null);
+    }
+    setMode('form');
+  }
+
+  async function run(action: () => Promise<void>, failure: string) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      await action();
+      onDone();
+    } catch {
+      setError(failure);
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  function save() {
+    const parsed = parseEntryForm(form);
+    if ('error' in parsed) {
+      setError(parsed.error);
+      return;
+    }
+    if (!meal) {
+      setError('Pick a Meal');
+      return;
+    }
+    const saved = { ...parsed, meal };
+    run(() => (entry ? updateEntry(entry.id, saved) : saveEntry({ ...saved, day })), 'Could not save, try again');
+  }
+
+  function confirmDelete() {
+    if (!entry) return;
+    Alert.alert('Delete this Entry?', entry.name, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => run(() => deleteEntry(entry.id), 'Could not delete, try again'),
+      },
+    ]);
+  }
+
+  if (mode === 'scan') return <ScanScreen onScanned={onScanned} onCancel={() => setMode('form')} />;
+  if (mode === 'lookup') {
+    return (
+      <View style={[styles.center, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+          {entry ? 'Edit Entry' : 'Add food'}
+        </Text>
+        {fields.map(({ key, label, keyboardType }) => (
+          <Field
+            key={key}
+            label={label}
+            value={form[key]}
+            keyboardType={keyboardType}
+            onChangeText={(text) => setForm((current) => changeField(current, key, text))}
+          />
+        ))}
+        <Text style={[styles.kcal, { color: theme.text }]}>{liveCalories(form)} kcal</Text>
+        <MealPicker value={meal} onChange={setMeal} />
+        {notice && <Text style={[styles.notice, { color: theme.textMuted }]}>{notice}</Text>}
+        {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
+        <View style={styles.actions}>
+          <Button title="Save" disabled={busy} onPress={save} />
+          {!entry && <Button title="Scan barcode" variant="secondary" disabled={busy} onPress={() => setMode('scan')} />}
+          {entry && <Button title="Delete" variant="destructive" disabled={busy} onPress={confirmDelete} />}
+          <Button title="Cancel" variant="secondary" disabled={busy} onPress={onCancel} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  content: { padding: 24, gap: 12 },
+  title: { fontSize: 28, fontWeight: '700', marginBottom: 12 },
+  kcal: { fontSize: 17, fontWeight: '600' },
+  notice: { fontSize: 15 },
+  error: { fontSize: 15 },
+  actions: { gap: 12, marginTop: 12 },
+});

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
-import { TodayEntry, getEntryTimestamps, getGoal, getTodayEntries } from './db';
+import { dayKey } from './days';
+import { Entry, getEntries, getGoal, getLoggedDays } from './db';
 import { MacroRing } from './MacroRing';
-import { Macros, goalShare, totalMacros } from './macros';
+import { Macros, calories, goalShare, totalMacros } from './macros';
 import { MEAL_LABELS, groupByMeal } from './meals';
 import { streak } from './streak';
 import { useTheme } from './theme';
@@ -13,11 +14,11 @@ const MACROS = [
   { key: 'fat', letter: 'F', label: 'Fat' },
 ] as const;
 
-type Props = { onEdit: (entry: TodayEntry) => void; onGoal: (goal: Macros | null) => void };
+type Props = { onEdit: (entry: Entry) => void; onGoal: (goal: Macros | null) => void };
 
 export function HomeScreen({ onEdit, onGoal }: Props) {
   const theme = useTheme();
-  const [entries, setEntries] = useState<TodayEntry[]>([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
   const [streakDays, setStreakDays] = useState(0);
   const [goal, setGoal] = useState<Macros | null>(null);
   const [goalLoaded, setGoalLoaded] = useState(false);
@@ -26,9 +27,10 @@ export function HomeScreen({ onEdit, onGoal }: Props) {
 
   const load = useCallback(async () => {
     try {
-      const [today, timestamps, savedGoal] = await Promise.all([getTodayEntries(), getEntryTimestamps(), getGoal()]);
-      setEntries(today);
-      setStreakDays(streak(timestamps, Date.now()));
+      const today = dayKey(new Date());
+      const [todays, loggedDays, savedGoal] = await Promise.all([getEntries(today), getLoggedDays(), getGoal()]);
+      setEntries(todays);
+      setStreakDays(streak(loggedDays, today));
       setGoal(savedGoal);
       setGoalLoaded(true);
       setError(null);
@@ -107,7 +109,9 @@ export function HomeScreen({ onEdit, onGoal }: Props) {
           <Pressable accessibilityRole="button" onPress={() => onEdit(item)}>
             <View style={[styles.row, { backgroundColor: theme.background, borderColor: theme.border }]}>
               <Text style={[styles.name, { color: theme.text }]}>{item.name}</Text>
-              <Text style={[styles.grams, { color: theme.textMuted }]}>{item.grams}g</Text>
+              <Text style={[styles.grams, { color: theme.textMuted }]}>
+                {Math.round(calories(item.macros))} kcal{item.grams === null ? '' : ` · ${item.grams}g`}
+              </Text>
               <View style={styles.rowMacros}>
                 {MACROS.map(({ key, letter }) => (
                   <Text key={key} style={[styles.rowMacro, { color: theme[key] }]}>

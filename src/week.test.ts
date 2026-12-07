@@ -41,8 +41,8 @@ describe('weekSummary', () => {
   test('divides the average by Logged days, not seven', () => {
     const { kcal, average } = weekSummary(
       [
-        { createdAt: new Date(2026, 2, 9, 8).getTime(), macros },
-        { createdAt: new Date(2026, 2, 11, 8).getTime(), macros },
+        { day: '2026-03-09', macros },
+        { day: '2026-03-11', macros },
       ],
       now,
     );
@@ -53,8 +53,8 @@ describe('weekSummary', () => {
   test('counts two Entries on one day as one Logged day', () => {
     const { kcal, average } = weekSummary(
       [
-        { createdAt: new Date(2026, 2, 10, 8).getTime(), macros },
-        { createdAt: new Date(2026, 2, 10, 19).getTime(), macros },
+        { day: '2026-03-10', macros },
+        { day: '2026-03-10', macros },
       ],
       now,
     );
@@ -65,8 +65,8 @@ describe('weekSummary', () => {
   test('ignores Entries outside the week', () => {
     const { kcal, average } = weekSummary(
       [
-        { createdAt: new Date(2026, 2, 8, 23, 59).getTime(), macros },
-        { createdAt: new Date(2026, 2, 16, 0, 0).getTime(), macros },
+        { day: '2026-03-08', macros },
+        { day: '2026-03-16', macros },
       ],
       now,
     );
@@ -75,10 +75,10 @@ describe('weekSummary', () => {
   });
 
   test.each([
-    ['Berlin clock change', new Date(2026, 9, 25, 23, 30), new Date(2026, 9, 25, 12)],
-    ['New York clock change', new Date(2026, 10, 1, 23, 30), new Date(2026, 10, 1, 12)],
-  ])('puts late Sunday on the %s in the last day', (_name, createdAt, today) => {
-    const { kcal } = weekSummary([{ createdAt: createdAt.getTime(), macros }], today.getTime());
+    ['Berlin clock change', new Date(2026, 9, 25, 12), '2026-10-25'],
+    ['New York clock change', new Date(2026, 10, 1, 12), '2026-11-01'],
+  ])('puts the Sunday on the %s in the last day', (_name, today, day) => {
+    const { kcal } = weekSummary([{ day, macros }], today.getTime());
     expect(kcal).toEqual([0, 0, 0, 0, 0, 0, 165]);
   });
 
@@ -89,8 +89,8 @@ describe('weekSummary', () => {
   test('counts an Entry with zero Macros as a Logged day', () => {
     const { average } = weekSummary(
       [
-        { createdAt: new Date(2026, 2, 9, 8).getTime(), macros: zero },
-        { createdAt: new Date(2026, 2, 10, 8).getTime(), macros },
+        { day: '2026-03-09', macros: zero },
+        { day: '2026-03-10', macros },
       ],
       now,
     );

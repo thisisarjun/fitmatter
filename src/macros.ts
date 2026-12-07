@@ -1,14 +1,5 @@
 export type Macros = { carbs: number; protein: number; fat: number };
 
-export function entryMacros(per100g: Macros, grams: number): Macros {
-  const factor = grams / 100;
-  return {
-    carbs: per100g.carbs * factor,
-    protein: per100g.protein * factor,
-    fat: per100g.fat * factor,
-  };
-}
-
 export function macroSplit(total: Macros): Macros {
   const grams = total.carbs + total.protein + total.fat;
   if (grams === 0) return { carbs: 0, protein: 0, fat: 0 };

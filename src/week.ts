@@ -1,3 +1,4 @@
+import { dayKey } from './days';
 import { Macros, calories, totalMacros } from './macros';
 
 export function weekDays(now: number): Date[] {
@@ -8,15 +9,13 @@ export function weekDays(now: number): Date[] {
 }
 
 export function weekSummary(
-  entries: { createdAt: number; macros: Macros }[],
+  entries: { day: string; macros: Macros }[],
   now: number,
 ): { kcal: number[]; average: Macros | null } {
-  const days = weekDays(now);
-  const last = days[6];
-  const bounds = [...days.map((d) => d.getTime()), new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1).getTime()];
+  const days = weekDays(now).map(dayKey);
   const perDay: Macros[][] = days.map(() => []);
-  for (const { createdAt, macros } of entries) {
-    const i = bounds.findIndex((b, n) => n < 7 && createdAt >= b && createdAt < bounds[n + 1]);
+  for (const { day, macros } of entries) {
+    const i = days.indexOf(day);
     if (i >= 0) perDay[i].push(macros);
   }
   const logged = perDay.filter((d) => d.length > 0);

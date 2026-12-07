@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { dayKey } from './days';
 import { getEntriesSince, getGoal } from './db';
 import { Macros, calories } from './macros';
 import { useTheme } from './theme';
@@ -26,7 +27,7 @@ export function WeekScreen() {
   const load = useCallback(async () => {
     try {
       const now = Date.now();
-      const [entries, savedGoal] = await Promise.all([getEntriesSince(weekDays(now)[0].getTime()), getGoal()]);
+      const [entries, savedGoal] = await Promise.all([getEntriesSince(dayKey(weekDays(now)[0])), getGoal()]);
       setSummary(weekSummary(entries, now));
       setGoal(savedGoal);
       setError(null);
