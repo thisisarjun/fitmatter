@@ -1,12 +1,14 @@
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { normalizeBarcode } from './barcode';
 import { Button } from './Button';
-import { Entry, deleteEntry, saveEntry, updateEntry } from './db';
+import { Entry, Food, deleteEntry, getFoods, saveEntry, updateEntry } from './db';
 import { changeField, emptyForm, EntryForm, fillForm, FormField, liveCalories, parseEntryForm, setBarcode } from './entryForm';
 import { Field } from './Field';
 import { findFood } from './findFood';
+import { FoodSuggestions } from './FoodSuggestions';
+import { suggestFoods } from './foods';
 import { MealPicker } from './MealPicker';
 import { Meal } from './meals';
 import { ScanScreen } from './ScanScreen';
@@ -30,7 +32,23 @@ export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [foods, setFoods] = useState<Food[]>([]);
+  const [suggestionsHidden, setSuggestionsHidden] = useState(false);
   const inFlight = useRef(false);
+
+  useEffect(() => {
+    if (!entry) getFoods().then(setFoods, () => {});
+  }, [entry]);
+
+  const suggestions = entry || suggestionsHidden ? [] : suggestFoods(foods, form.name);
+
+  function pick(food: Food) {
+    setForm(fillForm(food, true));
+    setNotice(null);
+    setError(null);
+    setSuggestionsHidden(true);
+    Keyboard.dismiss();
+  }
 
   async function onScanned(raw: string) {
     setMode('lookup');
@@ -44,6 +62,7 @@ export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
       setNotice('No connection, type it in');
     } else {
       setForm(fillForm(found));
+      setSuggestionsHidden(true);
       setNotice(found.source === 'lookup' ? 'Filled from barcode: amounts for 100g' : null);
     }
     setMode('form');
@@ -105,13 +124,18 @@ export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
           {entry ? 'Edit Entry' : 'Add food'}
         </Text>
         {fields.map(({ key, label, keyboardType }) => (
-          <Field
-            key={key}
-            label={label}
-            value={form[key]}
-            keyboardType={keyboardType}
-            onChangeText={(text) => setForm((current) => changeField(current, key, text))}
-          />
+          <Fragment key={key}>
+            <Field
+              label={label}
+              value={form[key]}
+              keyboardType={keyboardType}
+              onChangeText={(text) => {
+                if (key === 'name') setSuggestionsHidden(false);
+                setForm((current) => changeField(current, key, text));
+              }}
+            />
+            {key === 'name' && form.name !== '' && <FoodSuggestions foods={suggestions} onPick={pick} />}
+          </Fragment>
         ))}
         <Text style={[styles.kcal, { color: theme.text }]}>{liveCalories(form)} kcal</Text>
         <MealPicker value={meal} onChange={setMeal} />
@@ -123,6 +147,12 @@ export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
           {entry && <Button title="Delete" variant="destructive" disabled={busy} onPress={confirmDelete} />}
           <Button title="Cancel" variant="secondary" disabled={busy} onPress={onCancel} />
         </View>
+        {form.name === '' && suggestions.length > 0 && (
+          <>
+            <Text style={[styles.recent, { color: theme.textMuted }]}>Recent</Text>
+            <FoodSuggestions foods={suggestions} onPick={pick} />
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -136,5 +166,6 @@ const styles = StyleSheet.create({
   kcal: { fontSize: 17, fontWeight: '600' },
   notice: { fontSize: 15 },
   error: { fontSize: 15 },
+  recent: { fontSize: 15, marginTop: 12 },
   actions: { gap: 12, marginTop: 12 },
 });

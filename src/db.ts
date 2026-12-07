@@ -115,12 +115,21 @@ export async function getLoggedDays(): Promise<string[]> {
   return rows.map((r) => r.day);
 }
 
+function toFood(row: Row): Food {
+  const { name, barcode, macros, grams } = toEntry(row);
+  return { name, barcode, macros, grams };
+}
+
+export async function getFoods(): Promise<Food[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<Row>(`SELECT ${COLUMNS} FROM entries ORDER BY ${NEWEST_FIRST}`);
+  return rows.map(toFood);
+}
+
 export async function getFoodByBarcode(barcode: string): Promise<Food | null> {
   const db = await getDb();
   const row = await db.getFirstAsync<Row>(`SELECT ${COLUMNS} FROM entries WHERE barcode = ? ORDER BY ${NEWEST_FIRST} LIMIT 1`, barcode);
-  if (!row) return null;
-  const { name, barcode: code, macros, grams } = toEntry(row);
-  return { name, barcode: code, macros, grams };
+  return row ? toFood(row) : null;
 }
 
 export async function getGoal(): Promise<Macros | null> {

@@ -233,6 +233,19 @@ describe('getFoodByBarcode', () => {
   });
 });
 
+describe('getFoods', () => {
+  test('lists every Entry as a Food, last logged first, even for a past day', async () => {
+    await db.saveEntry({ ...oats, name: 'Older', day: '2026-03-10' });
+    jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
+    await db.saveEntry({ ...oats, name: 'Newest', day: '2026-03-01' });
+
+    expect(await db.getFoods()).toEqual([
+      { name: 'Newest', barcode: '123', macros, grams: 40 },
+      { name: 'Older', barcode: '123', macros, grams: 40 },
+    ]);
+  });
+});
+
 test('keeps the Daily goal, replacing it on save, across reopening', async () => {
   expect(await db.getGoal()).toBeNull();
 
