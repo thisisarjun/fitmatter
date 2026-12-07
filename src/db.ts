@@ -81,6 +81,15 @@ export async function saveEntry({ name, barcode, macros, grams, meal, day }: New
   );
 }
 
+export async function copyMeal(from: string, meal: Meal, to: string) {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO entries (name, barcode, carbs, protein, fat, grams, meal, day, created_at)
+      SELECT name, barcode, carbs, protein, fat, grams, meal, ?, ? FROM entries WHERE day = ? AND meal = ? ORDER BY created_at, id`,
+    to, Date.now(), from, meal,
+  );
+}
+
 export async function updateEntry(id: number, { name, barcode, macros, grams, meal }: Omit<NewEntry, 'day'>) {
   const db = await getDb();
   await db.runAsync(

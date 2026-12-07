@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { DayBar } from './DayBar';
-import { Entry, getEntries, getGoal, getLoggedDays } from './db';
+import { Entry, copyMeal, getEntries, getGoal, getLoggedDays } from './db';
 import { MacroRing } from './MacroRing';
 import { Macros, calories, goalShare, totalMacros } from './macros';
-import { MEAL_LABELS, groupByMeal } from './meals';
+import { MEAL_LABELS, Meal, groupByMeal } from './meals';
 import { streak } from './streak';
 import { useTheme } from './theme';
 
@@ -30,8 +30,11 @@ export function HomeScreen({ day, today, onDay, onEdit, onGoal }: Props) {
   const [goalLoaded, setGoalLoaded] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState(false);
+  const inFlight = useRef(false);
 
   useEffect(() => {
+    setCopyError(false);
     let current = true;
     async function load() {
       try {
@@ -55,6 +58,20 @@ export function HomeScreen({ day, today, onDay, onEdit, onGoal }: Props) {
       sub.remove();
     };
   }, [day, today]);
+
+  async function logAgain(meal: Meal) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    try {
+      await copyMeal(day, meal, today);
+      setCopyError(false);
+      onDay(today);
+    } catch {
+      setCopyError(true);
+    } finally {
+      inFlight.current = false;
+    }
+  }
 
   const entries = loaded?.day === day ? loaded.entries : [];
   const dayLoaded = loaded?.day === day;
@@ -99,6 +116,7 @@ export function HomeScreen({ day, today, onDay, onEdit, onGoal }: Props) {
         ))}
       </View>
       {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
+      {copyError && <Text style={[styles.error, { color: theme.danger }]}>Could not log again, try again</Text>}
     </View>
   );
 
@@ -119,9 +137,21 @@ export function HomeScreen({ day, today, onDay, onEdit, onGoal }: Props) {
           )
         }
         renderSectionHeader={({ section }) => (
-          <Text accessibilityRole="header" style={[styles.section, { color: theme.textMuted }]}>
-            {MEAL_LABELS[section.meal]} · {section.kcal} kcal
-          </Text>
+          <View style={styles.sectionRow}>
+            <Text accessibilityRole="header" style={[styles.section, { color: theme.textMuted }]}>
+              {MEAL_LABELS[section.meal]} · {section.kcal} kcal
+            </Text>
+            {day !== today && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Log ${MEAL_LABELS[section.meal]} again today`}
+                style={styles.logAgain}
+                onPress={() => logAgain(section.meal)}
+              >
+                <Text style={[styles.logAgainText, { color: theme.text }]}>Log again</Text>
+              </Pressable>
+            )}
+          </View>
         )}
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" onPress={() => onEdit(item)}>
@@ -161,7 +191,10 @@ const styles = StyleSheet.create({
   barFill: { height: 4 },
   setGoal: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: 8 },
   setGoalText: { fontSize: 17, fontWeight: '600', textDecorationLine: 'underline' },
-  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0.8, marginTop: 12, marginBottom: 4 },
+  sectionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12, marginBottom: 4 },
+  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0.8 },
+  logAgain: { minHeight: 44, justifyContent: 'center' },
+  logAgainText: { fontSize: 15, fontWeight: '600', textDecorationLine: 'underline' },
   error: { fontSize: 15, paddingVertical: 8 },
   empty: { fontSize: 17, paddingVertical: 24 },
   row: { paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },

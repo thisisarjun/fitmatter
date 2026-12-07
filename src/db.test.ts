@@ -264,3 +264,28 @@ test('gets Entry days and Macros from a day on, inclusive', async () => {
   expect(await db.getEntriesSince('2026-03-09')).toEqual([{ day: '2026-03-09', macros }]);
   expect(await db.getEntriesSince('2026-03-10')).toEqual([]);
 });
+
+test('logs a past Meal again as independent Entries on the other day', async () => {
+  const yesterday = '2026-03-09';
+  const today = '2026-03-10';
+  const first = { ...oats, name: 'Oats', meal: 'breakfast' as const, day: yesterday };
+  const second = { ...oats, name: 'Milk', barcode: null, grams: null, macros: { carbs: 5, protein: 3, fat: 2 }, meal: 'breakfast' as const, day: yesterday };
+  await db.saveEntry(first);
+  jest.advanceTimersByTime(1000);
+  await db.saveEntry(second);
+  await db.saveEntry({ ...oats, name: 'Rice', meal: 'lunch', day: yesterday });
+  const before = await db.getEntries(yesterday);
+
+  await db.copyMeal(yesterday, 'breakfast', today);
+
+  const { day, meal, ...milk } = second;
+  const { day: oatsDay, meal: oatsMeal, ...oatsFood } = first;
+  expect(await db.getEntries(today)).toEqual([
+    expect.objectContaining({ ...milk, meal, day: today }),
+    expect.objectContaining({ ...oatsFood, meal: oatsMeal, day: today }),
+  ]);
+
+  const copies = await db.getEntries(today);
+  await db.deleteEntry(copies[0].id);
+  expect(await db.getEntries(yesterday)).toEqual(before);
+});
