@@ -54,6 +54,7 @@ export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
     setMode('lookup');
     const barcode = normalizeBarcode(raw);
     const found = await findFood(barcode);
+    setError(null);
     if (found === 'not-found') {
       setForm((current) => setBarcode(current, barcode));
       setNotice('Not found, type it in');
@@ -62,7 +63,6 @@ export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
       setNotice('No connection, type it in');
     } else {
       setForm((current) => (found.source === 'lookup' ? mergeLookup(current, found) : fillForm(found)));
-      setError(null);
       setSuggestionsHidden(true);
       setNotice(found.source === 'lookup' ? 'Filled from barcode: amounts for 100g' : null);
     }
