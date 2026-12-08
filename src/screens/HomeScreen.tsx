@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { DayBar } from '../components/DayBar';
 import { Entry, copyMeal, getEntries, getGoal, getLoggedDays } from '../data/db';
+import { sync } from '../data/sync';
 import { MacroRing } from '../components/MacroRing';
 import { Macros, calories, goalShare, totalMacros } from '../logic/macros';
 import { MEAL_LABELS, Meal, groupByMeal } from '../logic/meals';
@@ -64,6 +65,7 @@ export function HomeScreen({ day, today, onDay, onEdit, onGoal }: Props) {
     inFlight.current = true;
     try {
       await copyMeal(day, meal, today);
+      sync();
       setCopyError(false);
       onDay(today);
     } catch {

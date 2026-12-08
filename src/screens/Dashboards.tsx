@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { Entry } from '../data/db';
+import { sync } from '../data/sync';
 import { HomeScreen } from './HomeScreen';
 import { Macros } from '../logic/macros';
 import { useTheme } from '../theme';
@@ -21,6 +22,14 @@ export function Dashboards({ day, today, onDay, onAdd, onEdit, onGoal }: Props) 
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const [restores, setRestores] = useState(0);
+
+  useEffect(() => {
+    sync();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') sync();
+    });
+    return () => sub.remove();
+  }, []);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>

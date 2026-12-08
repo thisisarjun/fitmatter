@@ -1,4 +1,4 @@
-import { parseBackup } from './backup';
+import { formatBackedUpAt, parseBackup, parseCloudLog } from './backup';
 
 const entry = {
   name: 'Oats',
@@ -42,4 +42,42 @@ test.each([
   ['no time', { createdAt: null }],
 ])('rejects the whole backup for an entry with %s', (_name, change) => {
   expect(parseBackup(JSON.stringify({ ...backup, entries: [entry, { ...entry, ...change }] }))).toBeNull();
+});
+
+describe('parseCloudLog', () => {
+  const cloud = { uid: 'abc', ...entry };
+  const log = { entries: [cloud], goal: backup.goal };
+
+  test('reads a cloud log', () => {
+    expect(parseCloudLog(log)).toEqual(log);
+  });
+
+  test('reads a log with no goal', () => {
+    expect(parseCloudLog({ entries: [], goal: null })).toEqual({ entries: [], goal: null });
+  });
+
+  test.each([
+    ['null', null],
+    ['no entries list', { goal: null }],
+    ['a missing goal', { entries: [cloud] }],
+    ['a bad goal', { entries: [cloud], goal: { carbs: 'x', protein: 1, fat: 1 } }],
+    ['a bad Entry', { entries: [cloud, { ...cloud, meal: 'brunch' }], goal: null }],
+    ['a missing uid', { entries: [entry], goal: null }],
+    ['a blank uid', { entries: [{ ...cloud, uid: '  ' }], goal: null }],
+    ['a numeric uid', { entries: [{ ...cloud, uid: 5 }], goal: null }],
+  ])('rejects %s', (_name, data) => {
+    expect(parseCloudLog(data)).toBeNull();
+  });
+});
+
+describe('formatBackedUpAt', () => {
+  const now = new Date(2026, 11, 8, 18, 30);
+
+  test.each([
+    ['today', new Date(2026, 11, 8, 14, 5), 'today, 14:05'],
+    ['yesterday', new Date(2026, 11, 7, 9, 3), 'Yesterday, 09:03'],
+    ['an older day', new Date(2026, 11, 1, 23, 59), 'Tue 1 Dec, 23:59'],
+  ])('words %s', (_name, at, expected) => {
+    expect(formatBackedUpAt(at.getTime(), now)).toBe(expected);
+  });
 });

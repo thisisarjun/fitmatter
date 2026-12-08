@@ -1,4 +1,4 @@
-import { dayDate, dayKey } from './days';
+import { dayDate, dayKey, dayLabel } from './days';
 import { Food } from './foods';
 import { Macros } from './macros';
 import { MEALS, Meal } from './meals';
@@ -45,4 +45,20 @@ export function parseBackup(text: string): Backup | null {
   } catch {
     return null;
   }
+}
+
+export function parseCloudLog(data: unknown): CloudLog | null {
+  const log = data as { entries?: unknown; goal?: unknown } | null;
+  if (!log || !Array.isArray(log.entries)) return null;
+  const hasUid = (entry: unknown) => isEntry(entry) && typeof (entry as CloudEntry).uid === 'string' && (entry as CloudEntry).uid.trim() !== '';
+  if (!log.entries.every(hasUid)) return null;
+  if (log.goal !== null && !isMacros(log.goal)) return null;
+  return { entries: log.entries as CloudEntry[], goal: log.goal };
+}
+
+export function formatBackedUpAt(backedUpAt: number, now: Date): string {
+  const at = new Date(backedUpAt);
+  const day = dayLabel(dayKey(at), dayKey(now));
+  const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+  return `${day === 'Today' ? 'today' : day}, ${time}`;
 }
