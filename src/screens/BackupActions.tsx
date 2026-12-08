@@ -107,7 +107,11 @@ export function BackupActions({ onRestored }: Props) {
   return (
     <View style={styles.section}>
       <Text accessibilityRole="header" style={[styles.heading, { color: theme.textMuted }]}>Backup</Text>
-      <Text style={{ color: theme.text }}>{status?.backedUpAt == null ? 'Not backed up yet' : `Last backed up: ${formatBackedUpAt(status.backedUpAt, new Date())}`}</Text>
+      {status !== null && (
+        <Text style={{ color: theme.text }}>
+          {status.backedUpAt === null ? 'Not backed up yet' : `Last backed up: ${formatBackedUpAt(status.backedUpAt, new Date())}`}
+        </Text>
+      )}
       {status !== null && status.waiting > 0 && <Text style={{ color: theme.textMuted }}>{`Waiting: ${status.waiting === 1 ? '1 change' : `${status.waiting} changes`}`}</Text>}
       {notSetUp && <Text style={{ color: theme.danger }}>Backup is not set up correctly</Text>}
       <Button title="Restore from backup" variant="secondary" disabled={busy} onPress={() => run(chooseCloud, 'Could not reach the backup, nothing was changed')} />

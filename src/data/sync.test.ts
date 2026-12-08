@@ -169,7 +169,7 @@ describe('downloadLog', () => {
     ['invalid JSON', async () => reply(200, null, () => Promise.reject(new SyntaxError('bad')))],
     ['a bad Entry', async () => reply(200, { entries: [{ ...cloudEntry, meal: 'brunch' }], goal: null })],
     ['a missing uid', async () => reply(200, { entries: [{ ...cloudEntry, uid: undefined }], goal: null })],
-    ['a 500', async () => reply(500)],
+    ['a 500', async () => reply(500, { entries: [cloudEntry], goal: macros })],
     ['no connection', async () => Promise.reject(new Error('offline'))],
   ])('fails on %s', async (_name, answer) => {
     mockFetch(answer);
