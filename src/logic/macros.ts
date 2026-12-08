@@ -1,5 +1,11 @@
 export type Macros = { carbs: number; protein: number; fat: number };
 
+export const MACROS = [
+  { key: 'carbs', letter: 'C', label: 'Carbs' },
+  { key: 'protein', letter: 'P', label: 'Protein' },
+  { key: 'fat', letter: 'F', label: 'Fat' },
+] as const;
+
 export function macroSplit(total: Macros): Macros {
   const grams = total.carbs + total.protein + total.fat;
   if (grams === 0) return { carbs: 0, protein: 0, fat: 0 };

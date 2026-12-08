@@ -58,20 +58,10 @@ export function fillForm(filling: Filling, picked = false): EntryForm {
   return form;
 }
 
-export function mergeLookup(form: EntryForm, filling: Filling): EntryForm {
-  const merged: EntryForm = {
-    ...form,
-    name: filling.name ?? form.name,
-    grams: filling.grams === null ? form.grams : String(filling.grams),
-    barcode: filling.barcode,
-    picked: false,
-  };
-  for (const key of MACRO_KEYS) {
-    const value = filling.macros[key];
-    if (value !== undefined) merged[key] = String(round(value));
-  }
-  const grams = parseGrams(merged.grams);
-  return { ...merged, base: grams === null ? null : { macros: typedMacros(merged), grams } };
+export function isComplete({ name, macros }: Filling): boolean {
+  const { carbs, protein, fat } = macros;
+  if (!name?.trim() || carbs === undefined || protein === undefined || fat === undefined) return false;
+  return carbs + protein + fat > 0;
 }
 
 export function changeField(form: EntryForm, field: FormField, text: string): EntryForm {

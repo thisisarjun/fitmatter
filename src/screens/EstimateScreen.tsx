@@ -13,6 +13,7 @@ type Photo = { uri: string; base64: string };
 type Props = {
   photo: Photo | null;
   note: string;
+  startNow: boolean;
   onPhoto: (photo: Photo | null) => void;
   onNote: (note: string) => void;
   onEstimated: (result: { filling: Filling & { name: string }; assumptions: string }) => void;
@@ -25,14 +26,17 @@ const messages = {
   failed: 'Could not estimate, type it in',
 };
 
-export function EstimateScreen({ photo, note, onPhoto, onNote, onEstimated, onCancel }: Props) {
+export function EstimateScreen({ photo, note, startNow, onPhoto, onNote, onEstimated, onCancel }: Props) {
   const theme = useTheme();
-  const [waiting, setWaiting] = useState(false);
+  const [waiting, setWaiting] = useState(startNow);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
 
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (startNow) estimate();
+    return () => controller.current?.abort();
+  }, []);
 
   async function pick(source: () => ReturnType<typeof takePhoto>) {
     setPicking(true);

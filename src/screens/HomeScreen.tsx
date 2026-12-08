@@ -4,16 +4,10 @@ import { DayBar } from '../components/DayBar';
 import { Entry, copyMeal, getEntries, getGoal, getLoggedDays } from '../data/db';
 import { sync } from '../data/sync';
 import { MacroRing } from '../components/MacroRing';
-import { Macros, calories, goalShare, totalMacros } from '../logic/macros';
+import { MACROS, Macros, calories, goalShare, totalMacros } from '../logic/macros';
 import { MEAL_LABELS, Meal, groupByMeal } from '../logic/meals';
 import { streak } from '../logic/streak';
 import { useTheme } from '../theme';
-
-const MACROS = [
-  { key: 'carbs', letter: 'C', label: 'Carbs' },
-  { key: 'protein', letter: 'P', label: 'Protein' },
-  { key: 'fat', letter: 'F', label: 'Fat' },
-] as const;
 
 type Props = {
   day: string;

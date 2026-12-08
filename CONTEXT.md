@@ -33,7 +33,7 @@ One independent record of something the user ate, with its own name and **Macros
 _Avoid_: Log, meal, serving
 
 **Meal**:
-Which of breakfast, lunch, snacks or dinner an **Entry** was eaten as, chosen by the user for each Entry. Belongs to the Entry, not the **Food**.
+Which of breakfast, lunch, snacks or dinner an **Entry** was eaten as, chosen by the user for each Entry; today's starts from the time of day. Belongs to the Entry, not the **Food**.
 _Avoid_: Category, meal type
 
 **Logged day**:

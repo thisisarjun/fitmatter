@@ -1,4 +1,4 @@
-import { groupByMeal } from './meals';
+import { groupByMeal, mealAt } from './meals';
 
 const macros = { carbs: 10, protein: 0, fat: 0 };
 
@@ -27,4 +27,15 @@ test('rounds Calories after summing', () => {
   ]);
 
   expect(group.kcal).toBe(1);
+});
+
+test.each([
+  ['10:59', 'breakfast'],
+  ['11:00', 'lunch'],
+  ['15:59', 'lunch'],
+  ['16:00', 'snacks'],
+  ['17:59', 'snacks'],
+  ['18:00', 'dinner'],
+])('suggests a Meal at %s', (time, meal) => {
+  expect(mealAt(new Date(`2026-03-10T${time}:00`))).toBe(meal);
 });

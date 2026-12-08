@@ -291,6 +291,15 @@ test('logs a past Meal again as independent Entries on the other day', async () 
   expect(await db.getEntries(yesterday)).toEqual(before);
 });
 
+test('saving gives back the id, so it can be undone', async () => {
+  await db.saveEntry(oats);
+  const id = await db.saveEntry({ ...oats, name: 'Milk' });
+
+  await db.deleteEntry(id);
+
+  expect((await db.getEntries('2026-03-10')).map((e) => e.name)).toEqual(['Oats']);
+});
+
 test('a backup restores everything on another phone, replacing what was there', async () => {
   await db.saveEntry(oats);
   await db.saveEntry({ ...oats, name: 'Milk', barcode: null, grams: null, day: '2026-03-08' });

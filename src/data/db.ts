@@ -104,10 +104,11 @@ function serial<T>(task: (db: SQLite.SQLiteDatabase) => Promise<T>): Promise<T> 
 
 export async function saveEntry({ name, barcode, macros, grams, meal, day }: NewEntry) {
   return serial(async (db) => {
-    await db.runAsync(
+    const { lastInsertRowId } = await db.runAsync(
       'INSERT INTO entries (uid, name, barcode, carbs, protein, fat, grams, meal, day, created_at) VALUES (lower(hex(randomblob(16))), ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       name, barcode, macros.carbs, macros.protein, macros.fat, grams, meal, day, Date.now(),
     );
+    return lastInsertRowId;
   });
 }
 
