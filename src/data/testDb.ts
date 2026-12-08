@@ -13,12 +13,14 @@ export function openTestDb() {
     getAllAsync: async (sql: string, ...params: Param[]) => db.prepare(sql).all(...params),
     getFirstAsync: async (sql: string, ...params: Param[]) => db.prepare(sql).get(...params) ?? null,
     withTransactionAsync: async (task: () => Promise<void>) => {
-      db.exec('BEGIN');
       try {
+        db.exec('BEGIN');
         await task();
         db.exec('COMMIT');
       } catch (error) {
-        db.exec('ROLLBACK');
+        try {
+          db.exec('ROLLBACK');
+        } catch {}
         throw error;
       }
     },

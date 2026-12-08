@@ -510,4 +510,71 @@ describe('remembering changes', () => {
     expect(first.seqs).toHaveLength(40);
     expect(first.changes.entries[0].name).toBe('Food 0');
   });
+
+  describe('overlapping calls', () => {
+    const cloudEntry = { ...oats, uid: 'u1', createdAt: 5 };
+    const names = async () => (await file.getAllAsync('SELECT name FROM entries ORDER BY id')).map((r: any) => r.name as string);
+
+    async function logThree() {
+      for (const name of ['a', 'b', 'c']) await db.saveEntry({ ...oats, name });
+      await flush();
+    }
+
+    test('getWaiting during restoreCloud does not report Entries as deleted', async () => {
+      await logThree();
+      const restore = db.restoreCloud({ entries: ['a', 'b', 'c'].map((name, i) => ({ ...oats, name, uid: `u${i}`, createdAt: i })), goal: null });
+      for (let i = 0; i < 3; i++) await Promise.resolve();
+      const waiting = db.getWaiting();
+      await restore;
+
+      expect((await waiting).changes.deleted).toEqual([]);
+    });
+
+    test('confirmSent during a file restore leaves the restored log whole', async () => {
+      await logThree();
+      const restore = db.restoreBackup({ entries: ['x', 'y', 'z'].map((name, i) => ({ ...oats, name, createdAt: i })), goal: null });
+      const confirm = db.confirmSent([]);
+      await Promise.all([restore, confirm]);
+
+      expect(await names()).toEqual(['x', 'y', 'z']);
+    });
+
+    test('confirmSent during restoreCloud leaves the restored log whole', async () => {
+      await logThree();
+      const restore = db.restoreCloud({ entries: ['x', 'y', 'z'].map((name, i) => ({ ...oats, name, uid: `u${i}`, createdAt: i })), goal: null });
+      const confirm = db.confirmSent([]);
+      await Promise.all([restore, confirm]);
+
+      expect(await names()).toEqual(['x', 'y', 'z']);
+    });
+
+    test('saveEntry during restoreCloud stays waiting', async () => {
+      await logThree();
+      const restore = db.restoreCloud({ entries: [cloudEntry], goal: null });
+      const save = db.saveEntry({ ...oats, name: 'late' });
+      await Promise.all([restore, save]);
+
+      expect(await db.getBackupStatus()).toMatchObject({ waiting: 1 });
+      expect((await waitingChanges()).entries.map((e) => e.name)).toEqual(['late']);
+    });
+
+    test('getWaiting during a failing file restore sees the log as it was', async () => {
+      await db.saveEntry(oats);
+      const restore = db.restoreBackup({ entries: [{ ...oats, name: null as unknown as string, createdAt: 5 }], goal: null });
+      const waiting = db.getWaiting();
+      await expect(restore).rejects.toThrow();
+
+      const { changes } = await waiting;
+      expect(changes.deleted).toEqual([]);
+      expect(changes.entries.map((e) => e.name)).toEqual(['Oats']);
+    });
+
+    test('a failed call does not block the next one', async () => {
+      await expect(db.restoreBackup({ entries: [{ ...oats, name: null as unknown as string, createdAt: 5 }], goal: null })).rejects.toThrow();
+
+      await db.saveEntry(oats);
+
+      expect(await names()).toEqual(['Oats']);
+    });
+  });
 });
