@@ -56,6 +56,11 @@ describe('scaling by grams', () => {
     expect(macroFields(typed(fillForm(oats), ['carbs', '80'], ['grams', '50']))).toEqual({ carbs: '40', protein: '6.5', fat: '3.5' });
   });
 
+  it('keeps the Macros when grams is typed after an estimate without grams', () => {
+    const estimated = fillForm({ name: 'Soup', barcode: null, macros: { carbs: 20, protein: 5, fat: 3 }, grams: null });
+    expect(macroFields(typed(estimated, ['grams', '200']))).toEqual({ carbs: '20', protein: '5', fat: '3' });
+  });
+
   it('does not scale an empty form', () => {
     expect(typed(emptyForm, ['carbs', '60'], ['grams', '50']).carbs).toBe('60');
   });

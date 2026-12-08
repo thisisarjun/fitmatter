@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { normalizeBarcode } from '../logic/barcode';
 import { Button } from '../components/Button';
 import { Entry, deleteEntry, getFoods, saveEntry, updateEntry } from '../data/db';
-import { changeField, emptyForm, EntryForm, fillForm, FormField, liveCalories, mergeLookup, parseEntryForm, setBarcode } from '../logic/entryForm';
+import { EstimateScreen } from './EstimateScreen';
+import { changeField, emptyForm, EntryForm, Filling, fillForm, FormField, liveCalories, mergeLookup, parseEntryForm, setBarcode } from '../logic/entryForm';
 import { Field } from '../components/Field';
 import { findFood } from '../data/findFood';
 import { FoodSuggestions } from '../components/FoodSuggestions';
@@ -28,7 +29,9 @@ export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
   const theme = useTheme();
   const [form, setForm] = useState<EntryForm>(entry ? fillForm(entry) : emptyForm);
   const [meal, setMeal] = useState<Meal | null>(entry?.meal ?? null);
-  const [mode, setMode] = useState<'form' | 'scan' | 'lookup'>('form');
+  const [mode, setMode] = useState<'form' | 'scan' | 'lookup' | 'estimate'>('form');
+  const [photo, setPhoto] = useState<{ uri: string; base64: string } | null>(null);
+  const [note, setNote] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,6 +69,14 @@ export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
       setSuggestionsHidden(true);
       setNotice(found.source === 'lookup' ? 'Filled from barcode: amounts for 100g' : null);
     }
+    setMode('form');
+  }
+
+  function onEstimated({ filling, assumptions }: { filling: Filling & { name: string }; assumptions: string }) {
+    setForm(fillForm(filling));
+    setSuggestionsHidden(true);
+    setError(null);
+    setNotice(assumptions ? `Assumed: ${assumptions}` : null);
     setMode('form');
   }
 
@@ -110,6 +121,18 @@ export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
   }
 
   if (mode === 'scan') return <ScanScreen onScanned={onScanned} onCancel={() => setMode('form')} />;
+  if (mode === 'estimate') {
+    return (
+      <EstimateScreen
+        photo={photo}
+        note={note}
+        onPhoto={setPhoto}
+        onNote={setNote}
+        onEstimated={onEstimated}
+        onCancel={() => setMode('form')}
+      />
+    );
+  }
   if (mode === 'lookup') {
     return (
       <View style={[styles.center, { backgroundColor: theme.background }]}>
@@ -145,6 +168,7 @@ export function EntryScreen({ day, entry, onDone, onCancel }: Props) {
         <View style={styles.actions}>
           <Button title="Save" disabled={busy} onPress={save} />
           {!entry && <Button title="Scan barcode" variant="secondary" disabled={busy} onPress={() => setMode('scan')} />}
+          {!entry && <Button title="Estimate" variant="secondary" disabled={busy} onPress={() => setMode('estimate')} />}
           {entry && <Button title="Delete" variant="destructive" disabled={busy} onPress={confirmDelete} />}
           <Button title="Cancel" variant="secondary" disabled={busy} onPress={onCancel} />
         </View>

@@ -26,7 +26,13 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Fitmatter uses the camera to scan food barcodes."
+          "cameraPermission": "Fitmatter uses the camera to scan food barcodes and photograph food."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Fitmatter uses the camera to scan food barcodes and photograph food."
         }
       ],
       "@react-native-community/datetimepicker"
