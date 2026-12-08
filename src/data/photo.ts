@@ -15,7 +15,8 @@ async function prepare(result: ImagePicker.ImagePickerResult): Promise<Photo | '
     format: ImageManipulator.SaveFormat.JPEG,
     base64: true,
   });
-  return { uri: saved.uri, base64: saved.base64 ?? '' };
+  if (!saved.base64) throw new Error('Photo has no data');
+  return { uri: saved.uri, base64: saved.base64 };
 }
 
 export async function takePhoto(): Promise<Photo | 'canceled' | 'denied'> {

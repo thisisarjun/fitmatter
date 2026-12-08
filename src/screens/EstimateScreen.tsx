@@ -28,17 +28,26 @@ const messages = {
 export function EstimateScreen({ photo, note, onPhoto, onNote, onEstimated, onCancel }: Props) {
   const theme = useTheme();
   const [waiting, setWaiting] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
 
   useEffect(() => () => controller.current?.abort(), []);
 
   async function pick(source: () => ReturnType<typeof takePhoto>) {
-    const result = await source();
-    if (result === 'denied') setError('Allow the camera in Settings, or choose a photo');
-    else if (result !== 'canceled') {
-      setError(null);
-      onPhoto(result);
+    setPicking(true);
+    try {
+      const result = await source();
+      if (result === 'denied') setError('Allow the camera in Settings, or choose a photo');
+      else if (result !== 'canceled') {
+        setError(null);
+        onPhoto(result);
+      }
+    } catch {
+      onPhoto(null);
+      setError(messages.failed);
+    } finally {
+      setPicking(false);
     }
   }
 
@@ -79,13 +88,13 @@ export function EstimateScreen({ photo, note, onPhoto, onNote, onEstimated, onCa
           Estimate food
         </Text>
         {photo && <Image source={{ uri: photo.uri }} style={styles.preview} accessibilityLabel="Photo of your food" />}
-        <Button title="Take photo" variant="secondary" onPress={() => pick(takePhoto)} />
-        <Button title="Choose photo" variant="secondary" onPress={() => pick(choosePhoto)} />
+        <Button title="Take photo" variant="secondary" disabled={picking} onPress={() => pick(takePhoto)} />
+        <Button title="Choose photo" variant="secondary" disabled={picking} onPress={() => pick(choosePhoto)} />
         {photo && <Button title="Remove photo" variant="secondary" onPress={() => onPhoto(null)} />}
         <Field label="Note (optional)" value={note} keyboardType="default" onChangeText={onNote} />
         {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
         <View style={styles.actions}>
-          <Button title="Estimate" disabled={!photo && note.trim() === ''} onPress={estimate} />
+          <Button title="Estimate" disabled={picking || (!photo && note.trim() === '')} onPress={estimate} />
           <Button title="Cancel" variant="secondary" onPress={onCancel} />
         </View>
       </ScrollView>
