@@ -5,8 +5,12 @@ A personal food log for iPhone: scan a barcode or type a food in, log what you a
 ## Language
 
 **Food**:
-Something the user eats, kept in their personal catalog as a template: it fills in a new **Entry**, which can then be changed freely. Comes from a barcode scan or from what the user types. There is one Food per name, holding the numbers last logged under it.
+Something the user eats, kept in their personal catalog as a template: it fills in a new **Entry**, which can then be changed freely. Comes from a barcode scan, an **Estimate** or what the user types. There is one Food per name, holding the numbers last logged under it.
 _Avoid_: Item, product, ingredient, template
+
+**Estimate**:
+Claude's best guess at the name, **Macros** and weight of what the user is eating, from a photo, a note or both. It fills in a new **Entry** and is not kept itself; once saved, that Entry is like any other.
+_Avoid_: Analysis, AI entry, scan (that is for barcodes)
 
 **Macros**:
 Carbs, protein and fat, in grams. On an **Entry** they are the amounts eaten.
