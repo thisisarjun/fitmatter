@@ -72,6 +72,36 @@ test('502 when Claude throws or answers badly', async () => {
   assert.equal((await handle(req(), env, bad.client)).status, 502);
 });
 
+test('logs only the status or class name of a failure', async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  const req = () => post(JSON.stringify({ note: 'secret toast' }), 'Bearer shh');
+  const withStatus = fake(() => {
+    throw Object.assign(new Error('secret toast'), { status: 529 });
+  });
+  const plain = fake(() => {
+    throw new TypeError('secret toast');
+  });
+  await handle(req(), env, withStatus.client);
+  await handle(req(), env, plain.client);
+  assert.deepEqual(log.mock.calls.map((c) => c.arguments), [['estimate failed', 529], ['estimate failed', 'TypeError']]);
+});
+
+test('MODEL overrides the default model', async () => {
+  const seen: string[] = [];
+  const client = {
+    messages: {
+      create: async (params: { model: string }) => {
+        seen.push(params.model);
+        return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(good) }] };
+      },
+    },
+  } as unknown as Anthropic;
+  const req = () => post(JSON.stringify({ note: 'toast' }), 'Bearer shh');
+  await handle(req(), env, client);
+  await handle(req(), { ...env, MODEL: 'claude-sonnet-5-5' }, client);
+  assert.deepEqual(seen, ['claude-opus-5-5', 'claude-sonnet-5-5']);
+});
+
 test('404 for other paths', async () => {
   const { client } = fake();
   const req = new Request('https://x.test/other', { method: 'POST', headers: { Authorization: 'Bearer shh' }, body: '{}' });

@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { estimate } from './estimate.ts';
 
-export type Env = { APP_SECRET?: string; ANTHROPIC_API_KEY: string };
+export type Env = { APP_SECRET?: string; ANTHROPIC_API_KEY: string; MODEL?: string };
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
 
@@ -25,13 +25,16 @@ export async function handle(request: Request, env: Env, client: Anthropic): Pro
   if (!photo && !note) return new Response('Bad request', { status: 400 });
 
   try {
-    const result = await estimate({ photo, note }, client);
+    const result = await estimate({ photo, note }, client, env.MODEL || undefined);
     if (result) return Response.json(result);
-  } catch {}
+  } catch (error) {
+    const status = (error as { status?: number }).status;
+    console.error('estimate failed', status ?? (error as Error).constructor.name);
+  }
   return new Response('Could not estimate', { status: 502 });
 }
 
 export default {
   fetch: (request: Request, env: Env) =>
-    handle(request, env, new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 50_000, maxRetries: 1 })),
+    handle(request, env, new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 50_000, maxRetries: 0 })),
 };

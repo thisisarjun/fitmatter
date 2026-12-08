@@ -49,12 +49,13 @@ export function parseEstimate(message: Anthropic.Message): Estimate | null {
   if (message.stop_reason !== 'end_turn') return null;
   const block = message.content.find((b) => b.type === 'text');
   if (!block) return null;
-  let raw: Record<string, unknown>;
+  let raw: Record<string, unknown> | null;
   try {
     raw = JSON.parse(block.text);
   } catch {
     return null;
   }
+  if (!raw) return null;
   const { found, name, carbs, protein, fat, grams, assumptions } = raw;
   if (typeof found !== 'boolean' || typeof name !== 'string' || typeof assumptions !== 'string') return null;
   if (!isMacro(carbs) || !isMacro(protein) || !isMacro(fat)) return null;
@@ -66,6 +67,7 @@ export function parseEstimate(message: Anthropic.Message): Estimate | null {
 export async function estimate(
   input: { photo?: string; note?: string },
   client: Anthropic,
+  model = 'claude-opus-5-5',
 ): Promise<Estimate | null> {
   const content: Anthropic.ContentBlockParam[] = [];
   if (input.photo) {
@@ -73,7 +75,7 @@ export async function estimate(
   }
   content.push({ type: 'text', text: input.note?.trim() || 'Estimate this food.' });
   const message = await client.messages.create({
-    model: 'claude-opus-5-5',
+    model,
     max_tokens: 16000,
     system: SYSTEM,
     output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
