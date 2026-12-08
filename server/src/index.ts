@@ -1,8 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { estimate } from './estimate.ts';
+import { readLog, saveChanges } from './log.ts';
 
-export type Env = { APP_SECRET?: string; ANTHROPIC_API_KEY: string; MODEL?: string };
+export type Env = { APP_SECRET?: string; ANTHROPIC_API_KEY: string; MODEL?: string; DB: D1Database };
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
 
@@ -11,9 +12,10 @@ export async function handle(request: Request, env: Env, client: Anthropic): Pro
   if (!env.APP_SECRET || !timingSafeEqual(digest(given), digest(`Bearer ${env.APP_SECRET}`))) {
     return new Response('Unauthorized', { status: 401 });
   }
-  if (request.method !== 'POST' || new URL(request.url).pathname !== '/estimate') {
-    return new Response('Not found', { status: 404 });
-  }
+  const route = `${request.method} ${new URL(request.url).pathname}`;
+  if (route === 'POST /changes') return saveChanges(request, env.DB);
+  if (route === 'GET /log') return readLog(env.DB);
+  if (route !== 'POST /estimate') return new Response('Not found', { status: 404 });
   let body: { photo?: unknown; note?: unknown };
   try {
     body = await request.json();

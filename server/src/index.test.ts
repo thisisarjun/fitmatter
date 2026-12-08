@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type Anthropic from '@anthropic-ai/sdk';
 import { handle } from './index.ts';
+import { openTestD1 } from './testD1.ts';
 
 const good = {
   found: true,
@@ -12,7 +13,7 @@ const good = {
   grams: 310,
   assumptions: '2 slices of toast',
 };
-const env = { APP_SECRET: 'shh', ANTHROPIC_API_KEY: 'key' };
+const env = { APP_SECRET: 'shh', ANTHROPIC_API_KEY: 'key', DB: openTestD1() };
 
 function fake(reply: () => unknown = () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(good) }] })) {
   let calls = 0;
@@ -37,7 +38,7 @@ test('rejects a missing or wrong secret without calling Claude', async () => {
   const body = JSON.stringify({ note: 'toast' });
   assert.equal((await handle(post(body), env, client)).status, 401);
   assert.equal((await handle(post(body, 'Bearer nope'), env, client)).status, 401);
-  assert.equal((await handle(post(body, 'Bearer undefined'), { ANTHROPIC_API_KEY: 'key' }, client)).status, 401);
+  assert.equal((await handle(post(body, 'Bearer undefined'), { ANTHROPIC_API_KEY: 'key', DB: env.DB }, client)).status, 401);
   assert.equal(calls(), 0);
 });
 
