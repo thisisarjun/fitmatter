@@ -1,6 +1,6 @@
-import { Macros } from './macros';
+import { Eaten } from './macros';
 
-export type Food = { name: string; barcode: string | null; macros: Macros; grams: number | null };
+export type Food = Eaten & { name: string; barcode: string | null; grams: number | null };
 
 const key = (food: Food) => food.name.trim().toLocaleLowerCase();
 

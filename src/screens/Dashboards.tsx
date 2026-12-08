@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '../components/Button';
 import { Entry } from '../data/db';
 import { sync } from '../data/sync';
 import { HomeScreen } from './HomeScreen';
 import { Macros } from '../logic/macros';
+import { Meal } from '../logic/meals';
 import { useTheme } from '../theme';
 import { WeekScreen } from './WeekScreen';
 
@@ -13,12 +13,12 @@ type Props = {
   day: string;
   today: string;
   onDay: (day: string) => void;
-  onAdd: () => void;
-  onEdit: (entry: Entry) => void;
+  onAdd: (meal: Meal) => void;
+  onOpen: (entry: Entry) => void;
   onGoal: (goal: Macros | null) => void;
 };
 
-export function Dashboards({ day, today, onDay, onAdd, onEdit, onGoal }: Props) {
+export function Dashboards({ day, today, onDay, onAdd, onOpen, onGoal }: Props) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const [restores, setRestores] = useState(0);
@@ -35,15 +35,12 @@ export function Dashboards({ day, today, onDay, onAdd, onEdit, onGoal }: Props) 
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.pager}>
         <View style={{ width }}>
-          <HomeScreen key={restores} day={day} today={today} onDay={onDay} onEdit={onEdit} onGoal={onGoal} />
+          <HomeScreen key={restores} day={day} today={today} onDay={onDay} onAdd={onAdd} onOpen={onOpen} onGoal={onGoal} />
         </View>
         <View style={{ width }}>
           <WeekScreen key={restores} onRestored={() => setRestores((n) => n + 1)} />
         </View>
       </ScrollView>
-      <View style={styles.footer}>
-        <Button title="Add" onPress={onAdd} />
-      </View>
     </SafeAreaView>
   );
 }
@@ -51,5 +48,4 @@ export function Dashboards({ day, today, onDay, onAdd, onEdit, onGoal }: Props) 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   pager: { flex: 1 },
-  footer: { paddingHorizontal: 24, paddingBottom: 8, paddingTop: 8 },
 });

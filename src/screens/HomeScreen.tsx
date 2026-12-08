@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { DayBar } from '../components/DayBar';
+import { FoodRow } from '../components/FoodRow';
 import { Entry, copyMeal, getEntries, getGoal, getLoggedDays } from '../data/db';
 import { sync } from '../data/sync';
 import { MacroRing } from '../components/MacroRing';
-import { MACROS, Macros, calories, goalShare, totalMacros } from '../logic/macros';
+import { MACROS, Macros, goalShare, totalCalories, totalMacros } from '../logic/macros';
 import { MEAL_LABELS, Meal, groupByMeal } from '../logic/meals';
 import { streak } from '../logic/streak';
 import { useTheme } from '../theme';
@@ -13,11 +14,12 @@ type Props = {
   day: string;
   today: string;
   onDay: (day: string) => void;
-  onEdit: (entry: Entry) => void;
+  onAdd: (meal: Meal) => void;
+  onOpen: (entry: Entry) => void;
   onGoal: (goal: Macros | null) => void;
 };
 
-export function HomeScreen({ day, today, onDay, onEdit, onGoal }: Props) {
+export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal }: Props) {
   const theme = useTheme();
   const [loaded, setLoaded] = useState<{ day: string; entries: Entry[] } | null>(null);
   const [streakDays, setStreakDays] = useState(0);
@@ -83,7 +85,7 @@ export function HomeScreen({ day, today, onDay, onEdit, onGoal }: Props) {
           </View>
         )}
       </View>
-      <MacroRing total={total} goal={goal} onPress={() => goalLoaded && onGoal(goal)} />
+      <MacroRing total={total} kcal={Math.round(totalCalories(entries))} goal={goal} onPress={() => goalLoaded && onGoal(goal)} />
       {goalLoaded && !goal && (
         <Pressable accessibilityRole="link" style={styles.setGoal} onPress={() => onGoal(null)}>
           <Text style={[styles.setGoalText, { color: theme.text }]}>Set goal</Text>
@@ -125,47 +127,41 @@ export function HomeScreen({ day, today, onDay, onEdit, onGoal }: Props) {
         sections={groupByMeal(entries)}
         keyExtractor={(e) => String(e.id)}
         ListHeaderComponent={header}
-        ListEmptyComponent={
-          error || !dayLoaded ? undefined : (
-            <Text style={[styles.empty, { color: theme.textMuted }]}>
-              {day === today ? 'No entries yet today' : 'No entries this day'}
-            </Text>
-          )
-        }
-        renderSectionHeader={({ section }) => (
-          <View style={styles.sectionRow}>
-            <Text accessibilityRole="header" style={[styles.section, { color: theme.textMuted }]}>
-              {MEAL_LABELS[section.meal]} · {section.kcal} kcal
-            </Text>
-            {day !== today && (
+        renderSectionHeader={({ section }) => {
+          const label = MEAL_LABELS[section.meal];
+          return (
+            <View style={styles.sectionRow}>
+              <View style={styles.sectionTitle}>
+                <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>
+                  {label}
+                </Text>
+                {dayLoaded && <Text style={[styles.sectionKcal, { color: theme.textMuted }]}>{section.kcal} kcal</Text>}
+              </View>
+              {day !== today && section.data.length > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Log ${label} again today`}
+                  style={styles.logAgain}
+                  onPress={() => logAgain(section.meal)}
+                >
+                  <Text style={[styles.logAgainText, { color: theme.text }]}>Log again</Text>
+                </Pressable>
+              )}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Log ${MEAL_LABELS[section.meal]} again today`}
-                style={styles.logAgain}
-                onPress={() => logAgain(section.meal)}
+                accessibilityLabel={`Add to ${label}`}
+                style={({ pressed }) => [styles.add, { backgroundColor: theme.surface }, pressed && styles.dimmed]}
+                onPress={() => onAdd(section.meal)}
               >
-                <Text style={[styles.logAgainText, { color: theme.text }]}>Log again</Text>
+                <Text style={[styles.addText, { color: theme.text }]}>Add</Text>
               </Pressable>
-            )}
-          </View>
-        )}
-        renderItem={({ item }) => (
-          <Pressable accessibilityRole="button" onPress={() => onEdit(item)}>
-            <View style={[styles.row, { backgroundColor: theme.background, borderColor: theme.border }]}>
-              <Text style={[styles.name, { color: theme.text }]}>{item.name}</Text>
-              <Text style={[styles.grams, { color: theme.textMuted }]}>
-                {Math.round(calories(item.macros))} kcal{item.grams === null ? '' : ` · ${item.grams}g`}
-              </Text>
-              <View style={styles.rowMacros}>
-                {MACROS.map(({ key, letter }) => (
-                  <Text key={key} style={[styles.rowMacro, { color: theme[key] }]}>
-                    {letter} {item.macros[key].toFixed(1)}
-                  </Text>
-                ))}
-              </View>
             </View>
-          </Pressable>
-        )}
+          );
+        }}
+        renderSectionFooter={({ section }) =>
+          dayLoaded && section.data.length === 0 ? <Text style={[styles.empty, { color: theme.textMuted }]}>Nothing yet</Text> : null
+        }
+        renderItem={({ item }) => <FoodRow food={item} onPress={() => onOpen(item)} />}
       />
     </View>
   );
@@ -178,7 +174,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 24 },
   pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   pillText: { fontSize: 15, fontWeight: '600' },
-  totals: { flexDirection: 'row', gap: 16, marginTop: 24, marginBottom: 32 },
+  totals: { flexDirection: 'row', gap: 16, marginTop: 24 },
   total: { flex: 1, alignItems: 'center' },
   totalValue: { fontSize: 28, fontWeight: '700', textAlign: 'center' },
   totalValueGoal: { fontSize: 17 },
@@ -187,15 +183,15 @@ const styles = StyleSheet.create({
   barFill: { height: 4 },
   setGoal: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: 8 },
   setGoalText: { fontSize: 17, fontWeight: '600', textDecorationLine: 'underline' },
-  sectionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12, marginBottom: 4 },
-  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0.8 },
+  sectionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 20 },
+  sectionTitle: { flexGrow: 1, flexDirection: 'row', alignItems: 'baseline', gap: 12 },
+  section: { fontSize: 22, fontWeight: '700' },
+  sectionKcal: { fontSize: 17 },
+  add: { minHeight: 44, borderRadius: 22, paddingHorizontal: 20, justifyContent: 'center' },
+  addText: { fontSize: 17, fontWeight: '600' },
+  dimmed: { opacity: 0.5 },
   logAgain: { minHeight: 44, justifyContent: 'center' },
   logAgainText: { fontSize: 15, fontWeight: '600', textDecorationLine: 'underline' },
   error: { fontSize: 15, paddingVertical: 8 },
-  empty: { fontSize: 17, paddingVertical: 24 },
-  row: { paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
-  name: { fontSize: 17, fontWeight: '600' },
-  grams: { fontSize: 15, marginTop: 2 },
-  rowMacros: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 6 },
-  rowMacro: { fontSize: 15, fontWeight: '600' },
+  empty: { fontSize: 17, paddingVertical: 4 },
 });

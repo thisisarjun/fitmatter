@@ -9,6 +9,7 @@ const toast = {
   uid: 'u-1',
   name: 'Toast',
   barcode: null,
+  calories: null,
   macros: { carbs: 30, protein: 5, fat: 2 },
   grams: 60,
   meal: 'breakfast',
@@ -51,6 +52,20 @@ test('editing replaces the fields', async () => {
   const edited = { ...toast, name: 'Bagel', barcode: '123', grams: null, macros: { carbs: 1, protein: 2, fat: 3 } };
   await send('/changes', { entries: [edited], deleted: [] });
   assert.deepEqual((await log()).entries, [edited]);
+});
+
+test('keeps typed Calories and blank Macros', async () => {
+  const { send, log } = setup();
+  const snack = { ...toast, calories: 250, macros: { carbs: null, protein: null, fat: null } };
+  assert.equal((await send('/changes', { entries: [snack], deleted: [] })).status, 204);
+  assert.deepEqual((await log()).entries, [snack]);
+});
+
+test('an upload from an app without Calories still saves', async () => {
+  const { send, log } = setup();
+  const { calories, ...old } = toast;
+  assert.equal((await send('/changes', { entries: [old], deleted: [] })).status, 204);
+  assert.deepEqual((await log()).entries, [toast]);
 });
 
 test('deleting hides the entry but keeps the row', async () => {
@@ -110,6 +125,7 @@ test('one bad entry or any wrong shape is 400 and nothing is saved', async () =>
     { entries: [{ ...toast, name: ' ' }], deleted: [] },
     { entries: [{ ...toast, grams: 0 }], deleted: [] },
     { entries: [{ ...toast, macros: { carbs: -1, protein: 0, fat: 0 } }], deleted: [] },
+    { entries: [{ ...toast, calories: -1 }], deleted: [] },
     { entries: [toast], deleted: [''] },
     { entries: [toast], deleted: 'u-1' },
     { entries: [toast], deleted: [], goal: { carbs: 1 } },

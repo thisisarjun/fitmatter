@@ -1,5 +1,5 @@
 import { dayKey } from './days';
-import { Macros, calories, totalMacros } from './macros';
+import { Eaten, Macros, totalCalories, totalMacros } from './macros';
 
 export function weekDays(now: number): Date[] {
   const monday = new Date(now);
@@ -9,20 +9,26 @@ export function weekDays(now: number): Date[] {
 }
 
 export function weekSummary(
-  entries: { day: string; macros: Macros }[],
+  entries: (Eaten & { day: string })[],
   now: number,
-): { kcal: number[]; average: Macros | null } {
+): { kcal: number[]; average: (Macros & { kcal: number }) | null } {
   const days = weekDays(now).map(dayKey);
-  const perDay: Macros[][] = days.map(() => []);
-  for (const { day, macros } of entries) {
+  const perDay: Eaten[][] = days.map(() => []);
+  for (const { day, ...eaten } of entries) {
     const i = days.indexOf(day);
-    if (i >= 0) perDay[i].push(macros);
+    if (i >= 0) perDay[i].push(eaten);
   }
   const logged = perDay.filter((d) => d.length > 0);
   if (logged.length === 0) return { kcal: perDay.map(() => 0), average: null };
-  const total = totalMacros(logged.flat());
+  const week = logged.flat();
+  const total = totalMacros(week.map((eaten) => eaten.macros));
   return {
-    kcal: perDay.map((d) => Math.round(calories(totalMacros(d)))),
-    average: { carbs: total.carbs / logged.length, protein: total.protein / logged.length, fat: total.fat / logged.length },
+    kcal: perDay.map((d) => Math.round(totalCalories(d))),
+    average: {
+      kcal: totalCalories(week) / logged.length,
+      carbs: total.carbs / logged.length,
+      protein: total.protein / logged.length,
+      fat: total.fat / logged.length,
+    },
   };
 }

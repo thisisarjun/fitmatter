@@ -13,7 +13,7 @@ Claude's best guess at the name, **Macros** and weight of what the user is eatin
 _Avoid_: Analysis, AI entry, scan (that is for barcodes)
 
 **Macros**:
-Carbs, protein and fat, in grams. On an **Entry** they are the amounts eaten.
+Carbs, protein and fat, in grams. On an **Entry** they are the amounts eaten; any of them can be blank when unknown, which adds nothing to a total.
 _Avoid_: Nutrients, nutrition (when meaning just these three)
 
 **Macro split**:
@@ -21,7 +21,7 @@ Each macro's share of the day's total **Macros** by weight (grams), not by calor
 _Avoid_: Ratio, breakdown
 
 **Calories**:
-Energy in kcal, worked out from **Macros**: 4 per gram of carbs or protein, 9 per gram of fat.
+Energy in kcal. On an **Entry**, what the user typed; if they typed none, worked out from **Macros**: 4 per gram of carbs or protein, 9 per gram of fat.
 _Avoid_: Energy
 
 **Daily goal**:
@@ -29,11 +29,11 @@ The grams of each of the **Macros** the user aims to eat in a day. Its **Calorie
 _Avoid_: Target, budget, limit
 
 **Entry**:
-One independent record of something the user ate, with its own name and **Macros**, and its weight in grams if known. Can be edited or deleted without affecting any other Entry, and changing a **Food** never changes it. Belongs to the day it was eaten, which can be today or any past day.
+One independent record of something the user ate, with its own name, **Macros** and, if typed, **Calories**, and its weight in grams if known. Can be edited or deleted without affecting any other Entry, and changing a **Food** never changes it. Belongs to the day it was eaten, which can be today or any past day.
 _Avoid_: Log, meal, serving
 
 **Meal**:
-Which of breakfast, lunch, snacks or dinner an **Entry** was eaten as, chosen by the user for each Entry; today's starts from the time of day. Belongs to the Entry, not the **Food**.
+Which of breakfast, lunch, snacks or dinner an **Entry** was eaten as, chosen by the user by adding to that Meal. Belongs to the Entry, not the **Food**.
 _Avoid_: Category, meal type
 
 **Logged day**:

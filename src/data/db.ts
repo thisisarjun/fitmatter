@@ -1,15 +1,15 @@
 import * as SQLite from 'expo-sqlite';
 import { Backup, CloudEntry, CloudLog } from '../logic/backup';
-import { Macros } from '../logic/macros';
+import { Eaten, Macros } from '../logic/macros';
 import { Food } from '../logic/foods';
 import { Meal } from '../logic/meals';
 
 export type NewEntry = Food & { meal: Meal; day: string };
 export type Entry = NewEntry & { id: number };
 
-type Row = { id: number; name: string; barcode: string | null; carbs: number; protein: number; fat: number; grams: number | null; meal: Meal; day: string };
+type Row = { id: number; name: string; barcode: string | null; calories: number | null; carbs: number | null; protein: number | null; fat: number | null; grams: number | null; meal: Meal; day: string };
 
-const COLUMNS = 'id, name, barcode, carbs, protein, fat, grams, meal, day';
+const COLUMNS = 'id, name, barcode, calories, carbs, protein, fat, grams, meal, day';
 const NEWEST_FIRST = 'created_at DESC, id DESC';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -86,6 +86,35 @@ function getDb() {
         `);
       });
     }
+    if ((current?.user_version ?? 0) < 5) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          CREATE TABLE entries_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            uid TEXT,
+            name TEXT NOT NULL,
+            barcode TEXT,
+            calories REAL,
+            carbs REAL,
+            protein REAL,
+            fat REAL,
+            grams REAL,
+            meal TEXT NOT NULL,
+            day TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+          );
+          INSERT INTO entries_new (id, uid, name, barcode, carbs, protein, fat, grams, meal, day, created_at)
+            SELECT id, uid, name, barcode, carbs, protein, fat, grams, meal, day, created_at FROM entries;
+          DROP TABLE entries;
+          ALTER TABLE entries_new RENAME TO entries;
+          CREATE UNIQUE INDEX entries_uid ON entries (uid);
+          CREATE TRIGGER entries_inserted AFTER INSERT ON entries BEGIN INSERT OR REPLACE INTO waiting (uid) VALUES (NEW.uid); END;
+          CREATE TRIGGER entries_updated AFTER UPDATE ON entries BEGIN INSERT OR REPLACE INTO waiting (uid) VALUES (NEW.uid); END;
+          CREATE TRIGGER entries_deleted AFTER DELETE ON entries BEGIN INSERT OR REPLACE INTO waiting (uid) VALUES (OLD.uid); END;
+          PRAGMA user_version = 5;
+        `);
+      });
+    }
     return db;
   }).catch((error) => {
     dbPromise = null;
@@ -102,31 +131,30 @@ function serial<T>(task: (db: SQLite.SQLiteDatabase) => Promise<T>): Promise<T> 
   return run;
 }
 
-export async function saveEntry({ name, barcode, macros, grams, meal, day }: NewEntry) {
+export async function saveEntry({ name, barcode, calories, macros, grams, meal, day }: NewEntry) {
   return serial(async (db) => {
-    const { lastInsertRowId } = await db.runAsync(
-      'INSERT INTO entries (uid, name, barcode, carbs, protein, fat, grams, meal, day, created_at) VALUES (lower(hex(randomblob(16))), ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      name, barcode, macros.carbs, macros.protein, macros.fat, grams, meal, day, Date.now(),
+    await db.runAsync(
+      'INSERT INTO entries (uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at) VALUES (lower(hex(randomblob(16))), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      name, barcode, calories, macros.carbs, macros.protein, macros.fat, grams, meal, day, Date.now(),
     );
-    return lastInsertRowId;
   });
 }
 
 export async function copyMeal(from: string, meal: Meal, to: string) {
   return serial(async (db) => {
     await db.runAsync(
-      `INSERT INTO entries (uid, name, barcode, carbs, protein, fat, grams, meal, day, created_at)
-        SELECT lower(hex(randomblob(16))), name, barcode, carbs, protein, fat, grams, meal, ?, ? FROM entries WHERE day = ? AND meal = ? ORDER BY created_at, id`,
+      `INSERT INTO entries (uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at)
+        SELECT lower(hex(randomblob(16))), name, barcode, calories, carbs, protein, fat, grams, meal, ?, ? FROM entries WHERE day = ? AND meal = ? ORDER BY created_at, id`,
       to, Date.now(), from, meal,
     );
   });
 }
 
-export async function updateEntry(id: number, { name, barcode, macros, grams, meal }: Omit<NewEntry, 'day'>) {
+export async function updateEntry(id: number, { name, barcode, calories, macros, grams, meal }: Omit<NewEntry, 'day'>) {
   return serial(async (db) => {
     await db.runAsync(
-      'UPDATE entries SET name = ?, barcode = ?, carbs = ?, protein = ?, fat = ?, grams = ?, meal = ? WHERE id = ?',
-      name, barcode, macros.carbs, macros.protein, macros.fat, grams, meal, id,
+      'UPDATE entries SET name = ?, barcode = ?, calories = ?, carbs = ?, protein = ?, fat = ?, grams = ?, meal = ? WHERE id = ?',
+      name, barcode, calories, macros.carbs, macros.protein, macros.fat, grams, meal, id,
     );
   });
 }
@@ -143,12 +171,12 @@ export async function getEntries(day: string): Promise<Entry[]> {
   return rows.map(toEntry);
 }
 
-export async function getEntriesSince(day: string): Promise<{ day: string; macros: Macros }[]> {
+export async function getEntriesSince(day: string): Promise<(Eaten & { day: string })[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<Row>(`SELECT ${COLUMNS} FROM entries WHERE day >= ?`, day);
   return rows.map((row) => {
-    const { day, macros } = toEntry(row);
-    return { day, macros };
+    const { day, macros, calories } = toEntry(row);
+    return { day, macros, calories };
   });
 }
 
@@ -159,8 +187,8 @@ export async function getLoggedDays(): Promise<string[]> {
 }
 
 function toFood(row: Row): Food {
-  const { name, barcode, macros, grams } = toEntry(row);
-  return { name, barcode, macros, grams };
+  const { name, barcode, calories, macros, grams } = toEntry(row);
+  return { name, barcode, calories, macros, grams };
 }
 
 export async function getFoods(): Promise<Food[]> {
@@ -198,10 +226,10 @@ export async function restoreBackup({ entries, goal }: Backup) {
   return serial(async (db) => {
     await db.withTransactionAsync(async () => {
       await db.execAsync('DELETE FROM entries; DELETE FROM goal;');
-      for (const { name, barcode, macros, grams, meal, day, createdAt } of entries) {
+      for (const { name, barcode, calories, macros, grams, meal, day, createdAt } of entries) {
         await db.runAsync(
-          'INSERT INTO entries (uid, name, barcode, carbs, protein, fat, grams, meal, day, created_at) VALUES (lower(hex(randomblob(16))), ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          name, barcode, macros.carbs, macros.protein, macros.fat, grams, meal, day, createdAt,
+          'INSERT INTO entries (uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at) VALUES (lower(hex(randomblob(16))), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          name, barcode, calories, macros.carbs, macros.protein, macros.fat, grams, meal, day, createdAt,
         );
       }
       if (goal) await db.runAsync('INSERT OR REPLACE INTO goal (id, carbs, protein, fat) VALUES (1, ?, ?, ?)', goal.carbs, goal.protein, goal.fat);
@@ -214,7 +242,7 @@ type WaitingRow = Row & { seq: number; uid: string; createdAt: number; gCarbs: n
 export async function getWaiting() {
   return serial(async (db) => {
     const rows = await db.getAllAsync<WaitingRow>(
-      `SELECT w.seq, w.uid, e.id, e.name, e.barcode, e.carbs, e.protein, e.fat, e.grams, e.meal, e.day, e.created_at AS createdAt,
+      `SELECT w.seq, w.uid, e.id, e.name, e.barcode, e.calories, e.carbs, e.protein, e.fat, e.grams, e.meal, e.day, e.created_at AS createdAt,
           g.carbs AS gCarbs, g.protein AS gProtein, g.fat AS gFat
         FROM waiting w LEFT JOIN entries e ON e.uid = w.uid LEFT JOIN goal g ON w.uid = 'goal'
         ORDER BY w.seq LIMIT 40`,
@@ -226,8 +254,8 @@ export async function getWaiting() {
       } else if (row.name === null) {
         changes.deleted.push(row.uid);
       } else {
-        const { name, barcode, macros, grams, meal, day } = toEntry(row);
-        changes.entries.push({ uid: row.uid, name, barcode, macros, grams, meal, day, createdAt: row.createdAt });
+        const { name, barcode, calories, macros, grams, meal, day } = toEntry(row);
+        changes.entries.push({ uid: row.uid, name, barcode, calories, macros, grams, meal, day, createdAt: row.createdAt });
       }
     }
     return { seqs: rows.map((row) => row.seq), changes };
@@ -257,10 +285,10 @@ export async function restoreCloud({ entries, goal }: CloudLog) {
       const count = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM waiting');
       if (count && count.n > 0) throw new Error('Changes are still waiting to be copied');
       await db.execAsync('DELETE FROM entries; DELETE FROM goal;');
-      for (const { uid, name, barcode, macros, grams, meal, day, createdAt } of entries) {
+      for (const { uid, name, barcode, calories, macros, grams, meal, day, createdAt } of entries) {
         await db.runAsync(
-          'INSERT INTO entries (uid, name, barcode, carbs, protein, fat, grams, meal, day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          uid, name, barcode, macros.carbs, macros.protein, macros.fat, grams, meal, day, createdAt,
+          'INSERT INTO entries (uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          uid, name, barcode, calories, macros.carbs, macros.protein, macros.fat, grams, meal, day, createdAt,
         );
       }
       if (goal) await db.runAsync('INSERT OR REPLACE INTO goal (id, carbs, protein, fat) VALUES (1, ?, ?, ?)', goal.carbs, goal.protein, goal.fat);

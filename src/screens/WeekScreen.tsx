@@ -17,7 +17,7 @@ const MACROS = [
   { key: 'fat', label: 'Fat' },
 ] as const;
 
-type Summary = { kcal: number[]; average: Macros | null };
+type Summary = ReturnType<typeof weekSummary>;
 
 export function WeekScreen({ onRestored }: { onRestored: () => void }) {
   const theme = useTheme();
@@ -95,7 +95,7 @@ export function WeekScreen({ onRestored }: { onRestored: () => void }) {
               Average per Logged day
             </Text>
             <Text style={[styles.averageKcal, { color: theme.text }]}>
-              {Math.round(calories(summary.average))} kcal
+              {Math.round(summary.average.kcal)} kcal
             </Text>
             <View style={styles.totals}>
               {MACROS.map(({ key, label }) => (

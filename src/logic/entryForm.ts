@@ -1,25 +1,31 @@
-import { calories, Macros } from './macros';
+import { Food } from './foods';
+import { Eaten, EatenMacros, eatenCalories } from './macros';
 import { nonNegative, parseGrams } from './validate';
 
-export type Filling = { name?: string; barcode: string | null; macros: Partial<Macros>; grams: number | null };
+export type Filling = { name?: string; barcode: string | null; macros: Partial<EatenMacros>; calories?: number | null; grams: number | null };
+
+type Amounts = Partial<EatenMacros> & { calories?: number | null };
 
 export type EntryForm = {
   name: string;
+  calories: string | null;
   carbs: string;
   protein: string;
   fat: string;
   grams: string;
   barcode: string | null;
-  base: { macros: Partial<Macros>; grams: number } | null;
+  base: { amounts: Amounts; grams: number } | null;
   picked: boolean;
 };
 
-export type FormField = 'name' | 'carbs' | 'protein' | 'fat' | 'grams';
+export type FormField = 'name' | 'calories' | 'carbs' | 'protein' | 'fat' | 'grams';
 
 const MACRO_KEYS = ['carbs', 'protein', 'fat'] as const;
+const AMOUNT_KEYS = ['calories', ...MACRO_KEYS] as const;
 
 export const emptyForm: EntryForm = {
   name: '',
+  calories: null,
   carbs: '',
   protein: '',
   fat: '',
@@ -33,51 +39,53 @@ function round(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-function typedMacros(form: EntryForm): Partial<Macros> {
-  const macros: Partial<Macros> = {};
-  for (const key of MACRO_KEYS) {
-    const value = nonNegative(form[key]);
-    if (value !== null) macros[key] = value;
+function fillAmounts(form: EntryForm, amounts: Amounts, scale = 1): EntryForm {
+  const next = { ...form };
+  for (const key of AMOUNT_KEYS) {
+    const value = amounts[key];
+    if (value !== undefined && value !== null) next[key] = String(round(value * scale));
   }
-  return macros;
+  return next;
 }
 
-export function fillForm(filling: Filling, picked = false): EntryForm {
-  const form: EntryForm = {
+function typedEaten(form: EntryForm): Eaten {
+  return {
+    calories: nonNegative(form.calories ?? ''),
+    macros: { carbs: nonNegative(form.carbs), protein: nonNegative(form.protein), fat: nonNegative(form.fat) },
+  };
+}
+
+export function fillForm({ name = '', barcode, macros, calories, grams }: Filling, picked = false): EntryForm {
+  const amounts = { ...macros, calories };
+  const form = {
     ...emptyForm,
-    name: filling.name ?? '',
-    grams: filling.grams === null ? '' : String(filling.grams),
-    barcode: filling.barcode,
-    base: filling.grams === null ? null : { macros: filling.macros, grams: filling.grams },
+    name,
+    grams: grams === null ? '' : String(grams),
+    barcode,
+    base: grams === null ? null : { amounts, grams },
     picked,
   };
-  for (const key of MACRO_KEYS) {
-    const value = filling.macros[key];
-    if (value !== undefined) form[key] = String(round(value));
-  }
-  return form;
+  return fillAmounts(form, amounts);
 }
 
-export function isComplete({ name, macros }: Filling): boolean {
+export function isComplete({ name, macros, calories }: Filling): boolean {
+  if (!name?.trim()) return false;
+  if (calories) return true;
   const { carbs, protein, fat } = macros;
-  if (!name?.trim() || carbs === undefined || protein === undefined || fat === undefined) return false;
+  if (carbs == null || protein == null || fat == null) return false;
   return carbs + protein + fat > 0;
 }
 
 export function changeField(form: EntryForm, field: FormField, text: string): EntryForm {
   const next = { ...form, [field]: text };
   if (field === 'name') return form.picked ? { ...next, barcode: null } : next;
+  const grams = parseGrams(next.grams);
   if (field !== 'grams') {
-    const grams = parseGrams(next.grams);
-    return { ...next, base: grams === null ? null : { macros: typedMacros(next), grams } };
+    const { macros, calories } = typedEaten(next);
+    return { ...next, base: grams === null ? null : { amounts: { ...macros, calories }, grams } };
   }
-  const grams = parseGrams(text);
   if (!next.base || grams === null) return next;
-  for (const key of MACRO_KEYS) {
-    const value = next.base.macros[key];
-    if (value !== undefined) next[key] = String(round((value * grams) / next.base.grams));
-  }
-  return next;
+  return fillAmounts(next, next.base.amounts, grams / next.base.grams);
 }
 
 export function setBarcode(form: EntryForm, barcode: string): EntryForm {
@@ -85,22 +93,19 @@ export function setBarcode(form: EntryForm, barcode: string): EntryForm {
 }
 
 export function liveCalories(form: EntryForm): number {
-  const { carbs = 0, protein = 0, fat = 0 } = typedMacros(form);
-  return Math.round(calories({ carbs, protein, fat }));
+  return Math.round(eatenCalories(typedEaten(form)));
 }
 
-export function parseEntryForm(
-  form: EntryForm,
-): { name: string; barcode: string | null; macros: Macros; grams: number | null } | { error: string } {
+export function parseEntryForm(form: EntryForm): Food | { error: string } {
   const name = form.name.trim();
   if (!name) return { error: 'Name is required' };
-  const values = MACRO_KEYS.map((key) => (form[key].trim() === '' ? 0 : nonNegative(form[key])));
-  const [carbs, protein, fat] = values;
-  if (carbs === null || protein === null || fat === null) {
+  const eaten = typedEaten(form);
+  if (form.calories?.trim() && eaten.calories === null) return { error: 'Calories must be a number of 0 or more' };
+  if (MACRO_KEYS.some((key) => form[key].trim() !== '' && eaten.macros[key] === null)) {
     return { error: 'Macros must be numbers of 0 or more' };
   }
-  if (carbs + protein + fat === 0) return { error: 'Enter at least one Macro' };
+  if (eatenCalories(eaten) === 0) return { error: 'Enter Calories or at least one Macro' };
   const grams = form.grams.trim() === '' ? null : parseGrams(form.grams);
   if (form.grams.trim() !== '' && grams === null) return { error: 'Grams must be more than 0' };
-  return { name, barcode: form.barcode, macros: { carbs, protein, fat }, grams };
+  return { name, barcode: form.barcode, ...eaten, grams };
 }

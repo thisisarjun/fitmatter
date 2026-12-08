@@ -1,7 +1,7 @@
 import { Food, suggestFoods } from './foods';
 
 const macros = { carbs: 20, protein: 10, fat: 5 };
-const food = (name: string, carbs = 20): Food => ({ name, barcode: null, macros: { ...macros, carbs }, grams: null });
+const food = (name: string, carbs = 20): Food => ({ name, barcode: null, macros: { ...macros, carbs }, calories: null, grams: null });
 const names = (foods: Food[]) => foods.map((f) => f.name);
 
 describe('suggestFoods', () => {

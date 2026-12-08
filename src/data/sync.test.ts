@@ -3,7 +3,7 @@ import { openTestDb } from './testDb';
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
 
 const macros = { carbs: 20, protein: 10, fat: 5 };
-const oats = { name: 'Oats', barcode: null, macros, grams: 40 as number | null, meal: 'lunch' as const, day: '2026-03-10' };
+const oats = { name: 'Oats', barcode: null, macros, calories: null, grams: 40 as number | null, meal: 'lunch' as const, day: '2026-03-10' };
 const original = { fetch: global.fetch, url: process.env.EXPO_PUBLIC_BACKEND_URL, secret: process.env.EXPO_PUBLIC_BACKEND_SECRET };
 let db: typeof import('./db');
 let syncModule: typeof import('./sync');

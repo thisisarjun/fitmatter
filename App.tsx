@@ -4,13 +4,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AddScreen } from './src/screens/AddScreen';
 import { Dashboards } from './src/screens/Dashboards';
 import { Entry } from './src/data/db';
-import { EntryScreen } from './src/screens/EntryScreen';
+import { FoodScreen } from './src/screens/FoodScreen';
 import { GoalScreen } from './src/screens/GoalScreen';
 import { fillForm } from './src/logic/entryForm';
 import { Macros } from './src/logic/macros';
+import { Meal } from './src/logic/meals';
 import { useDay } from './src/useDay';
 
-type Screen = { name: 'home' } | { name: 'add'; day: string } | { name: 'edit'; entry: Entry } | { name: 'goal'; goal: Macros | null };
+type Screen = { name: 'home' } | { name: 'add'; day: string; meal: Meal } | { name: 'logged'; entry: Entry } | { name: 'goal'; goal: Macros | null };
 
 export default function App() {
   const { day, today, setDay } = useDay();
@@ -24,23 +25,21 @@ export default function App() {
           day={day}
           today={today}
           onDay={setDay}
-          onAdd={() => setScreen({ name: 'add', day })}
-          onEdit={(entry) => setScreen({ name: 'edit', entry })}
+          onAdd={(meal) => setScreen({ name: 'add', day, meal })}
+          onOpen={(entry) => setScreen({ name: 'logged', entry })}
           onGoal={(goal) => setScreen({ name: 'goal', goal })}
         />
       )}
       {screen.name === 'goal' && <GoalScreen goal={screen.goal} onCancel={home} onDone={home} />}
-      {screen.name === 'add' && <AddScreen day={screen.day} today={today} onDone={home} />}
-      {screen.name === 'edit' && (
-        <EntryScreen
+      {screen.name === 'add' && <AddScreen day={screen.day} meal={screen.meal} onDone={home} />}
+      {screen.name === 'logged' && (
+        <FoodScreen
           day={screen.entry.day}
-          title="Edit Entry"
-          entry={screen.entry}
+          meal={screen.entry.meal}
+          entryId={screen.entry.id}
           start={fillForm(screen.entry)}
-          startMeal={screen.entry.meal}
           onDone={home}
-          onDeleted={home}
-          onCancel={home}
+          onBack={home}
         />
       )}
       <StatusBar style="auto" />

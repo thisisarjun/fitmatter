@@ -5,7 +5,7 @@ jest.mock('./openFoodFacts', () => ({ lookupProduct: jest.fn() }));
 
 const getFoodByBarcode = require('./db').getFoodByBarcode as jest.Mock;
 const lookupProduct = require('./openFoodFacts').lookupProduct as jest.Mock;
-const own = { name: 'Oats', barcode: '123', macros: { carbs: 24, protein: 5.2, fat: 2.8 }, grams: 40 };
+const own = { name: 'Oats', barcode: '123', macros: { carbs: 24, protein: 5.2, fat: 2.8 }, calories: null, grams: 40 };
 
 beforeEach(() => {
   getFoodByBarcode.mockReset().mockResolvedValue(null);

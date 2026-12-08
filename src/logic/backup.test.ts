@@ -4,6 +4,7 @@ const entry = {
   name: 'Oats',
   barcode: null,
   macros: { carbs: 60, protein: 13, fat: 7 },
+  calories: null,
   grams: null,
   meal: 'lunch',
   day: '2026-03-09',
@@ -13,6 +14,15 @@ const backup = { app: 'fitmatter', version: 1, entries: [entry], goal: { carbs: 
 
 test('reads a backup', () => {
   expect(parseBackup(JSON.stringify(backup))).toEqual({ entries: backup.entries, goal: backup.goal });
+});
+
+test('reads Entries from before typed Calories, and with blank Macros', () => {
+  const { calories, ...old } = entry;
+  const snack = { ...entry, macros: { carbs: null, protein: null, fat: null }, calories: 250 };
+  const entries = [old, snack];
+  expect(parseBackup(JSON.stringify({ ...backup, entries }))?.entries).toEqual([entry, snack]);
+  const cloud = entries.map((e) => ({ ...e, uid: 'abc' }));
+  expect(parseCloudLog({ entries: cloud, goal: null })?.entries).toMatchObject([{ calories: null }, { calories: 250 }]);
 });
 
 test('reads a backup without a goal', () => {
@@ -36,6 +46,8 @@ test.each([
   ['a numeric barcode', { barcode: 123 }],
   ['a missing macro', { macros: { carbs: 1, protein: 1 } }],
   ['a negative macro', { macros: { carbs: -1, protein: 1, fat: 1 } }],
+  ['negative calories', { calories: -1 }],
+  ['text calories', { calories: '250' }],
   ['zero grams', { grams: 0 }],
   ['an unknown meal', { meal: 'brunch' }],
   ['an impossible day', { day: '2026-02-30' }],

@@ -4,7 +4,7 @@ import { openTestDb } from './testDb';
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
 
 const macros = { carbs: 20, protein: 10, fat: 5 };
-const oats = { name: 'Oats', barcode: '123', macros, grams: 40 as number | null, meal: 'lunch' as const, day: '2026-03-10' };
+const oats = { name: 'Oats', barcode: '123', macros, calories: null as number | null, grams: 40 as number | null, meal: 'lunch' as const, day: '2026-03-10' };
 let file: ReturnType<typeof openTestDb>;
 let open: jest.Mock;
 let db: typeof import('./db');
@@ -161,6 +161,7 @@ test('edits one of two Oats Entries and leaves the other and its day alone', asy
     name: 'Rolled oats',
     barcode: '123',
     macros: { carbs: 30, protein: 11, fat: 6 },
+    calories: null,
     grams: 60,
     meal: 'dinner',
   });
@@ -220,7 +221,7 @@ describe('getFoodByBarcode', () => {
     jest.setSystemTime(new Date(2026, 2, 10, 12, 0, 1));
     await db.saveEntry({ ...oats, name: 'Oats late', day: '2026-03-01' });
 
-    expect(await db.getFoodByBarcode('123')).toEqual({ name: 'Oats late', barcode: '123', macros, grams: 40 });
+    expect(await db.getFoodByBarcode('123')).toEqual({ name: 'Oats late', barcode: '123', macros, calories: null, grams: 40 });
   });
 
   test('is null for an unknown barcode and once its only Entry is deleted', async () => {
@@ -241,8 +242,8 @@ describe('getFoods', () => {
     await db.saveEntry({ ...oats, name: 'Newest', day: '2026-03-01' });
 
     expect(await db.getFoods()).toEqual([
-      { name: 'Newest', barcode: '123', macros, grams: 40 },
-      { name: 'Older', barcode: '123', macros, grams: 40 },
+      { name: 'Newest', barcode: '123', macros, calories: null, grams: 40 },
+      { name: 'Older', barcode: '123', macros, calories: null, grams: 40 },
     ]);
   });
 });
@@ -262,7 +263,7 @@ test('gets Entry days and Macros from a day on, inclusive', async () => {
   await db.saveEntry({ ...oats, day: '2026-03-09' });
   await db.saveEntry({ ...oats, day: '2026-03-08' });
 
-  expect(await db.getEntriesSince('2026-03-09')).toEqual([{ day: '2026-03-09', macros }]);
+  expect(await db.getEntriesSince('2026-03-09')).toEqual([{ day: '2026-03-09', macros, calories: null }]);
   expect(await db.getEntriesSince('2026-03-10')).toEqual([]);
 });
 
@@ -291,13 +292,26 @@ test('logs a past Meal again as independent Entries on the other day', async () 
   expect(await db.getEntries(yesterday)).toEqual(before);
 });
 
-test('saving gives back the id, so it can be undone', async () => {
+test('keeps typed Calories and blank Macros through saving, editing, copying and restoring', async () => {
+  const snack = { ...oats, macros: { carbs: null, protein: null, fat: 3 }, calories: 250 };
+  const numbers = { macros: snack.macros, calories: 250 };
   await db.saveEntry(oats);
-  const id = await db.saveEntry({ ...oats, name: 'Milk' });
+  const [saved] = await db.getEntries('2026-03-10');
+  await db.updateEntry(saved.id, snack);
+  expect(await db.getEntries('2026-03-10')).toMatchObject([numbers]);
+  expect(await db.getEntriesSince('2026-03-10')).toEqual([{ day: '2026-03-10', ...numbers }]);
 
-  await db.deleteEntry(id);
+  await db.copyMeal('2026-03-10', 'lunch', '2026-03-11');
+  expect(await db.getEntries('2026-03-11')).toMatchObject([numbers]);
 
-  expect((await db.getEntries('2026-03-10')).map((e) => e.name)).toEqual(['Oats']);
+  const waiting = await db.getWaiting();
+  expect(waiting.changes.entries).toMatchObject([numbers, numbers]);
+  await db.confirmSent(waiting.seqs);
+  await db.restoreCloud({ entries: [{ ...snack, uid: 'u1', createdAt: 5 }], goal: null });
+  expect(await db.getFoods()).toMatchObject([numbers]);
+
+  await db.restoreBackup(parseBackup(formatBackup(await db.readBackup()))!);
+  expect(await db.getFoods()).toMatchObject([numbers]);
 });
 
 test('a backup restores everything on another phone, replacing what was there', async () => {
@@ -372,11 +386,37 @@ describe('remembering changes', () => {
     expect(await db.getBackupStatus()).toEqual({ waiting: 3, backedUpAt: null });
     const uids = await uidsOf();
     expect(new Set(uids).size).toBe(2);
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 4 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 5 });
 
     launch();
     expect(await uidsOf()).toEqual(uids);
     expect(await db.getBackupStatus()).toEqual({ waiting: 3, backedUpAt: null });
+  });
+
+  test('upgrades version 4 without queueing again, and later changes still queue', async () => {
+    await seedThree(`
+      ${versionThreeTables}
+      ALTER TABLE entries ADD COLUMN uid TEXT;
+      UPDATE entries SET uid = 'u' || id;
+      CREATE UNIQUE INDEX entries_uid ON entries (uid);
+      CREATE TABLE waiting (seq INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE);
+      CREATE TABLE backup_state (id INTEGER PRIMARY KEY CHECK (id = 1), backed_up_at INTEGER NOT NULL);
+      CREATE TRIGGER entries_inserted AFTER INSERT ON entries BEGIN INSERT OR REPLACE INTO waiting (uid) VALUES (NEW.uid); END;
+      CREATE TRIGGER entries_updated AFTER UPDATE ON entries BEGIN INSERT OR REPLACE INTO waiting (uid) VALUES (NEW.uid); END;
+      CREATE TRIGGER entries_deleted AFTER DELETE ON entries BEGIN INSERT OR REPLACE INTO waiting (uid) VALUES (OLD.uid); END;
+      PRAGMA user_version = 4;
+    `);
+
+    expect(await db.getEntries('2026-03-09')).toEqual([
+      { id: 2, name: 'Rice', barcode: null, calories: null, macros: { carbs: 30, protein: 4, fat: 1 }, grams: null, meal: 'dinner', day: '2026-03-09' },
+      { id: 1, name: 'Oats', barcode: '123', calories: null, macros: { carbs: 20, protein: 10, fat: 5 }, grams: 40, meal: 'lunch', day: '2026-03-09' },
+    ]);
+    expect(await uidsOf()).toEqual(['u1', 'u2']);
+    expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
+
+    await db.updateEntry(1, oats);
+    await db.deleteEntry(2);
+    expect(await waitingChanges()).toMatchObject({ entries: [{ uid: 'u1' }], deleted: ['u2'] });
   });
 
   test('leaves version 3 when the upgrade fails', async () => {
@@ -390,9 +430,9 @@ describe('remembering changes', () => {
     expect(await file.getAllAsync('SELECT id FROM entries ORDER BY id')).toEqual([{ id: 1 }, { id: 2 }]);
   });
 
-  test('reaches version 4 from versions 0 and 2', async () => {
+  test('reaches version 5 from versions 0 and 2', async () => {
     await db.getLoggedDays();
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 4 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 5 });
 
     await seedThree(versionTwoTables);
     await file.execAsync(`
@@ -401,20 +441,20 @@ describe('remembering changes', () => {
     `);
     launch();
     expect(await db.getBackupStatus()).toEqual({ waiting: 2, backedUpAt: null });
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 4 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 5 });
   });
 
   test('a saved then edited Entry is one change with the latest values', async () => {
     await db.saveEntry(oats);
     const [saved] = await db.getEntries('2026-03-10');
-    await db.updateEntry(saved.id, { name: 'Rolled oats', barcode: '123', macros, grams: 60, meal: 'dinner' });
+    await db.updateEntry(saved.id, { name: 'Rolled oats', barcode: '123', macros, calories: null, grams: 60, meal: 'dinner' });
 
     const { seqs, changes } = await db.getWaiting();
     expect(seqs).toHaveLength(1);
     expect(changes.deleted).toEqual([]);
     expect(changes.goal).toBeUndefined();
     expect(changes.entries).toEqual([
-      { uid: (await uidsOf())[0], name: 'Rolled oats', barcode: '123', macros, grams: 60, meal: 'dinner', day: '2026-03-10', createdAt: Date.now() },
+      { uid: (await uidsOf())[0], name: 'Rolled oats', barcode: '123', macros, calories: null, grams: 60, meal: 'dinner', day: '2026-03-10', createdAt: Date.now() },
     ]);
   });
 
@@ -453,7 +493,7 @@ describe('remembering changes', () => {
     await db.saveEntry(oats);
     const [saved] = await db.getEntries('2026-03-10');
     const first = await db.getWaiting();
-    await db.updateEntry(saved.id, { name: 'Edited', barcode: null, macros, grams: 40, meal: 'lunch' });
+    await db.updateEntry(saved.id, { name: 'Edited', barcode: null, macros, calories: null, grams: 40, meal: 'lunch' });
 
     await db.confirmSent(first.seqs);
 

@@ -1,9 +1,11 @@
 export type Macros = { carbs: number; protein: number; fat: number };
+type EatenMacros = { [key in keyof Macros]: number | null };
 export type CloudEntry = {
   uid: string;
   name: string;
   barcode: string | null;
-  macros: Macros;
+  calories?: number | null;
+  macros: EatenMacros;
   grams: number | null;
   meal: string;
   day: string;
@@ -21,6 +23,11 @@ function isMacros(value: unknown): value is Macros {
   return !!macros && isAmount(macros.carbs) && isAmount(macros.protein) && isAmount(macros.fat);
 }
 
+function isEatenMacros(value: unknown): value is EatenMacros {
+  const macros = value as EatenMacros | null;
+  return !!macros && [macros.carbs, macros.protein, macros.fat].every((amount) => amount === null || isAmount(amount));
+}
+
 function isDay(value: unknown) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
@@ -34,7 +41,8 @@ function isEntry(value: unknown): value is CloudEntry {
     isText(entry.uid) &&
     isText(entry.name) &&
     (entry.barcode === null || typeof entry.barcode === 'string') &&
-    isMacros(entry.macros) &&
+    isEatenMacros(entry.macros) &&
+    (entry.calories === undefined || entry.calories === null || isAmount(entry.calories)) &&
     (entry.grams === null || (typeof entry.grams === 'number' && entry.grams > 0)) &&
     MEALS.includes(entry.meal) &&
     isDay(entry.day) &&
@@ -64,9 +72,9 @@ export async function saveChanges(request: Request, db: D1Database): Promise<Res
   if (!isChanges(body)) return new Response('Bad request', { status: 400 });
 
   const upsert = db.prepare(
-    `INSERT INTO entries (uid, name, barcode, carbs, protein, fat, grams, meal, day, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(uid) DO UPDATE SET name = excluded.name, barcode = excluded.barcode, carbs = excluded.carbs,
+    `INSERT INTO entries (uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(uid) DO UPDATE SET name = excluded.name, barcode = excluded.barcode, calories = excluded.calories, carbs = excluded.carbs,
        protein = excluded.protein, fat = excluded.fat, grams = excluded.grams, meal = excluded.meal,
        day = excluded.day, created_at = excluded.created_at`,
   );
@@ -77,7 +85,7 @@ export async function saveChanges(request: Request, db: D1Database): Promise<Res
   );
   const statements = [
     ...body.entries.map((e) =>
-      upsert.bind(e.uid, e.name, e.barcode, e.macros.carbs, e.macros.protein, e.macros.fat, e.grams, e.meal, e.day, e.createdAt),
+      upsert.bind(e.uid, e.name, e.barcode, e.calories ?? null, e.macros.carbs, e.macros.protein, e.macros.fat, e.grams, e.meal, e.day, e.createdAt),
     ),
     ...body.deleted.map((uid) => remove.bind(uid)),
   ];
@@ -92,10 +100,10 @@ export async function saveChanges(request: Request, db: D1Database): Promise<Res
 export async function readLog(db: D1Database): Promise<Response> {
   const { results } = await db
     .prepare(
-      `SELECT uid, name, barcode, carbs, protein, fat, grams, meal, day, created_at AS createdAt
+      `SELECT uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at AS createdAt
        FROM entries WHERE deleted = 0 ORDER BY created_at, rowid`,
     )
-    .all<Omit<CloudEntry, 'macros'> & Macros>();
+    .all<Omit<CloudEntry, 'macros'> & EatenMacros>();
   const entries = results.map(({ carbs, protein, fat, ...rest }) => ({ ...rest, macros: { carbs, protein, fat } }));
   const goal = await db.prepare('SELECT carbs, protein, fat FROM goal WHERE id = 1').first<Macros>();
   return Response.json({ entries, goal });

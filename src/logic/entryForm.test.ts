@@ -25,6 +25,8 @@ describe('liveCalories', () => {
     ['all three', { carbs: '80', protein: '269', fat: '77' }, 2089],
     ['carbs alone', { carbs: '100' }, 400],
     ['text as 0', { carbs: 'abc' }, 0],
+    ['typed Calories over Macros', { calories: '300', carbs: '100' }, 300],
+    ['Macros when Calories are cleared', { calories: '', carbs: '100' }, 400],
     ['decimal comma', { carbs: '62,5' }, 250],
   ])('counts %s', (_, fields, expected) => {
     expect(liveCalories({ ...emptyForm, ...fields })).toBe(expected);
@@ -39,6 +41,15 @@ describe('scaling by grams', () => {
 
   it('scales the Macros', () => {
     expect(macroFields(typed(fillForm(oats), ['grams', '200']))).toEqual({ carbs: '120', protein: '26', fat: '14' });
+  });
+
+  it('scales Calories typed for a Food, and leaves untyped ones to the Macros', () => {
+    expect(typed(fillForm({ ...oats, calories: 350 }), ['grams', '200']).calories).toBe('700');
+    expect(typed(fillForm(oats), ['grams', '200']).calories).toBeNull();
+  });
+
+  it('keeps typed Calories when a Macro changes', () => {
+    expect(typed(fillForm({ ...oats, calories: 350 }), ['carbs', '90']).calories).toBe('350');
   });
 
   it('keeps the Macros while grams is blank or 0, then scales', () => {
@@ -78,6 +89,7 @@ describe('isComplete', () => {
     ['no name', { ...oats, name: undefined }, false],
     ['a blank name', { ...oats, name: ' ' }, false],
     ['a missing Macro', { ...oats, macros: { carbs: 60, protein: 13 } }, false],
+    ['only Calories', { ...oats, macros: {}, calories: 250 }, true],
     ['only zeros', { ...oats, macros: { carbs: 0, protein: 0, fat: 0 } }, false],
   ])('judges %s', (_, filling, expected) => {
     expect(isComplete(filling)).toBe(expected);
@@ -100,15 +112,26 @@ describe('parseEntryForm', () => {
   const valid = { ...emptyForm, name: ' Oats ', carbs: '80', protein: '269', fat: '77' };
 
   it('parses a valid form', () => {
-    expect(parseEntryForm(valid)).toEqual({ name: 'Oats', barcode: null, macros: { carbs: 80, protein: 269, fat: 77 }, grams: null });
+    expect(parseEntryForm(valid)).toEqual({ name: 'Oats', barcode: null, macros: { carbs: 80, protein: 269, fat: 77 }, calories: null, grams: null });
   });
 
-  it('treats blank Macros as 0 and parses grams', () => {
+  it('keeps blank Macros blank and parses grams', () => {
     expect(parseEntryForm({ ...emptyForm, name: 'Oats', carbs: '10', grams: '2,5' })).toEqual({
       name: 'Oats',
       barcode: null,
-      macros: { carbs: 10, protein: 0, fat: 0 },
+      macros: { carbs: 10, protein: null, fat: null },
+      calories: null,
       grams: 2.5,
+    });
+  });
+
+  it('accepts Calories alone', () => {
+    expect(parseEntryForm({ ...emptyForm, name: 'Cake', calories: '250' })).toEqual({
+      name: 'Cake',
+      barcode: null,
+      macros: { carbs: null, protein: null, fat: null },
+      calories: 250,
+      grams: null,
     });
   });
 
@@ -116,8 +139,10 @@ describe('parseEntryForm', () => {
     ['blank name', { name: ' ' }, 'Name is required'],
     ['text Macro', { carbs: 'abc' }, 'Macros must be numbers of 0 or more'],
     ['negative Macro', { fat: '-1' }, 'Macros must be numbers of 0 or more'],
-    ['all blank', { carbs: '', protein: '', fat: '' }, 'Enter at least one Macro'],
-    ['all 0', { carbs: '0', protein: '0', fat: '0' }, 'Enter at least one Macro'],
+    ['all blank', { carbs: '', protein: '', fat: '' }, 'Enter Calories or at least one Macro'],
+    ['all 0', { carbs: '0', protein: '0', fat: '0' }, 'Enter Calories or at least one Macro'],
+    ['text Calories', { calories: 'abc' }, 'Calories must be a number of 0 or more'],
+    ['0 Calories', { calories: '0' }, 'Enter Calories or at least one Macro'],
     ['0 grams', { grams: '0' }, 'Grams must be more than 0'],
     ['text grams', { grams: 'abc' }, 'Grams must be more than 0'],
   ])('rejects %s', (_, override, error) => {

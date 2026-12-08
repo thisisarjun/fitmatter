@@ -1,6 +1,6 @@
 import { dayDate, dayKey, dayLabel } from './days';
 import { Food } from './foods';
-import { Macros } from './macros';
+import { EatenMacros, Macros } from './macros';
 import { MEALS, Meal } from './meals';
 
 export type BackupEntry = Food & { meal: Meal; day: string; createdAt: number };
@@ -19,6 +19,14 @@ function isMacros(value: unknown): value is Macros {
   return !!macros && isAmount(macros.carbs) && isAmount(macros.protein) && isAmount(macros.fat);
 }
 
+function isEatenMacros(value: unknown): value is EatenMacros {
+  const macros = value as EatenMacros | null | undefined;
+  return !!macros && [macros.carbs, macros.protein, macros.fat].every((amount) => amount === null || isAmount(amount));
+}
+
+// Copies made before typed Calories existed have no calories field.
+const withCalories = <T extends BackupEntry>(entry: T): T => ({ ...entry, calories: entry.calories ?? null });
+
 function isEntry(value: unknown): value is BackupEntry {
   const entry = value as BackupEntry | null;
   return (
@@ -26,7 +34,8 @@ function isEntry(value: unknown): value is BackupEntry {
     typeof entry.name === 'string' &&
     entry.name.trim() !== '' &&
     (entry.barcode === null || typeof entry.barcode === 'string') &&
-    isMacros(entry.macros) &&
+    isEatenMacros(entry.macros) &&
+    (entry.calories === undefined || entry.calories === null || isAmount(entry.calories)) &&
     (entry.grams === null || (typeof entry.grams === 'number' && entry.grams > 0)) &&
     MEALS.includes(entry.meal) &&
     typeof entry.day === 'string' &&
@@ -41,7 +50,7 @@ export function parseBackup(text: string): Backup | null {
     if (data?.app !== 'fitmatter' || data.version !== 1) return null;
     if (!Array.isArray(data.entries) || !data.entries.every(isEntry)) return null;
     if (data.goal !== null && !isMacros(data.goal)) return null;
-    return { entries: data.entries, goal: data.goal };
+    return { entries: data.entries.map(withCalories), goal: data.goal };
   } catch {
     return null;
   }
@@ -53,7 +62,7 @@ export function parseCloudLog(data: unknown): CloudLog | null {
   const hasUid = (entry: unknown) => isEntry(entry) && typeof (entry as CloudEntry).uid === 'string' && (entry as CloudEntry).uid.trim() !== '';
   if (!log.entries.every(hasUid)) return null;
   if (log.goal !== null && !isMacros(log.goal)) return null;
-  return { entries: log.entries as CloudEntry[], goal: log.goal };
+  return { entries: (log.entries as CloudEntry[]).map(withCalories), goal: log.goal };
 }
 
 export function formatBackedUpAt(backedUpAt: number, now: Date): string {

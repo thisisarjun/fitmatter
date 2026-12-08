@@ -1,4 +1,6 @@
 export type Macros = { carbs: number; protein: number; fat: number };
+export type EatenMacros = { [key in keyof Macros]: number | null };
+export type Eaten = { macros: EatenMacros; calories: number | null };
 
 export const MACROS = [
   { key: 'carbs', letter: 'C', label: 'Carbs' },
@@ -12,16 +14,24 @@ export function macroSplit(total: Macros): Macros {
   return { carbs: total.carbs / grams, protein: total.protein / grams, fat: total.fat / grams };
 }
 
-export function calories({ carbs, protein, fat }: Macros): number {
-  return carbs * 4 + protein * 4 + fat * 9;
+export function calories({ carbs, protein, fat }: EatenMacros): number {
+  return (carbs ?? 0) * 4 + (protein ?? 0) * 4 + (fat ?? 0) * 9;
 }
 
-export function totalMacros(entries: Macros[]): Macros {
-  return entries.reduce(
+export function eatenCalories(eaten: Eaten): number {
+  return eaten.calories ?? calories(eaten.macros);
+}
+
+export function totalCalories(entries: Eaten[]): number {
+  return entries.reduce((sum, entry) => sum + eatenCalories(entry), 0);
+}
+
+export function totalMacros(entries: EatenMacros[]): Macros {
+  return entries.reduce<Macros>(
     (sum, m) => ({
-      carbs: sum.carbs + m.carbs,
-      protein: sum.protein + m.protein,
-      fat: sum.fat + m.fat,
+      carbs: sum.carbs + (m.carbs ?? 0),
+      protein: sum.protein + (m.protein ?? 0),
+      fat: sum.fat + (m.fat ?? 0),
     }),
     { carbs: 0, protein: 0, fat: 0 },
   );

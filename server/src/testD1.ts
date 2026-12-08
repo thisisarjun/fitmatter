@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
 export function openTestD1() {
   const db = new DatabaseSync(':memory:');
-  db.exec(readFileSync(join(import.meta.dirname, '../migrations/0001_log.sql'), 'utf8'));
+  const migrations = join(import.meta.dirname, '../migrations');
+  for (const file of readdirSync(migrations).sort()) db.exec(readFileSync(join(migrations, file), 'utf8'));
 
   const statement = (sql: string, params: SQLInputValue[] = []) => ({
     bind: (...next: SQLInputValue[]) => statement(sql, next),

@@ -41,32 +41,39 @@ describe('weekSummary', () => {
   test('divides the average by Logged days, not seven', () => {
     const { kcal, average } = weekSummary(
       [
-        { day: '2026-03-09', macros },
-        { day: '2026-03-11', macros },
+        { day: '2026-03-09', macros, calories: null },
+        { day: '2026-03-11', macros, calories: null },
       ],
       now,
     );
     expect(kcal).toEqual([165, 0, 165, 0, 0, 0, 0]);
-    expect(average).toEqual(macros);
+    expect(average).toEqual({ kcal: 165, ...macros });
   });
 
   test('counts two Entries on one day as one Logged day', () => {
     const { kcal, average } = weekSummary(
       [
-        { day: '2026-03-10', macros },
-        { day: '2026-03-10', macros },
+        { day: '2026-03-10', macros, calories: null },
+        { day: '2026-03-10', macros, calories: null },
       ],
       now,
     );
     expect(kcal[1]).toBe(330);
-    expect(average).toEqual({ carbs: 40, protein: 20, fat: 10 });
+    expect(average).toEqual({ kcal: 330, carbs: 40, protein: 20, fat: 10 });
+  });
+
+  test('counts typed Calories in the day and the average', () => {
+    const snack = { day: '2026-03-10', macros: { carbs: null, protein: null, fat: null }, calories: 250 };
+    const { kcal, average } = weekSummary([{ day: '2026-03-10', macros, calories: null }, snack], now);
+    expect(kcal[1]).toBe(415);
+    expect(average).toEqual({ kcal: 415, ...macros });
   });
 
   test('ignores Entries outside the week', () => {
     const { kcal, average } = weekSummary(
       [
-        { day: '2026-03-08', macros },
-        { day: '2026-03-16', macros },
+        { day: '2026-03-08', macros, calories: null },
+        { day: '2026-03-16', macros, calories: null },
       ],
       now,
     );
@@ -78,7 +85,7 @@ describe('weekSummary', () => {
     ['Berlin clock change', new Date(2026, 9, 25, 12), '2026-10-25'],
     ['New York clock change', new Date(2026, 10, 1, 12), '2026-11-01'],
   ])('puts the Sunday on the %s in the last day', (_name, today, day) => {
-    const { kcal } = weekSummary([{ day, macros }], today.getTime());
+    const { kcal } = weekSummary([{ day, macros, calories: null }], today.getTime());
     expect(kcal).toEqual([0, 0, 0, 0, 0, 0, 165]);
   });
 
@@ -89,11 +96,11 @@ describe('weekSummary', () => {
   test('counts an Entry with zero Macros as a Logged day', () => {
     const { average } = weekSummary(
       [
-        { day: '2026-03-09', macros: zero },
-        { day: '2026-03-10', macros },
+        { day: '2026-03-09', macros: zero, calories: null },
+        { day: '2026-03-10', macros, calories: null },
       ],
       now,
     );
-    expect(average).toEqual({ carbs: 10, protein: 5, fat: 2.5 });
+    expect(average).toEqual({ kcal: 82.5, carbs: 10, protein: 5, fat: 2.5 });
   });
 });
