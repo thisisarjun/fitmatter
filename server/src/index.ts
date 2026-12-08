@@ -1,0 +1,37 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+import Anthropic from '@anthropic-ai/sdk';
+import { estimate } from './estimate.ts';
+
+export type Env = { APP_SECRET?: string; ANTHROPIC_API_KEY: string };
+
+const digest = (s: string) => createHash('sha256').update(s).digest();
+
+export async function handle(request: Request, env: Env, client: Anthropic): Promise<Response> {
+  const given = request.headers.get('Authorization') ?? '';
+  if (!env.APP_SECRET || !timingSafeEqual(digest(given), digest(`Bearer ${env.APP_SECRET}`))) {
+    return new Response('Unauthorized', { status: 401 });
+  }
+  if (request.method !== 'POST' || new URL(request.url).pathname !== '/estimate') {
+    return new Response('Not found', { status: 404 });
+  }
+  let body: { photo?: unknown; note?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return new Response('Bad request', { status: 400 });
+  }
+  const photo = typeof body?.photo === 'string' ? body.photo : undefined;
+  const note = typeof body?.note === 'string' ? body.note.trim() : undefined;
+  if (!photo && !note) return new Response('Bad request', { status: 400 });
+
+  try {
+    const result = await estimate({ photo, note }, client);
+    if (result) return Response.json(result);
+  } catch {}
+  return new Response('Could not estimate', { status: 502 });
+}
+
+export default {
+  fetch: (request: Request, env: Env) =>
+    handle(request, env, new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 50_000, maxRetries: 1 })),
+};
