@@ -6,3 +6,4 @@ compatibility_flags = ["nodejs_compat"]
 [[d1_databases]]
 binding = "DB"
 database_name = "fitmatter"
+database_id = "052c7428-43d4-4b1f-8c5d-4719d661906f"
