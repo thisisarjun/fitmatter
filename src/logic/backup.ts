@@ -5,6 +5,8 @@ import { MEALS, Meal } from './meals';
 
 export type BackupEntry = Food & { meal: Meal; day: string; createdAt: number };
 export type Backup = { entries: BackupEntry[]; goal: Macros | null };
+export type CloudEntry = BackupEntry & { uid: string };
+export type CloudLog = { entries: CloudEntry[]; goal: Macros | null };
 
 export function formatBackup(backup: Backup): string {
   return JSON.stringify({ app: 'fitmatter', version: 1, ...backup });

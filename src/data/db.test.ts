@@ -324,3 +324,190 @@ test('a failed restore keeps what was there', async () => {
 
   expect(await db.readBackup()).toEqual(before);
 });
+
+describe('remembering changes', () => {
+  const versionThreeTables = `
+    CREATE TABLE entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      barcode TEXT,
+      carbs REAL NOT NULL,
+      protein REAL NOT NULL,
+      fat REAL NOT NULL,
+      grams REAL,
+      meal TEXT NOT NULL,
+      day TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE goal (id INTEGER PRIMARY KEY CHECK (id = 1), carbs REAL NOT NULL, protein REAL NOT NULL, fat REAL NOT NULL);
+    INSERT INTO entries VALUES (1, 'Oats', '123', 20, 10, 5, 40, 'lunch', '2026-03-09', 1000);
+    INSERT INTO entries VALUES (2, 'Rice', NULL, 30, 4, 1, NULL, 'dinner', '2026-03-09', 2000);
+    INSERT INTO goal VALUES (1, 200, 150, 60);
+    PRAGMA user_version = 3;
+  `;
+  const waitingChanges = async () => (await db.getWaiting()).changes;
+  const flush = async () => db.confirmSent((await db.getWaiting()).seqs);
+  const uidsOf = async () => (await file.getAllAsync('SELECT uid FROM entries ORDER BY id')).map((r: any) => r.uid as string);
+
+  async function seedThree(sql = versionThreeTables) {
+    file = openTestDb();
+    await file.execAsync(sql);
+    launch();
+  }
+
+  test('upgrades version 3 keeping Entries, with a uid each and everything waiting, once', async () => {
+    await seedThree();
+
+    const entries = await db.getEntries('2026-03-09');
+    expect(entries.map((e) => ({ id: e.id, name: e.name }))).toEqual([{ id: 2, name: 'Rice' }, { id: 1, name: 'Oats' }]);
+    expect(await db.getBackupStatus()).toEqual({ waiting: 3, backedUpAt: null });
+    const uids = await uidsOf();
+    expect(new Set(uids).size).toBe(2);
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 4 });
+
+    launch();
+    expect(await uidsOf()).toEqual(uids);
+    expect(await db.getBackupStatus()).toEqual({ waiting: 3, backedUpAt: null });
+  });
+
+  test('leaves version 3 when the upgrade fails', async () => {
+    await seedThree(versionThreeTables + 'CREATE TABLE waiting (x);');
+
+    await expect(db.getLoggedDays()).rejects.toThrow();
+
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 3 });
+    const columns = await file.getAllAsync("SELECT name FROM pragma_table_info('entries')");
+    expect(columns.map((c: any) => c.name)).not.toContain('uid');
+    expect(await file.getAllAsync('SELECT id FROM entries ORDER BY id')).toEqual([{ id: 1 }, { id: 2 }]);
+  });
+
+  test('reaches version 4 from versions 0 and 2', async () => {
+    await db.getLoggedDays();
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 4 });
+
+    await seedThree(versionTwoTables);
+    await file.execAsync(`
+      INSERT INTO foods VALUES (1, '123', 'Oats', 60, 13, 7, ${lateOnNine});
+      INSERT INTO entries (food_id, grams, meal, created_at) VALUES (1, 40, 'lunch', ${lateOnNine});
+    `);
+    launch();
+    expect(await db.getBackupStatus()).toEqual({ waiting: 2, backedUpAt: null });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 4 });
+  });
+
+  test('a saved then edited Entry is one change with the latest values', async () => {
+    await db.saveEntry(oats);
+    const [saved] = await db.getEntries('2026-03-10');
+    await db.updateEntry(saved.id, { name: 'Rolled oats', barcode: '123', macros, grams: 60, meal: 'dinner' });
+
+    const { seqs, changes } = await db.getWaiting();
+    expect(seqs).toHaveLength(1);
+    expect(changes.deleted).toEqual([]);
+    expect(changes.goal).toBeUndefined();
+    expect(changes.entries).toEqual([
+      { uid: (await uidsOf())[0], name: 'Rolled oats', barcode: '123', macros, grams: 60, meal: 'dinner', day: '2026-03-10', createdAt: Date.now() },
+    ]);
+  });
+
+  test('a deleted Entry waits as a delete', async () => {
+    await db.saveEntry(oats);
+    await flush();
+    const [uid] = await uidsOf();
+    const [saved] = await db.getEntries('2026-03-10');
+
+    await db.deleteEntry(saved.id);
+
+    expect(await waitingChanges()).toEqual({ entries: [], deleted: [uid] });
+  });
+
+  test('copyMeal gives each copy its own uid and queues them', async () => {
+    await db.saveEntry(oats);
+    await db.saveEntry({ ...oats, name: 'Banana' });
+    await flush();
+
+    await db.copyMeal('2026-03-10', 'lunch', '2026-03-11');
+
+    const { entries } = await waitingChanges();
+    expect(entries.map((e) => e.day)).toEqual(['2026-03-11', '2026-03-11']);
+    expect(new Set(await uidsOf()).size).toBe(4);
+  });
+
+  test('saveGoal waits as a goal change, edits included', async () => {
+    await db.saveGoal({ carbs: 1, protein: 2, fat: 3 });
+    await flush();
+    await db.saveGoal({ carbs: 4, protein: 5, fat: 6 });
+
+    expect(await waitingChanges()).toEqual({ entries: [], deleted: [], goal: { carbs: 4, protein: 5, fat: 6 } });
+  });
+
+  test('an edit after getWaiting survives confirmSent with the old seqs', async () => {
+    await db.saveEntry(oats);
+    const [saved] = await db.getEntries('2026-03-10');
+    const first = await db.getWaiting();
+    await db.updateEntry(saved.id, { name: 'Edited', barcode: null, macros, grams: 40, meal: 'lunch' });
+
+    await db.confirmSent(first.seqs);
+
+    expect(await db.getBackupStatus()).toMatchObject({ waiting: 1, backedUpAt: Date.now() });
+    expect((await waitingChanges()).entries.map((e) => e.name)).toEqual(['Edited']);
+  });
+
+  test('a delete after getWaiting survives confirmSent with the old seqs', async () => {
+    await db.saveEntry(oats);
+    const [saved] = await db.getEntries('2026-03-10');
+    const first = await db.getWaiting();
+    await db.deleteEntry(saved.id);
+
+    await db.confirmSent(first.seqs);
+
+    expect(await db.getBackupStatus()).toMatchObject({ waiting: 1 });
+    expect((await waitingChanges()).deleted).toHaveLength(1);
+  });
+
+  test('file restoreBackup deletes old uids and adds new ones, and no goal clears it', async () => {
+    await db.saveEntry(oats);
+    await db.saveGoal(macros);
+    await flush();
+    const [oldUid] = await uidsOf();
+
+    await db.restoreBackup({ entries: [{ ...oats, createdAt: 5 }], goal: null });
+
+    const { entries, deleted, goal } = await waitingChanges();
+    expect(deleted).toEqual([oldUid]);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].uid).not.toBe(oldUid);
+    expect(goal).toBeNull();
+    expect(Object.keys((await db.readBackup()).entries[0])).not.toContain('uid');
+  });
+
+  test('restoreCloud keeps uids and order, leaves nothing waiting and notes the time', async () => {
+    const cloud = [
+      { ...oats, name: 'B', uid: 'u2', createdAt: 20 },
+      { ...oats, name: 'A', uid: 'u1', createdAt: 10 },
+    ];
+
+    await db.restoreCloud({ entries: cloud, goal: macros });
+
+    expect(await uidsOf()).toEqual(['u2', 'u1']);
+    expect(await db.getGoal()).toEqual(macros);
+    expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: Date.now() });
+  });
+
+  test('restoreCloud throws and changes nothing while a change is waiting', async () => {
+    await db.saveEntry(oats);
+
+    await expect(db.restoreCloud({ entries: [], goal: null })).rejects.toThrow();
+
+    expect(await db.getEntries('2026-03-10')).toHaveLength(1);
+    expect(await db.getBackupStatus()).toEqual({ waiting: 1, backedUpAt: null });
+  });
+
+  test('hands over 40 changes at a time, oldest first', async () => {
+    for (let i = 0; i < 41; i++) await db.saveEntry({ ...oats, name: `Food ${i}` });
+
+    const first = await db.getWaiting();
+
+    expect(first.seqs).toHaveLength(40);
+    expect(first.changes.entries[0].name).toBe('Food 0');
+  });
+});
