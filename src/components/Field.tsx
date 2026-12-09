@@ -6,9 +6,10 @@ type Props = {
   value: string;
   onChangeText: (text: string) => void;
   keyboardType: TextInputProps['keyboardType'];
+  secure?: boolean;
 };
 
-export function Field({ label, value, onChangeText, keyboardType }: Props) {
+export function Field({ label, value, onChangeText, keyboardType, secure = false }: Props) {
   const theme = useTheme();
   return (
     <View style={styles.field}>
@@ -18,6 +19,9 @@ export function Field({ label, value, onChangeText, keyboardType }: Props) {
         accessibilityLabel={label}
         value={value}
         keyboardType={keyboardType}
+        secureTextEntry={secure}
+        autoCapitalize={secure || keyboardType === 'email-address' ? 'none' : 'sentences'}
+        autoCorrect={!secure && keyboardType !== 'email-address'}
         onChangeText={onChangeText}
       />
     </View>

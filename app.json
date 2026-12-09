@@ -36,7 +36,8 @@
           "cameraPermission": "Fitmatter uses the camera to scan food barcodes and photograph food."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-secure-store"
     ]
   }
 }

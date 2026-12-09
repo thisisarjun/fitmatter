@@ -1,7 +1,7 @@
 import { requestEstimate } from './estimate';
 
 const found = { found: true, name: 'Eggs on toast', carbs: 40, protein: 32, fat: 24, grams: 310, assumptions: '2 eggs, 1 slice' };
-const original = { fetch: global.fetch, url: process.env.EXPO_PUBLIC_BACKEND_URL, secret: process.env.EXPO_PUBLIC_BACKEND_SECRET };
+const original = { fetch: global.fetch, url: process.env.EXPO_PUBLIC_BACKEND_URL };
 
 function reply(status: number, body: unknown) {
   return { status, ok: status === 200, json: async () => body } as Response;
@@ -14,19 +14,21 @@ function mockFetch(handler: (init: RequestInit) => Promise<Response>) {
 }
 
 function rejectOnAbort(signal: AbortSignal | null | undefined): Promise<never> {
-  return new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+  return new Promise((_, reject) => {
+    if (signal?.aborted) reject(new Error('aborted'));
+    signal?.addEventListener('abort', () => reject(new Error('aborted')));
+  });
 }
 
 beforeEach(() => {
   process.env.EXPO_PUBLIC_BACKEND_URL = 'https://backend.example.com';
-  process.env.EXPO_PUBLIC_BACKEND_SECRET = 'secret';
+  require('expo-secure-store').setItemAsync('session-token', 'secret');
 });
 
 afterEach(() => {
   jest.useRealTimers();
   global.fetch = original.fetch;
   process.env.EXPO_PUBLIC_BACKEND_URL = original.url;
-  process.env.EXPO_PUBLIC_BACKEND_SECRET = original.secret;
 });
 
 describe('requestEstimate', () => {
@@ -58,8 +60,14 @@ describe('requestEstimate', () => {
     expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('no-connection');
   });
 
+  it('is signed-out on a 401 or without a session', async () => {
+    mockFetch(async () => reply(401, {}));
+    expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('signed-out');
+    await require('expo-secure-store').deleteItemAsync('session-token');
+    expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('signed-out');
+  });
+
   it.each([
-    ['401', reply(401, {})],
     ['502', reply(502, {})],
     ['a wrongly shaped 200', reply(200, { found: true, name: 'X', carbs: 'lots' })],
   ])('fails on %s', async (_, response) => {
@@ -67,8 +75,8 @@ describe('requestEstimate', () => {
     expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('failed');
   });
 
-  it('fails when the variables are missing', async () => {
-    delete process.env.EXPO_PUBLIC_BACKEND_SECRET;
+  it('fails without calling when the backend URL is missing', async () => {
+    delete process.env.EXPO_PUBLIC_BACKEND_URL;
     const mock = mockFetch(async () => reply(200, found));
     expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('failed');
     expect(mock).not.toHaveBeenCalled();

@@ -25,20 +25,23 @@ function parseEstimate(payload: unknown): Estimated | 'no-food' | null {
 export async function requestEstimate(
   input: { photos: string[]; note?: string },
   signal: AbortSignal,
-): Promise<Estimated | 'no-food' | 'no-connection' | 'failed' | 'canceled'> {
+): Promise<Estimated | 'no-food' | 'no-connection' | 'signed-out' | 'failed' | 'canceled'> {
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal.addEventListener('abort', abort);
   const timer = setTimeout(abort, TIMEOUT_MS);
   try {
     const res = await callBackend('/estimate', { method: 'POST', body: input, signal: controller.signal });
-    if (res.status !== 200) return signal.aborted ? 'canceled' : 'failed';
+    if (signal.aborted) return 'canceled';
+    if (res.status === 401) return 'signed-out';
+    if (res.status !== 200) return 'failed';
     const body = await res.json().catch(() => null);
     if (signal.aborted) return 'canceled';
     return parseEstimate(body) ?? 'failed';
   } catch (error) {
     if (signal.aborted) return 'canceled';
-    return error instanceof NotSetUp || controller.signal.aborted ? 'failed' : 'no-connection';
+    if (error instanceof NotSetUp) return process.env.EXPO_PUBLIC_BACKEND_URL ? 'signed-out' : 'failed';
+    return controller.signal.aborted ? 'failed' : 'no-connection';
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', abort);

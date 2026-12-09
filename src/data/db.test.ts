@@ -628,3 +628,32 @@ describe('remembering changes', () => {
     });
   });
 });
+
+describe('accounts', () => {
+  test('resetWaiting queues every Entry and the goal, or nothing', async () => {
+    await db.saveEntry(oats);
+    await db.saveEntry({ ...oats, name: 'Milk' });
+    await db.saveGoal(caloriesGoal);
+    await db.confirmSent((await db.getWaiting()).seqs);
+    const [milk] = await db.getEntries('2026-03-10');
+    await db.deleteEntry(milk.id);
+
+    await db.resetWaiting(true);
+    const { changes } = await db.getWaiting();
+    expect(changes).toMatchObject({ entries: [{ name: 'Oats' }], deleted: [], goal: caloriesGoal });
+    expect(await db.getBackupStatus()).toEqual({ waiting: 2, backedUpAt: null });
+
+    await db.resetWaiting(false);
+    expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
+  });
+
+  test('wipe leaves nothing on the phone and nothing waiting', async () => {
+    await db.saveEntry(oats);
+    await db.saveGoal(caloriesGoal);
+
+    await db.wipe();
+
+    expect(await db.readBackup()).toEqual({ entries: [], goal: null });
+    expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
+  });
+});

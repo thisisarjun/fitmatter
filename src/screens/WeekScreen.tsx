@@ -49,7 +49,7 @@ export function WeekScreen({ onRestored }: { onRestored: () => void }) {
   const goalBottom = goalKcal === null ? 0 : (goalKcal / scale) * BAR_AREA;
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <Text style={[styles.title, { color: theme.text }]}>Week</Text>
       {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
       {summary && !summary.average && (

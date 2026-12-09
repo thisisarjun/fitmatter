@@ -25,6 +25,7 @@ type Props = {
 const messages = {
   'no-food': 'No food found, change the photo or note',
   'no-connection': 'No connection, type it in',
+  'signed-out': 'Sign in on the Week screen to estimate, or type it in',
   failed: 'Could not estimate, type it in',
 };
 

@@ -286,6 +286,29 @@ export async function confirmSent(seqs: number[]) {
   });
 }
 
+// On a new account every change goes to it from scratch: either everything on the phone, or nothing.
+export async function resetWaiting(queueEverything: boolean) {
+  return serial(async (db) => {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync('DELETE FROM waiting; DELETE FROM backup_state;');
+      if (queueEverything) {
+        await db.execAsync(`
+          INSERT INTO waiting (uid) SELECT uid FROM entries ORDER BY id;
+          INSERT INTO waiting (uid) SELECT 'goal' FROM goal;
+        `);
+      }
+    });
+  });
+}
+
+export async function wipe() {
+  return serial(async (db) => {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync('DELETE FROM entries; DELETE FROM goal; DELETE FROM waiting; DELETE FROM backup_state;');
+    });
+  });
+}
+
 export async function getBackupStatus(): Promise<{ waiting: number; backedUpAt: number | null }> {
   return serial(async (db) => {
     const count = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM waiting');

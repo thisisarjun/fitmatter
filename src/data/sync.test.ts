@@ -4,7 +4,7 @@ jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
 
 const macros = { carbs: 20, protein: 10, fat: 5 };
 const oats = { name: 'Oats', barcode: null, macros, calories: null, grams: 40 as number | null, meal: 'lunch' as const, day: '2026-03-10' };
-const original = { fetch: global.fetch, url: process.env.EXPO_PUBLIC_BACKEND_URL, secret: process.env.EXPO_PUBLIC_BACKEND_SECRET };
+const original = { fetch: global.fetch, url: process.env.EXPO_PUBLIC_BACKEND_URL };
 let db: typeof import('./db');
 let syncModule: typeof import('./sync');
 
@@ -19,7 +19,10 @@ function mockFetch(handler: (url: string, init: RequestInit) => Promise<Response
 }
 
 function rejectOnAbort(signal: AbortSignal | null | undefined): Promise<never> {
-  return new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+  return new Promise((_, reject) => {
+    if (signal?.aborted) reject(new Error('aborted'));
+    signal?.addEventListener('abort', () => reject(new Error('aborted')));
+  });
 }
 
 const cloudEntry = { uid: 'abc', ...oats, createdAt: 1000 };
@@ -31,14 +34,13 @@ beforeEach(() => {
   db = require('./db');
   syncModule = require('./sync');
   process.env.EXPO_PUBLIC_BACKEND_URL = 'https://backend.example.com';
-  process.env.EXPO_PUBLIC_BACKEND_SECRET = 'secret';
+  require('expo-secure-store').setItemAsync('session-token', 'secret');
 });
 
 afterEach(() => {
   jest.useRealTimers();
   global.fetch = original.fetch;
   process.env.EXPO_PUBLIC_BACKEND_URL = original.url;
-  process.env.EXPO_PUBLIC_BACKEND_SECRET = original.secret;
 });
 
 describe('sync', () => {
@@ -179,7 +181,7 @@ describe('downloadLog', () => {
   it('is not-set-up on a 401 or missing variables', async () => {
     mockFetch(async () => reply(401));
     expect(await syncModule.downloadLog()).toBe('not-set-up');
-    delete process.env.EXPO_PUBLIC_BACKEND_SECRET;
+    await require('expo-secure-store').deleteItemAsync('session-token');
     expect(await syncModule.downloadLog()).toBe('not-set-up');
   });
 
