@@ -55,6 +55,16 @@ function typedEaten(form: EntryForm): Eaten {
   };
 }
 
+export function caloriesFollowMacros(form: EntryForm): boolean {
+  const { carbs, protein, fat } = typedEaten(form).macros;
+  return carbs !== null && protein !== null && fat !== null && carbs + protein + fat > 0;
+}
+
+function followMacros(form: EntryForm): EntryForm {
+  if (!caloriesFollowMacros(form)) return form;
+  return { ...form, calories: null, base: form.base && { ...form.base, amounts: { ...form.base.amounts, calories: null } } };
+}
+
 export function fillForm({ name = '', barcode, macros, calories, grams }: Filling, picked = false): EntryForm {
   const amounts = { ...macros, calories };
   const form = {
@@ -65,7 +75,7 @@ export function fillForm({ name = '', barcode, macros, calories, grams }: Fillin
     base: grams === null ? null : { amounts, grams },
     picked,
   };
-  return fillAmounts(form, amounts);
+  return followMacros(fillAmounts(form, amounts));
 }
 
 export function isComplete({ name, macros, calories }: Filling): boolean {
@@ -82,7 +92,7 @@ export function changeField(form: EntryForm, field: FormField, text: string): En
   const grams = parseGrams(next.grams);
   if (field !== 'grams') {
     const { macros, calories } = typedEaten(next);
-    return { ...next, base: grams === null ? null : { amounts: { ...macros, calories }, grams } };
+    return followMacros({ ...next, base: grams === null ? null : { amounts: { ...macros, calories }, grams } });
   }
   if (!next.base || grams === null) return next;
   return fillAmounts(next, next.base.amounts, grams / next.base.grams);

@@ -43,13 +43,28 @@ describe('scaling by grams', () => {
     expect(macroFields(typed(fillForm(oats), ['grams', '200']))).toEqual({ carbs: '120', protein: '26', fat: '14' });
   });
 
-  it('scales Calories typed for a Food, and leaves untyped ones to the Macros', () => {
-    expect(typed(fillForm({ ...oats, calories: 350 }), ['grams', '200']).calories).toBe('700');
+  it('scales Calories typed for a Food missing a Macro, and leaves untyped ones to the Macros', () => {
+    const noFat = { ...oats, macros: { carbs: 60, protein: 13 }, calories: 350 };
+    expect(typed(fillForm(noFat), ['grams', '200']).calories).toBe('700');
     expect(typed(fillForm(oats), ['grams', '200']).calories).toBeNull();
   });
 
-  it('keeps typed Calories when a Macro changes', () => {
-    expect(typed(fillForm({ ...oats, calories: 350 }), ['carbs', '90']).calories).toBe('350');
+  it('keeps typed Calories while a Macro is blank', () => {
+    expect(typed(fillForm({ name: 'Cake', barcode: null, macros: {}, calories: 350, grams: null }), ['carbs', '90']).calories).toBe('350');
+  });
+
+  it('lets Calories follow the Macros once all three are set', () => {
+    expect(fillForm({ ...oats, calories: 350 }).calories).toBeNull();
+    const cake = typed(emptyForm, ['calories', '350'], ['carbs', '40'], ['protein', '5']);
+    expect(cake.calories).toBe('350');
+    const full = typed(cake, ['fat', '10']);
+    expect(full.calories).toBeNull();
+    expect(liveCalories(full)).toBe(270);
+    expect(typed(full, ['grams', '200']).calories).toBeNull();
+  });
+
+  it('keeps typed Calories when all three Macros are 0', () => {
+    expect(typed(emptyForm, ['calories', '5'], ['carbs', '0'], ['protein', '0'], ['fat', '0']).calories).toBe('5');
   });
 
   it('keeps the Macros while grams is blank or 0, then scales', () => {

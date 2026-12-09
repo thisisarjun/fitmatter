@@ -21,7 +21,7 @@ Each macro's share of the day's total **Macros** by weight (grams), not by calor
 _Avoid_: Ratio, breakdown
 
 **Calories**:
-Energy in kcal. On an **Entry**, what the user typed; if they typed none, worked out from **Macros**: 4 per gram of carbs or protein, 9 per gram of fat.
+Energy in kcal. On an **Entry**, worked out from **Macros** when all three are set and not all 0: 4 per gram of carbs or protein, 9 per gram of fat. Otherwise what the user typed, or if they typed none, worked out from the Macros there are.
 _Avoid_: Energy
 
 **Daily goal**:

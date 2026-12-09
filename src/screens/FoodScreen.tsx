@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { deleteEntry, saveEntry, updateEntry } from '../data/db';
 import { sync } from '../data/sync';
-import { changeField, EntryForm, FormField, liveCalories, parseEntryForm } from '../logic/entryForm';
+import { caloriesFollowMacros, changeField, EntryForm, FormField, liveCalories, parseEntryForm } from '../logic/entryForm';
 import { MACROS } from '../logic/macros';
 import { Meal, MEAL_LABELS } from '../logic/meals';
 import { useTheme } from '../theme';
@@ -106,7 +106,7 @@ export function FoodScreen({ day, meal, entryId, start, startEditing = false, no
         value={form[field] ?? (calculated ? String(calculated) : '')}
         keyboardType={keyboardType}
         maxFontSizeMultiplier={1.3}
-        editable={!busy}
+        editable={!busy && !(field === 'calories' && caloriesFollowMacros(form))}
         onChangeText={(text) => {
           setError(null);
           setDraft((current) => current && changeField(current, field, text));
@@ -141,7 +141,9 @@ export function FoodScreen({ day, meal, entryId, start, startEditing = false, no
                 </View>
               ))}
             </View>
-            <Text style={[styles.small, { color: theme.textMuted }]}>Only know the calories? Leave the rest empty.</Text>
+            <Text style={[styles.small, { color: theme.textMuted }]}>
+              {caloriesFollowMacros(form) ? 'Calories follow the Macros. Clear one to type Calories.' : 'Only know the calories? Leave the rest empty.'}
+            </Text>
           </>
         ) : (
           <>
