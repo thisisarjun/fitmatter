@@ -1,16 +1,26 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { Eaten, MACROS, eatenCalories } from '../logic/macros';
 import { useTheme } from '../theme';
 
-type Props = { food: Eaten & { name: string }; onPress: () => void };
+const DELETE_WIDTH = 88;
 
-export function FoodRow({ food, onPress }: Props) {
+type Props = { food: Eaten & { name: string }; onPress: () => void; onDelete?: () => void };
+
+export function FoodRow({ food, onPress, onDelete }: Props) {
   const theme = useTheme();
-  return (
+  const [width, setWidth] = useState(0);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const open = useRef(false);
+  const close = () => scroll.current?.scrollTo({ x: 0 });
+
+  const row = (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, { borderColor: theme.border }, pressed && styles.dimmed]}
+      accessibilityActions={onDelete ? [{ name: 'delete', label: 'Delete' }] : undefined}
+      onAccessibilityAction={() => onDelete?.()}
+      onPress={() => (open.current ? close() : onPress())}
+      style={({ pressed }) => [styles.row, { borderColor: theme.border, backgroundColor: theme.background }, width > 0 && { width }, pressed && styles.dimmed]}
     >
       <Text style={[styles.name, { color: theme.text }]}>{food.name}</Text>
       <View style={styles.numbers}>
@@ -27,6 +37,40 @@ export function FoodRow({ food, onPress }: Props) {
       </View>
     </Pressable>
   );
+
+  if (!onDelete) return row;
+
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <ScrollView
+        ref={scroll}
+        horizontal
+        bounces={false}
+        showsHorizontalScrollIndicator={false}
+        snapToOffsets={[0, DELETE_WIDTH]}
+        decelerationRate="fast"
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          open.current = e.nativeEvent.contentOffset.x > DELETE_WIDTH / 2;
+        }}
+      >
+        {row}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Delete ${food.name}`}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          onPress={() => {
+            close();
+            onDelete();
+          }}
+          style={[styles.delete, { backgroundColor: theme.destructive }]}
+        >
+          <Text style={[styles.deleteText, { color: theme.onDestructive }]}>Delete</Text>
+        </Pressable>
+      </ScrollView>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -35,4 +79,6 @@ const styles = StyleSheet.create({
   numbers: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },
   number: { fontSize: 15 },
   dimmed: { opacity: 0.5 },
+  delete: { width: DELETE_WIDTH, alignItems: 'center', justifyContent: 'center' },
+  deleteText: { fontSize: 17, fontWeight: '600' },
 });

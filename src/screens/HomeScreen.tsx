@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { DayBar } from '../components/DayBar';
 import { FoodRow } from '../components/FoodRow';
-import { Entry, copyMeal, getEntries, getGoal, getLoggedDays } from '../data/db';
+import { Entry, copyMeal, deleteEntry, getEntries, getGoal, getLoggedDays } from '../data/db';
 import { sync } from '../data/sync';
 import { MacroRing } from '../components/MacroRing';
 import { MACROS, Macros, goalShare, totalCalories, totalMacros } from '../logic/macros';
@@ -28,6 +28,7 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal }: Props) 
 
   const [error, setError] = useState<string | null>(null);
   const [copyError, setCopyError] = useState(false);
+  const [changes, setChanges] = useState(0);
   const inFlight = useRef(false);
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal }: Props) 
       current = false;
       sub.remove();
     };
-  }, [day, today]);
+  }, [day, today, changes]);
 
   async function logAgain(meal: Meal) {
     if (inFlight.current) return;
@@ -69,6 +70,25 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal }: Props) 
     } finally {
       inFlight.current = false;
     }
+  }
+
+  function confirmDelete(entry: Entry) {
+    Alert.alert('Delete this Entry?', entry.name, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteEntry(entry.id);
+            sync();
+            setChanges((n) => n + 1);
+          } catch {
+            setError('Could not delete, try again');
+          }
+        },
+      },
+    ]);
   }
 
   const entries = loaded?.day === day ? loaded.entries : [];
@@ -161,7 +181,7 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal }: Props) 
         renderSectionFooter={({ section }) =>
           dayLoaded && section.data.length === 0 ? <Text style={[styles.empty, { color: theme.textMuted }]}>Nothing yet</Text> : null
         }
-        renderItem={({ item }) => <FoodRow food={item} onPress={() => onOpen(item)} />}
+        renderItem={({ item }) => <FoodRow food={item} onPress={() => onOpen(item)} onDelete={() => confirmDelete(item)} />}
       />
     </View>
   );
