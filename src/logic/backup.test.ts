@@ -10,7 +10,7 @@ const entry = {
   day: '2026-03-09',
   createdAt: 1000,
 };
-const backup = { app: 'fitmatter', version: 1, entries: [entry], goal: { carbs: 200, protein: 150, fat: 60 } };
+const backup = { app: 'fitmatter', version: 1, entries: [entry], goal: { calories: 1500, carbs: null, protein: null, fat: null } };
 
 test('reads a backup', () => {
   expect(parseBackup(JSON.stringify(backup))).toEqual({ entries: backup.entries, goal: backup.goal });
@@ -23,6 +23,11 @@ test('reads Entries from before typed Calories, and with blank Macros', () => {
   expect(parseBackup(JSON.stringify({ ...backup, entries }))?.entries).toEqual([entry, snack]);
   const cloud = entries.map((e) => ({ ...e, uid: 'abc' }));
   expect(parseCloudLog({ entries: cloud, goal: null })?.entries).toMatchObject([{ calories: null }, { calories: 250 }]);
+});
+
+test('reads a goal saved before it had its own Calories', () => {
+  const old = { ...backup, goal: { carbs: 200, protein: 150, fat: 60 } };
+  expect(parseBackup(JSON.stringify(old))?.goal).toEqual({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
 });
 
 test('reads a backup without a goal', () => {

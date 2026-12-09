@@ -5,7 +5,8 @@ import { FoodRow } from '../components/FoodRow';
 import { Entry, copyMeal, deleteEntry, getEntries, getGoal, getLoggedDays } from '../data/db';
 import { sync } from '../data/sync';
 import { MacroRing } from '../components/MacroRing';
-import { MACROS, Macros, goalShare, totalCalories, totalMacros } from '../logic/macros';
+import { Goal } from '../logic/goal';
+import { MACROS, goalShare, totalCalories, totalMacros } from '../logic/macros';
 import { MEAL_LABELS, Meal, groupByMeal } from '../logic/meals';
 import { streak } from '../logic/streak';
 import { useTheme } from '../theme';
@@ -16,14 +17,14 @@ type Props = {
   onDay: (day: string) => void;
   onAdd: (meal: Meal) => void;
   onOpen: (entry: Entry) => void;
-  onGoal: (goal: Macros | null) => void;
+  onGoal: (goal: Goal | null) => void;
 };
 
 export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal }: Props) {
   const theme = useTheme();
   const [loaded, setLoaded] = useState<{ day: string; entries: Entry[] } | null>(null);
   const [streakDays, setStreakDays] = useState(0);
-  const [goal, setGoal] = useState<Macros | null>(null);
+  const [goal, setGoal] = useState<Goal | null>(null);
   const [goalLoaded, setGoalLoaded] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
@@ -105,33 +106,36 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal }: Props) 
           </View>
         )}
       </View>
-      <MacroRing total={total} kcal={Math.round(totalCalories(entries))} goal={goal} onPress={() => goalLoaded && onGoal(goal)} />
+      <MacroRing total={total} kcal={Math.round(totalCalories(entries))} goalKcal={goal ? Math.round(goal.calories) : null} onPress={() => goalLoaded && onGoal(goal)} />
       {goalLoaded && !goal && (
         <Pressable accessibilityRole="link" style={styles.setGoal} onPress={() => onGoal(null)}>
           <Text style={[styles.setGoalText, { color: theme.text }]}>Set goal</Text>
         </Pressable>
       )}
       <View style={styles.totals}>
-        {MACROS.map(({ key, label }) => (
-          <View
-            key={key}
-            style={styles.total}
-            accessible={!!goal}
-            accessibilityLabel={goal ? `${label}, ${total[key].toFixed(0)} of ${goal[key]} grams` : undefined}
-          >
-            <Text style={[styles.totalValue, goal && styles.totalValueGoal, { color: theme[key] }]} maxFontSizeMultiplier={1.3}>
-              {total[key].toFixed(0)}{goal ? ` / ${goal[key]}` : ''}g
-            </Text>
-            <Text style={[styles.totalLabel, { color: theme.textMuted }]} maxFontSizeMultiplier={1.3}>
-              {label}
-            </Text>
-            {goal && (
-              <View style={[styles.bar, { backgroundColor: theme.surface }]}>
-                <View style={[styles.barFill, { backgroundColor: theme[key], width: `${goalShare(total[key], goal[key]) * 100}%` }]} />
-              </View>
-            )}
-          </View>
-        ))}
+        {MACROS.map(({ key, label }) => {
+          const target = goal?.[key] ?? null;
+          return (
+            <View
+              key={key}
+              style={styles.total}
+              accessible={target !== null}
+              accessibilityLabel={target !== null ? `${label}, ${total[key].toFixed(0)} of ${target} grams` : undefined}
+            >
+              <Text style={[styles.totalValue, target !== null && styles.totalValueGoal, { color: theme[key] }]} maxFontSizeMultiplier={1.3}>
+                {total[key].toFixed(0)}{target !== null ? ` / ${target}` : ''}g
+              </Text>
+              <Text style={[styles.totalLabel, { color: theme.textMuted }]} maxFontSizeMultiplier={1.3}>
+                {label}
+              </Text>
+              {target !== null && (
+                <View style={[styles.bar, { backgroundColor: theme.surface }]}>
+                  <View style={[styles.barFill, { backgroundColor: theme[key], width: `${goalShare(total[key], target) * 100}%` }]} />
+                </View>
+              )}
+            </View>
+          );
+        })}
       </View>
       {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
       {copyError && <Text style={[styles.error, { color: theme.danger }]}>Could not log again, try again</Text>}

@@ -4,32 +4,29 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { saveGoal } from '../data/db';
 import { Field } from '../components/Field';
-import { Macros, calories } from '../logic/macros';
+import { Goal, hasMacros, parseGoal } from '../logic/goal';
+import { MACROS } from '../logic/macros';
 import { useTheme } from '../theme';
-import { nonNegative, parseGoal } from '../logic/validate';
 
-const fields = [
-  { key: 'carbs', label: 'Carbs (g)' },
-  { key: 'protein', label: 'Protein (g)' },
-  { key: 'fat', label: 'Fat (g)' },
-] as const;
+type Props = { goal: Goal | null; onDone: () => void; onCancel: () => void };
 
-type Props = { goal: Macros | null; onDone: () => void; onCancel: () => void };
+const text = (amount: number | null | undefined) => (amount == null ? '' : String(Math.round(amount)));
 
 export function GoalScreen({ goal, onDone, onCancel }: Props) {
   const theme = useTheme();
   const [form, setForm] = useState({
-    carbs: goal ? String(goal.carbs) : '',
-    protein: goal ? String(goal.protein) : '',
-    fat: goal ? String(goal.fat) : '',
+    calories: text(goal?.calories),
+    carbs: text(goal?.carbs),
+    protein: text(goal?.protein),
+    fat: text(goal?.fat),
   });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
 
-  const kcal = Math.round(
-    calories({ carbs: nonNegative(form.carbs) ?? 0, protein: nonNegative(form.protein) ?? 0, fat: nonNegative(form.fat) ?? 0 }),
-  );
+  const live = parseGoal(form);
+  const filled = 'error' in live ? null : live;
+  const macrosTyped = MACROS.every(({ key }) => form[key].trim() !== '');
 
   async function save() {
     const parsed = parseGoal(form);
@@ -54,10 +51,26 @@ export function GoalScreen({ goal, onDone, onCancel }: Props) {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>Daily goal</Text>
-        {fields.map(({ key, label }) => (
-          <Field key={key} label={label} value={form[key]} keyboardType="decimal-pad" onChangeText={(text) => setForm({ ...form, [key]: text })} />
+        <Field
+          label="Calories (kcal)"
+          value={macrosTyped ? text(filled?.calories) : form.calories}
+          editable={!macrosTyped}
+          keyboardType="decimal-pad"
+          onChangeText={(calories) => setForm({ ...form, calories })}
+        />
+        <Text style={[styles.hint, { color: theme.textMuted }]}>
+          {macrosTyped ? 'Calories follow your Macros. Clear one to set Calories.' : 'Macros are optional. Set one and the rest fill in.'}
+        </Text>
+        {MACROS.map(({ key, label }) => (
+          <Field
+            key={key}
+            label={`${label} (g)`}
+            value={form[key]}
+            placeholder={filled && hasMacros(filled) ? text(filled[key]) : undefined}
+            keyboardType="decimal-pad"
+            onChangeText={(amount) => setForm({ ...form, [key]: amount })}
+          />
         ))}
-        <Text style={[styles.total, { color: theme.text }]}>{kcal} kcal</Text>
         {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
         <Button title="Save" disabled={saving} onPress={save} />
         <Button title="Cancel" variant="secondary" onPress={onCancel} />
@@ -70,6 +83,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 24, gap: 12 },
   title: { fontSize: 34, fontWeight: '700', marginBottom: 12 },
-  total: { fontSize: 28, fontWeight: '700' },
+  hint: { fontSize: 15 },
   error: { fontSize: 15 },
 });

@@ -7,11 +7,11 @@ import { Entry } from './src/data/db';
 import { FoodScreen } from './src/screens/FoodScreen';
 import { GoalScreen } from './src/screens/GoalScreen';
 import { fillForm } from './src/logic/entryForm';
-import { Macros } from './src/logic/macros';
+import { Goal } from './src/logic/goal';
 import { Meal } from './src/logic/meals';
 import { useDay } from './src/useDay';
 
-type Screen = { name: 'home' } | { name: 'add'; day: string; meal: Meal } | { name: 'logged'; entry: Entry } | { name: 'goal'; goal: Macros | null };
+type Screen = { name: 'home' } | { name: 'add'; day: string; meal: Meal } | { name: 'logged'; entry: Entry } | { name: 'goal'; goal: Goal | null };
 
 export default function App() {
   const { day, today, setDay } = useDay();

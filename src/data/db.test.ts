@@ -4,6 +4,7 @@ import { openTestDb } from './testDb';
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
 
 const macros = { carbs: 20, protein: 10, fat: 5 };
+const caloriesGoal = { calories: 1500, carbs: null, protein: null, fat: null };
 const oats = { name: 'Oats', barcode: '123', macros, calories: null as number | null, grams: 40 as number | null, meal: 'lunch' as const, day: '2026-03-10' };
 let file: ReturnType<typeof openTestDb>;
 let open: jest.Mock;
@@ -102,7 +103,7 @@ describe('upgrading from version 2', () => {
     expect(entry.macros.carbs).toBeCloseTo(24);
     expect(entry.macros.protein).toBeCloseTo(5.2);
     expect(entry.macros.fat).toBeCloseTo(2.8);
-    expect(await db.getGoal()).toEqual({ carbs: 200, protein: 150, fat: 60 });
+    expect(await db.getGoal()).toEqual({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
 
     launch();
     const again = await db.getEntries('2026-03-09');
@@ -251,12 +252,12 @@ describe('getFoods', () => {
 test('keeps the Daily goal, replacing it on save, across reopening', async () => {
   expect(await db.getGoal()).toBeNull();
 
-  await db.saveGoal({ carbs: 200, protein: 150, fat: 60 });
-  await db.saveGoal({ carbs: 180, protein: 160, fat: 50 });
-  expect(await db.getGoal()).toEqual({ carbs: 180, protein: 160, fat: 50 });
+  await db.saveGoal({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
+  await db.saveGoal({ calories: 1810, carbs: 180, protein: 160, fat: 50 });
+  expect(await db.getGoal()).toEqual({ calories: 1810, carbs: 180, protein: 160, fat: 50 });
 
   launch();
-  expect(await db.getGoal()).toEqual({ carbs: 180, protein: 160, fat: 50 });
+  expect(await db.getGoal()).toEqual({ calories: 1810, carbs: 180, protein: 160, fat: 50 });
 });
 
 test('gets Entry days and Macros from a day on, inclusive', async () => {
@@ -317,7 +318,7 @@ test('keeps typed Calories and blank Macros through saving, editing, copying and
 test('a backup restores everything on another phone, replacing what was there', async () => {
   await db.saveEntry(oats);
   await db.saveEntry({ ...oats, name: 'Milk', barcode: null, grams: null, day: '2026-03-08' });
-  await db.saveGoal({ carbs: 200, protein: 150, fat: 60 });
+  await db.saveGoal({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
   const backup = parseBackup(formatBackup(await db.readBackup()))!;
 
   file = openTestDb();
@@ -327,11 +328,11 @@ test('a backup restores everything on another phone, replacing what was there', 
 
   expect(await db.readBackup()).toEqual(backup);
   expect(await db.getFoods()).toMatchObject([{ name: 'Milk', grams: null }, { name: 'Oats', barcode: '123', grams: 40 }]);
-  expect(await db.getGoal()).toEqual({ carbs: 200, protein: 150, fat: 60 });
+  expect(await db.getGoal()).toEqual({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
 });
 
 test('restoring a backup without a goal clears the goal', async () => {
-  await db.saveGoal({ carbs: 200, protein: 150, fat: 60 });
+  await db.saveGoal({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
   await db.restoreBackup({ entries: [], goal: null });
 
   expect(await db.getGoal()).toBeNull();
@@ -339,7 +340,7 @@ test('restoring a backup without a goal clears the goal', async () => {
 
 test('a failed restore keeps what was there', async () => {
   await db.saveEntry(oats);
-  await db.saveGoal({ carbs: 200, protein: 150, fat: 60 });
+  await db.saveGoal({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
   const before = await db.readBackup();
   const bad = { ...before.entries[0], name: null as never };
 
@@ -386,7 +387,7 @@ describe('remembering changes', () => {
     expect(await db.getBackupStatus()).toEqual({ waiting: 3, backedUpAt: null });
     const uids = await uidsOf();
     expect(new Set(uids).size).toBe(2);
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 5 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
 
     launch();
     expect(await uidsOf()).toEqual(uids);
@@ -430,9 +431,9 @@ describe('remembering changes', () => {
     expect(await file.getAllAsync('SELECT id FROM entries ORDER BY id')).toEqual([{ id: 1 }, { id: 2 }]);
   });
 
-  test('reaches version 5 from versions 0 and 2', async () => {
+  test('reaches version 6 from versions 0 and 2', async () => {
     await db.getLoggedDays();
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 5 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
 
     await seedThree(versionTwoTables);
     await file.execAsync(`
@@ -441,7 +442,7 @@ describe('remembering changes', () => {
     `);
     launch();
     expect(await db.getBackupStatus()).toEqual({ waiting: 2, backedUpAt: null });
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 5 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
   });
 
   test('a saved then edited Entry is one change with the latest values', async () => {
@@ -482,11 +483,11 @@ describe('remembering changes', () => {
   });
 
   test('saveGoal waits as a goal change, edits included', async () => {
-    await db.saveGoal({ carbs: 1, protein: 2, fat: 3 });
+    await db.saveGoal({ calories: 39, carbs: 1, protein: 2, fat: 3 });
     await flush();
-    await db.saveGoal({ carbs: 4, protein: 5, fat: 6 });
+    await db.saveGoal({ calories: 90, carbs: 4, protein: 5, fat: 6 });
 
-    expect(await waitingChanges()).toEqual({ entries: [], deleted: [], goal: { carbs: 4, protein: 5, fat: 6 } });
+    expect(await waitingChanges()).toEqual({ entries: [], deleted: [], goal: { calories: 90, carbs: 4, protein: 5, fat: 6 } });
   });
 
   test('an edit after getWaiting survives confirmSent with the old seqs', async () => {
@@ -515,7 +516,7 @@ describe('remembering changes', () => {
 
   test('file restoreBackup deletes old uids and adds new ones, and no goal clears it', async () => {
     await db.saveEntry(oats);
-    await db.saveGoal(macros);
+    await db.saveGoal(caloriesGoal);
     await flush();
     const [oldUid] = await uidsOf();
 
@@ -535,10 +536,10 @@ describe('remembering changes', () => {
       { ...oats, name: 'A', uid: 'u1', createdAt: 10 },
     ];
 
-    await db.restoreCloud({ entries: cloud, goal: macros });
+    await db.restoreCloud({ entries: cloud, goal: caloriesGoal });
 
     expect(await uidsOf()).toEqual(['u2', 'u1']);
-    expect(await db.getGoal()).toEqual(macros);
+    expect(await db.getGoal()).toEqual(caloriesGoal);
     expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: Date.now() });
   });
 

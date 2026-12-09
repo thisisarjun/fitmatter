@@ -1,6 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 import { Backup, CloudEntry, CloudLog } from '../logic/backup';
-import { Eaten, Macros } from '../logic/macros';
+import { Goal } from '../logic/goal';
+import { Eaten } from '../logic/macros';
 import { Food } from '../logic/foods';
 import { Meal } from '../logic/meals';
 
@@ -11,6 +12,7 @@ type Row = { id: number; name: string; barcode: string | null; calories: number 
 
 const COLUMNS = 'id, name, barcode, calories, carbs, protein, fat, grams, meal, day';
 const NEWEST_FIRST = 'created_at DESC, id DESC';
+const SAVE_GOAL = 'INSERT OR REPLACE INTO goal (id, calories, carbs, protein, fat) VALUES (1, ?, ?, ?, ?)';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -115,6 +117,19 @@ function getDb() {
         `);
       });
     }
+    if ((current?.user_version ?? 0) < 6) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          CREATE TABLE goal_new (id INTEGER PRIMARY KEY CHECK (id = 1), calories REAL NOT NULL, carbs REAL, protein REAL, fat REAL);
+          INSERT INTO goal_new (id, calories, carbs, protein, fat) SELECT id, carbs * 4 + protein * 4 + fat * 9, carbs, protein, fat FROM goal;
+          DROP TABLE goal;
+          ALTER TABLE goal_new RENAME TO goal;
+          CREATE TRIGGER goal_inserted AFTER INSERT ON goal BEGIN INSERT OR REPLACE INTO waiting (uid) VALUES ('goal'); END;
+          CREATE TRIGGER goal_deleted AFTER DELETE ON goal BEGIN INSERT OR REPLACE INTO waiting (uid) VALUES ('goal'); END;
+          PRAGMA user_version = 6;
+        `);
+      });
+    }
     return db;
   }).catch((error) => {
     dbPromise = null;
@@ -203,14 +218,14 @@ export async function getFoodByBarcode(barcode: string): Promise<Food | null> {
   return row ? toFood(row) : null;
 }
 
-export async function getGoal(): Promise<Macros | null> {
+export async function getGoal(): Promise<Goal | null> {
   const db = await getDb();
-  return db.getFirstAsync<Macros>('SELECT carbs, protein, fat FROM goal WHERE id = 1');
+  return db.getFirstAsync<Goal>('SELECT calories, carbs, protein, fat FROM goal WHERE id = 1');
 }
 
-export async function saveGoal(goal: Macros) {
+export async function saveGoal(goal: Goal) {
   return serial(async (db) => {
-    await db.runAsync('INSERT OR REPLACE INTO goal (id, carbs, protein, fat) VALUES (1, ?, ?, ?)', goal.carbs, goal.protein, goal.fat);
+    await db.runAsync(SAVE_GOAL, goal.calories, goal.carbs, goal.protein, goal.fat);
   });
 }
 
@@ -232,25 +247,25 @@ export async function restoreBackup({ entries, goal }: Backup) {
           name, barcode, calories, macros.carbs, macros.protein, macros.fat, grams, meal, day, createdAt,
         );
       }
-      if (goal) await db.runAsync('INSERT OR REPLACE INTO goal (id, carbs, protein, fat) VALUES (1, ?, ?, ?)', goal.carbs, goal.protein, goal.fat);
+      if (goal) await db.runAsync(SAVE_GOAL, goal.calories, goal.carbs, goal.protein, goal.fat);
     });
   });
 }
 
-type WaitingRow = Row & { seq: number; uid: string; createdAt: number; gCarbs: number | null; gProtein: number | null; gFat: number | null };
+type WaitingRow = Row & { seq: number; uid: string; createdAt: number; gCalories: number | null; gCarbs: number | null; gProtein: number | null; gFat: number | null };
 
 export async function getWaiting() {
   return serial(async (db) => {
     const rows = await db.getAllAsync<WaitingRow>(
       `SELECT w.seq, w.uid, e.id, e.name, e.barcode, e.calories, e.carbs, e.protein, e.fat, e.grams, e.meal, e.day, e.created_at AS createdAt,
-          g.carbs AS gCarbs, g.protein AS gProtein, g.fat AS gFat
+          g.calories AS gCalories, g.carbs AS gCarbs, g.protein AS gProtein, g.fat AS gFat
         FROM waiting w LEFT JOIN entries e ON e.uid = w.uid LEFT JOIN goal g ON w.uid = 'goal'
         ORDER BY w.seq LIMIT 40`,
     );
-    const changes: { entries: CloudEntry[]; deleted: string[]; goal?: Macros | null } = { entries: [], deleted: [] };
+    const changes: { entries: CloudEntry[]; deleted: string[]; goal?: Goal | null } = { entries: [], deleted: [] };
     for (const row of rows) {
       if (row.uid === 'goal') {
-        changes.goal = row.gCarbs === null ? null : { carbs: row.gCarbs, protein: row.gProtein!, fat: row.gFat! };
+        changes.goal = row.gCalories === null ? null : { calories: row.gCalories, carbs: row.gCarbs, protein: row.gProtein, fat: row.gFat };
       } else if (row.name === null) {
         changes.deleted.push(row.uid);
       } else {
@@ -291,7 +306,7 @@ export async function restoreCloud({ entries, goal }: CloudLog) {
           uid, name, barcode, calories, macros.carbs, macros.protein, macros.fat, grams, meal, day, createdAt,
         );
       }
-      if (goal) await db.runAsync('INSERT OR REPLACE INTO goal (id, carbs, protein, fat) VALUES (1, ?, ?, ?)', goal.carbs, goal.protein, goal.fat);
+      if (goal) await db.runAsync(SAVE_GOAL, goal.calories, goal.carbs, goal.protein, goal.fat);
       await db.execAsync('DELETE FROM waiting');
       await db.runAsync('INSERT OR REPLACE INTO backup_state (id, backed_up_at) VALUES (1, ?)', Date.now());
     });

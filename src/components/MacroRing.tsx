@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Macros, calories, macroSplit } from '../logic/macros';
+import { Macros, macroSplit } from '../logic/macros';
 import { useTheme } from '../theme';
 
 const SIZE = 200;
@@ -9,10 +9,9 @@ const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const KEYS = ['carbs', 'protein', 'fat'] as const;
 
-export function MacroRing({ total, kcal, goal, onPress }: { total: Macros; kcal: number; goal: Macros | null; onPress: () => void }) {
+export function MacroRing({ total, kcal, goalKcal, onPress }: { total: Macros; kcal: number; goalKcal: number | null; onPress: () => void }) {
   const theme = useTheme();
   const split = macroSplit(total);
-  const goalKcal = goal ? Math.round(calories(goal)) : null;
   const percent = (key: (typeof KEYS)[number]) => Math.round(split[key] * 100);
   let offset = 0;
 

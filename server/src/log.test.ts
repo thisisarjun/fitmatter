@@ -16,7 +16,7 @@ const toast = {
   day: '2026-12-08',
   createdAt: 1000,
 };
-const goal = { carbs: 200, protein: 150, fat: 70 };
+const goal = { calories: 1500, carbs: null, protein: null, fat: null };
 
 function setup() {
   const DB = openTestD1();
@@ -107,6 +107,12 @@ test('missing goal keeps it, null clears it', async () => {
   assert.equal((await log()).goal, null);
 });
 
+test('a goal with only Macros, from an older app, gets its Calories', async () => {
+  const { send, log } = setup();
+  await send('/changes', { entries: [], deleted: [], goal: { carbs: 200, protein: 150, fat: 70 } });
+  assert.deepEqual((await log()).goal, { calories: 2030, carbs: 200, protein: 150, fat: 70 });
+});
+
 test('/log lists live entries by created_at, ties by insertion', async () => {
   const { send, log } = setup();
   const a = { ...toast, uid: 'a', createdAt: 5 };
@@ -129,6 +135,8 @@ test('one bad entry or any wrong shape is 400 and nothing is saved', async () =>
     { entries: [toast], deleted: [''] },
     { entries: [toast], deleted: 'u-1' },
     { entries: [toast], deleted: [], goal: { carbs: 1 } },
+    { entries: [toast], deleted: [], goal: { calories: 1500, carbs: 1, protein: null, fat: null } },
+    { entries: [toast], deleted: [], goal: { calories: 0, carbs: null, protein: null, fat: null } },
     { entries: toast, deleted: [] },
     '{broken',
     'null',

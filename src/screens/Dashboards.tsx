@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Entry } from '../data/db';
 import { sync } from '../data/sync';
 import { HomeScreen } from './HomeScreen';
-import { Macros } from '../logic/macros';
+import { Goal } from '../logic/goal';
 import { Meal } from '../logic/meals';
 import { useTheme } from '../theme';
 import { WeekScreen } from './WeekScreen';
@@ -15,7 +15,7 @@ type Props = {
   onDay: (day: string) => void;
   onAdd: (meal: Meal) => void;
   onOpen: (entry: Entry) => void;
-  onGoal: (goal: Macros | null) => void;
+  onGoal: (goal: Goal | null) => void;
 };
 
 export function Dashboards({ day, today, onDay, onAdd, onOpen, onGoal }: Props) {

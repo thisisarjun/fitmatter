@@ -25,7 +25,7 @@ Energy in kcal. On an **Entry**, what the user typed; if they typed none, worked
 _Avoid_: Energy
 
 **Daily goal**:
-The grams of each of the **Macros** the user aims to eat in a day. Its **Calories** follow from those grams and are never set separately. There is one goal at a time; every day, past or present, is compared against the current one.
+The **Calories** the user aims to eat in a day, and optionally the grams of each of the **Macros**. Macros are all set or all blank: set some and the blank ones fill in from the Calories left, split 40/30/30 carbs/protein/fat by Calories. Set all three and the Calories follow from them. There is one goal at a time; every day, past or present, is compared against the current one.
 _Avoid_: Target, budget, limit
 
 **Entry**:

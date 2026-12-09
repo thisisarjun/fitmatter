@@ -3,7 +3,7 @@ import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BackupActions } from './BackupActions';
 import { dayKey } from '../logic/days';
 import { getEntriesSince, getGoal } from '../data/db';
-import { Macros, calories } from '../logic/macros';
+import { Goal } from '../logic/goal';
 import { useTheme } from '../theme';
 import { weekDays, weekSummary } from '../logic/week';
 
@@ -22,7 +22,7 @@ type Summary = ReturnType<typeof weekSummary>;
 export function WeekScreen({ onRestored }: { onRestored: () => void }) {
   const theme = useTheme();
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [goal, setGoal] = useState<Macros | null>(null);
+  const [goal, setGoal] = useState<Goal | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -44,7 +44,7 @@ export function WeekScreen({ onRestored }: { onRestored: () => void }) {
     return () => sub.remove();
   }, [load]);
 
-  const goalKcal = goal ? Math.round(calories(goal)) : null;
+  const goalKcal = goal ? Math.round(goal.calories) : null;
   const scale = Math.max(...(summary?.kcal ?? [0]), goalKcal ?? 0, 1);
   const goalBottom = goalKcal === null ? 0 : (goalKcal / scale) * BAR_AREA;
 

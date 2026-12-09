@@ -160,8 +160,8 @@ describe('sync', () => {
 
 describe('downloadLog', () => {
   it('returns the log on a 200', async () => {
-    const mock = mockFetch(async () => reply(200, { entries: [cloudEntry], goal: macros }));
-    expect(await syncModule.downloadLog()).toEqual({ entries: [cloudEntry], goal: macros });
+    const mock = mockFetch(async () => reply(200, { entries: [cloudEntry], goal: { calories: 1500, carbs: null, protein: null, fat: null } }));
+    expect(await syncModule.downloadLog()).toEqual({ entries: [cloudEntry], goal: { calories: 1500, carbs: null, protein: null, fat: null } });
     expect(mock.mock.calls[0][0]).toBe('https://backend.example.com/log');
   });
 
@@ -169,7 +169,7 @@ describe('downloadLog', () => {
     ['invalid JSON', async () => reply(200, null, () => Promise.reject(new SyntaxError('bad')))],
     ['a bad Entry', async () => reply(200, { entries: [{ ...cloudEntry, meal: 'brunch' }], goal: null })],
     ['a missing uid', async () => reply(200, { entries: [{ ...cloudEntry, uid: undefined }], goal: null })],
-    ['a 500', async () => reply(500, { entries: [cloudEntry], goal: macros })],
+    ['a 500', async () => reply(500, { entries: [cloudEntry], goal: { calories: 1500, carbs: null, protein: null, fat: null } })],
     ['no connection', async () => Promise.reject(new Error('offline'))],
   ])('fails on %s', async (_name, answer) => {
     mockFetch(answer);

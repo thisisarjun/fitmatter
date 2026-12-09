@@ -11,16 +11,23 @@ export type CloudEntry = {
   day: string;
   createdAt: number;
 };
-type Changes = { entries: CloudEntry[]; deleted: string[]; goal?: Macros | null };
+type Goal = EatenMacros & { calories: number };
+type Changes = { entries: CloudEntry[]; deleted: string[]; goal?: Goal | null };
 
 const MEALS = ['breakfast', 'lunch', 'snacks', 'dinner'];
 
-const isAmount = (value: unknown) => typeof value === 'number' && value >= 0;
+const isAmount = (value: unknown): value is number => typeof value === 'number' && value >= 0;
 const isText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
 
-function isMacros(value: unknown): value is Macros {
-  const macros = value as Macros | null;
-  return !!macros && isAmount(macros.carbs) && isAmount(macros.protein) && isAmount(macros.fat);
+// An app from before goals had their own Calories sends only Macros.
+function readGoal(value: unknown): Goal | null {
+  const goal = value as Partial<Goal> | null;
+  if (!goal || typeof goal !== 'object') return null;
+  const { carbs = null, protein = null, fat = null } = goal;
+  const filled = isAmount(carbs) && isAmount(protein) && isAmount(fat);
+  if (!filled && (carbs !== null || protein !== null || fat !== null)) return null;
+  const calories = goal.calories ?? (filled ? carbs * 4 + protein * 4 + fat * 9 : undefined);
+  return isAmount(calories) && calories > 0 ? { calories, carbs, protein, fat } : null;
 }
 
 function isEatenMacros(value: unknown): value is EatenMacros {
@@ -58,7 +65,7 @@ function isChanges(value: unknown): value is Changes {
     changes.entries.every(isEntry) &&
     Array.isArray(changes.deleted) &&
     changes.deleted.every(isText) &&
-    (changes.goal === undefined || changes.goal === null || isMacros(changes.goal))
+    (changes.goal === undefined || changes.goal === null || readGoal(changes.goal) !== null)
   );
 }
 
@@ -91,7 +98,8 @@ export async function saveChanges(request: Request, db: D1Database): Promise<Res
   ];
   if (body.goal === null) statements.push(db.prepare('DELETE FROM goal'));
   else if (body.goal) {
-    statements.push(db.prepare('INSERT OR REPLACE INTO goal (id, carbs, protein, fat) VALUES (1, ?, ?, ?)').bind(body.goal.carbs, body.goal.protein, body.goal.fat));
+    const { calories, carbs, protein, fat } = readGoal(body.goal)!;
+    statements.push(db.prepare('INSERT OR REPLACE INTO goal (id, calories, carbs, protein, fat) VALUES (1, ?, ?, ?, ?)').bind(calories, carbs, protein, fat));
   }
   if (statements.length > 0) await db.batch(statements);
   return new Response(null, { status: 204 });
@@ -105,6 +113,6 @@ export async function readLog(db: D1Database): Promise<Response> {
     )
     .all<Omit<CloudEntry, 'macros'> & EatenMacros>();
   const entries = results.map(({ carbs, protein, fat, ...rest }) => ({ ...rest, macros: { carbs, protein, fat } }));
-  const goal = await db.prepare('SELECT carbs, protein, fat FROM goal WHERE id = 1').first<Macros>();
+  const goal = await db.prepare('SELECT calories, carbs, protein, fat FROM goal WHERE id = 1').first<Goal>();
   return Response.json({ entries, goal });
 }
