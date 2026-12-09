@@ -69,7 +69,7 @@ function isChanges(value: unknown): value is Changes {
   );
 }
 
-export async function saveChanges(request: Request, db: D1Database): Promise<Response> {
+export async function saveChanges(request: Request, db: D1Database, userId: number): Promise<Response> {
   let body: unknown;
   try {
     body = await request.json();
@@ -79,40 +79,41 @@ export async function saveChanges(request: Request, db: D1Database): Promise<Res
   if (!isChanges(body)) return new Response('Bad request', { status: 400 });
 
   const upsert = db.prepare(
-    `INSERT INTO entries (uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(uid) DO UPDATE SET name = excluded.name, barcode = excluded.barcode, calories = excluded.calories, carbs = excluded.carbs,
+    `INSERT INTO entries (user_id, uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, uid) DO UPDATE SET name = excluded.name, barcode = excluded.barcode, calories = excluded.calories, carbs = excluded.carbs,
        protein = excluded.protein, fat = excluded.fat, grams = excluded.grams, meal = excluded.meal,
        day = excluded.day, created_at = excluded.created_at`,
   );
   const remove = db.prepare(
-    `INSERT INTO entries (uid, name, carbs, protein, fat, meal, day, created_at, deleted)
-     VALUES (?, '', 0, 0, 0, '', '', 0, 1)
-     ON CONFLICT(uid) DO UPDATE SET deleted = 1`,
+    `INSERT INTO entries (user_id, uid, name, carbs, protein, fat, meal, day, created_at, deleted)
+     VALUES (?, ?, '', 0, 0, 0, '', '', 0, 1)
+     ON CONFLICT(user_id, uid) DO UPDATE SET deleted = 1`,
   );
   const statements = [
     ...body.entries.map((e) =>
-      upsert.bind(e.uid, e.name, e.barcode, e.calories ?? null, e.macros.carbs, e.macros.protein, e.macros.fat, e.grams, e.meal, e.day, e.createdAt),
+      upsert.bind(userId, e.uid, e.name, e.barcode, e.calories ?? null, e.macros.carbs, e.macros.protein, e.macros.fat, e.grams, e.meal, e.day, e.createdAt),
     ),
-    ...body.deleted.map((uid) => remove.bind(uid)),
+    ...body.deleted.map((uid) => remove.bind(userId, uid)),
   ];
-  if (body.goal === null) statements.push(db.prepare('DELETE FROM goal'));
+  if (body.goal === null) statements.push(db.prepare('DELETE FROM goal WHERE user_id = ?').bind(userId));
   else if (body.goal) {
     const { calories, carbs, protein, fat } = readGoal(body.goal)!;
-    statements.push(db.prepare('INSERT OR REPLACE INTO goal (id, calories, carbs, protein, fat) VALUES (1, ?, ?, ?, ?)').bind(calories, carbs, protein, fat));
+    statements.push(db.prepare('INSERT OR REPLACE INTO goal (user_id, calories, carbs, protein, fat) VALUES (?, ?, ?, ?, ?)').bind(userId, calories, carbs, protein, fat));
   }
   if (statements.length > 0) await db.batch(statements);
   return new Response(null, { status: 204 });
 }
 
-export async function readLog(db: D1Database): Promise<Response> {
+export async function readLog(db: D1Database, userId: number): Promise<Response> {
   const { results } = await db
     .prepare(
       `SELECT uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at AS createdAt
-       FROM entries WHERE deleted = 0 ORDER BY created_at, rowid`,
+       FROM entries WHERE user_id = ? AND deleted = 0 ORDER BY created_at, rowid`,
     )
+    .bind(userId)
     .all<Omit<CloudEntry, 'macros'> & EatenMacros>();
   const entries = results.map(({ carbs, protein, fat, ...rest }) => ({ ...rest, macros: { carbs, protein, fat } }));
-  const goal = await db.prepare('SELECT calories, carbs, protein, fat FROM goal WHERE id = 1').first<Goal>();
+  const goal = await db.prepare('SELECT calories, carbs, protein, fat FROM goal WHERE user_id = ?').bind(userId).first<Goal>();
   return Response.json({ entries, goal });
 }

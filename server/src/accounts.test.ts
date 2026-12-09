@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type Anthropic from '@anthropic-ai/sdk';
+import { handle } from './index.ts';
+import { openTestD1 } from './testD1.ts';
+
+const client = {} as Anthropic;
+const jane = { email: 'jane@example.com', password: 'correct horse' };
+const john = { email: 'john@example.com', password: 'battery staple' };
+const toast = {
+  uid: 'u-1',
+  name: 'Toast',
+  barcode: null,
+  calories: null,
+  macros: { carbs: 30, protein: 5, fat: 2 },
+  grams: 60,
+  meal: 'breakfast',
+  day: '2026-12-08',
+  createdAt: 1000,
+};
+
+function setup() {
+  const DB = openTestD1();
+  const env = { APP_SECRET: 'shh', ALLOWED_EMAILS: 'Jane@Example.com, john@example.com', ANTHROPIC_API_KEY: 'key', DB };
+  const send = (method: string, path: string, body?: unknown, token?: string) => {
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+    return handle(new Request(`https://x.test${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env, client);
+  };
+  const tokenOf = async (res: Response) => ((await res.json()) as { token: string }).token;
+  const log = async (token: string) => (await send('GET', '/log', undefined, token)).json() as Promise<{ entries: unknown[]; goal: unknown }>;
+  return { send, tokenOf, log };
+}
+
+test('an invited email signs up, any case and spacing, and gets a working session', async () => {
+  const { send, tokenOf, log } = setup();
+  const res = await send('POST', '/signup', { email: '  JANE@example.com ', password: jane.password });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await log(await tokenOf(res)), { entries: [], goal: null });
+});
+
+test('sign-up refuses an uninvited email, a short password, a second account and a bad body', async () => {
+  const { send } = setup();
+  assert.equal((await send('POST', '/signup', { email: 'stranger@example.com', password: jane.password })).status, 403);
+  assert.equal((await send('POST', '/signup', { email: jane.email, password: 'short' })).status, 400);
+  assert.equal((await send('POST', '/signup', jane)).status, 200);
+  assert.equal((await send('POST', '/signup', jane)).status, 409);
+  assert.equal((await send('POST', '/signup', { email: jane.email })).status, 400);
+});
+
+test('sign-in needs the right password and an existing email', async () => {
+  const { send } = setup();
+  await send('POST', '/signup', jane);
+  assert.equal((await send('POST', '/signin', jane)).status, 200);
+  assert.equal((await send('POST', '/signin', { ...jane, password: 'wrong password' })).status, 401);
+  assert.equal((await send('POST', '/signin', john)).status, 401);
+});
+
+test('each person sees only their own log, and the old shared log stays apart', async () => {
+  const { send, tokenOf, log } = setup();
+  const janeToken = await tokenOf(await send('POST', '/signup', jane));
+  const johnToken = await tokenOf(await send('POST', '/signup', john));
+  const goal = { calories: 1800, carbs: null, protein: null, fat: null };
+
+  await send('POST', '/changes', { entries: [toast], deleted: [], goal }, janeToken);
+  await send('POST', '/changes', { entries: [{ ...toast, name: 'Rice' }], deleted: [] }, johnToken);
+  await send('POST', '/changes', { entries: [], deleted: ['u-1'] }, 'shh');
+
+  assert.deepEqual(await log(janeToken), { entries: [toast], goal });
+  assert.deepEqual(await log(johnToken), { entries: [{ ...toast, name: 'Rice' }], goal: null });
+  assert.deepEqual(await log('shh'), { entries: [], goal: null });
+});
+
+test('sign-out ends that session only', async () => {
+  const { send, tokenOf } = setup();
+  const first = await tokenOf(await send('POST', '/signup', jane));
+  const second = await tokenOf(await send('POST', '/signin', jane));
+
+  assert.equal((await send('POST', '/signout', undefined, first)).status, 204);
+
+  assert.equal((await send('GET', '/log', undefined, first)).status, 401);
+  assert.equal((await send('GET', '/log', undefined, second)).status, 200);
+});
