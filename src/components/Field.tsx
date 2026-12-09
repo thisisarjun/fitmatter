@@ -6,11 +6,9 @@ type Props = {
   value: string;
   onChangeText: (text: string) => void;
   keyboardType: TextInputProps['keyboardType'];
-  placeholder?: string;
-  editable?: boolean;
 };
 
-export function Field({ label, value, onChangeText, keyboardType, placeholder, editable = true }: Props) {
+export function Field({ label, value, onChangeText, keyboardType }: Props) {
   const theme = useTheme();
   return (
     <View style={styles.field}>
@@ -19,9 +17,6 @@ export function Field({ label, value, onChangeText, keyboardType, placeholder, e
         style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
         accessibilityLabel={label}
         value={value}
-        placeholder={placeholder}
-        placeholderTextColor={theme.textMuted}
-        editable={editable}
         keyboardType={keyboardType}
         onChangeText={onChangeText}
       />

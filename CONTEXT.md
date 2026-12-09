@@ -21,11 +21,11 @@ Each macro's share of the day's total **Macros** by weight (grams), not by calor
 _Avoid_: Ratio, breakdown
 
 **Calories**:
-Energy in kcal. On an **Entry**, worked out from **Macros** when all three are set and not all 0: 4 per gram of carbs or protein, 9 per gram of fat. Otherwise what the user typed, or if they typed none, worked out from the Macros there are.
+Energy in kcal. On an **Entry**, worked out from **Macros** when all three are set and not all 0: 4 per gram of carbs or protein, 9 per gram of fat; typing Calories then scales all three Macros by the same share. Otherwise what the user typed, or if they typed none, worked out from the Macros there are.
 _Avoid_: Energy
 
 **Daily goal**:
-The **Calories** the user aims to eat in a day, and optionally the grams of each of the **Macros**. Macros are all set or all blank: set some and the blank ones fill in from the Calories left, split 40/30/30 carbs/protein/fat by Calories. Set all three and the Calories follow from them. There is one goal at a time; every day, past or present, is compared against the current one.
+The **Calories** and grams of each of the **Macros** the user aims to eat in a day. Calories alone fill in the Macros, split 40/30/30 carbs/protein/fat by Calories. Changing a Macro makes the Calories follow; changing the Calories scales all three Macros by the same share. There is one goal at a time; every day, past or present, is compared against the current one.
 _Avoid_: Target, budget, limit
 
 **Entry**:

@@ -106,7 +106,7 @@ export function FoodScreen({ day, meal, entryId, start, startEditing = false, no
         value={form[field] ?? (calculated ? String(calculated) : '')}
         keyboardType={keyboardType}
         maxFontSizeMultiplier={1.3}
-        editable={!busy && !(field === 'calories' && caloriesFollowMacros(form))}
+        editable={!busy}
         onChangeText={(text) => {
           setError(null);
           setDraft((current) => current && changeField(current, field, text));
@@ -142,7 +142,7 @@ export function FoodScreen({ day, meal, entryId, start, startEditing = false, no
               ))}
             </View>
             <Text style={[styles.small, { color: theme.textMuted }]}>
-              {caloriesFollowMacros(form) ? 'Calories follow the Macros. Clear one to type Calories.' : 'Only know the calories? Leave the rest empty.'}
+              {caloriesFollowMacros(form) ? 'Change Calories and the Macros scale with them.' : 'Only know the calories? Leave the rest empty.'}
             </Text>
           </>
         ) : (

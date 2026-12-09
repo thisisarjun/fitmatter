@@ -1,37 +1,60 @@
-import { fillGoal, parseGoal, readGoal } from './goal';
+import { GoalField, changeGoal, goalForm, parseGoal, readGoal } from './goal';
 
 const blank = { carbs: null, protein: null, fat: null };
 
-describe('fillGoal', () => {
-  test('keeps a Calories-only goal without Macros', () => {
-    expect(fillGoal(1500, blank)).toEqual({ calories: 1500, ...blank });
+function typed(...changes: [GoalField, string][]) {
+  return changes.reduce((form, [field, value]) => changeGoal(form, field, value), goalForm(null));
+}
+
+const amounts = ({ calories, carbs, protein, fat }: ReturnType<typeof typed>) => ({ calories, carbs, protein, fat });
+
+describe('changeGoal', () => {
+  test('Calories alone fill the Macros 40/30/30', () => {
+    expect(amounts(typed(['calories', '2000']))).toEqual({ calories: '2000', carbs: '200', protein: '150', fat: '67' });
   });
 
-  test('fills blank Macros from the Calories left, in a 40/30/30 split', () => {
-    expect(fillGoal(1500, { ...blank, protein: 10 })).toEqual({ calories: 1500, carbs: 209, protein: 10, fat: 70 });
-    expect(fillGoal(2000, { carbs: 200, protein: 150, fat: null })).toEqual({ calories: 2000, carbs: 200, protein: 150, fat: 67 });
+  test('changing a Macro makes Calories follow, the others stay', () => {
+    expect(amounts(typed(['calories', '2000'], ['protein', '180']))).toEqual({ calories: '2123', carbs: '200', protein: '180', fat: '67' });
   });
 
-  test('takes Calories from Macros when all three are set', () => {
-    expect(fillGoal(1500, { carbs: 100, protein: 100, fat: 50 })).toEqual({ calories: 1250, carbs: 100, protein: 100, fat: 50 });
-    expect(fillGoal(null, { carbs: 100, protein: 100, fat: 50 })).toEqual({ calories: 1250, carbs: 100, protein: 100, fat: 50 });
+  test('changing Calories scales all three by the same share, typed digit by digit', () => {
+    const custom = typed(['calories', '2000'], ['protein', '180']);
+    const lower = ['1', '18', '180', '1800'].reduce((form, value) => changeGoal(form, 'calories', value), custom);
+    expect(amounts(lower)).toEqual({ calories: '1800', carbs: '170', protein: '153', fat: '57' });
   });
 
-  test.each([
-    ['no Calories and no Macros', null, blank, 'Set your Calories'],
-    ['0 Calories', 0, blank, 'Set your Calories'],
-    ['some Macros but no Calories', null, { ...blank, protein: 10 }, 'Set your Calories'],
-    ['Macros over the Calories', 500, { ...blank, protein: 200 }, 'Macros come to more than 500 kcal'],
-    ['three zero Macros', null, { carbs: 0, protein: 0, fat: 0 }, 'Set at least one above 0'],
-  ])('refuses %s', (_, calories, macros, error) => {
-    expect(fillGoal(calories, macros)).toEqual({ error });
+  test('reopens a saved goal and scales from it', () => {
+    const form = goalForm({ calories: 2000, carbs: 200, protein: 150, fat: 67 });
+    expect(amounts(changeGoal(form, 'calories', '1000'))).toEqual({ calories: '1000', carbs: '100', protein: '75', fat: '33' });
+  });
+
+  test('splits 40/30/30 again once the Macros come to 0 Calories', () => {
+    const zero = typed(['carbs', '0'], ['protein', '0'], ['fat', '0']);
+    expect(amounts(changeGoal(zero, 'calories', '1000'))).toEqual({ calories: '1000', carbs: '100', protein: '75', fat: '33' });
+  });
+
+  test('leaves the Macros alone while Calories are not a number', () => {
+    expect(amounts(changeGoal(typed(['calories', '2000']), 'calories', ''))).toEqual({ calories: '', carbs: '200', protein: '150', fat: '67' });
   });
 });
 
-test('parseGoal reads text, commas and blanks', () => {
-  expect(parseGoal({ calories: '1500', carbs: '', protein: '10,0', fat: ' ' })).toEqual({ calories: 1500, carbs: 209, protein: 10, fat: 70 });
-  expect(parseGoal({ calories: 'abc', carbs: '', protein: '', fat: '' })).toEqual({ error: 'Goal must be numbers of 0 or more' });
-  expect(parseGoal({ calories: '1500', carbs: '-1', protein: '', fat: '' })).toEqual({ error: 'Goal must be numbers of 0 or more' });
+describe('parseGoal', () => {
+  test('saves Calories and Macros as shown', () => {
+    expect(parseGoal(typed(['calories', '2000'], ['protein', '180']))).toEqual({ calories: 2123, carbs: 200, protein: 180, fat: 67 });
+  });
+
+  test('fills Macros 40/30/30 for a Calories-only goal saved without Macros', () => {
+    expect(parseGoal(goalForm({ calories: 1500, ...blank }))).toEqual({ calories: 1500, carbs: 150, protein: 113, fat: 50 });
+  });
+
+  test.each([
+    ['no Calories', {}, 'Set your Calories'],
+    ['text Calories', { calories: 'abc' }, 'Goal must be numbers of 0 or more'],
+    ['a blank Macro', { calories: '2000', carbs: '200', protein: '150' }, 'Macros must be numbers of 0 or more'],
+    ['0 Calories with Macros', { calories: '0', carbs: '0', protein: '0', fat: '0' }, 'Set at least one above 0'],
+  ])('refuses %s', (_, fields, error) => {
+    expect(parseGoal({ ...goalForm(null), ...fields })).toEqual({ error });
+  });
 });
 
 describe('readGoal', () => {

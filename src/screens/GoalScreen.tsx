@@ -4,29 +4,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { saveGoal } from '../data/db';
 import { Field } from '../components/Field';
-import { Goal, hasMacros, parseGoal } from '../logic/goal';
+import { Goal, changeGoal, goalForm, parseGoal } from '../logic/goal';
 import { MACROS } from '../logic/macros';
 import { useTheme } from '../theme';
 
 type Props = { goal: Goal | null; onDone: () => void; onCancel: () => void };
 
-const text = (amount: number | null | undefined) => (amount == null ? '' : String(Math.round(amount)));
-
 export function GoalScreen({ goal, onDone, onCancel }: Props) {
   const theme = useTheme();
-  const [form, setForm] = useState({
-    calories: text(goal?.calories),
-    carbs: text(goal?.carbs),
-    protein: text(goal?.protein),
-    fat: text(goal?.fat),
-  });
+  const [form, setForm] = useState(() => goalForm(goal));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
-
-  const live = parseGoal(form);
-  const filled = 'error' in live ? null : live;
-  const macrosTyped = MACROS.every(({ key }) => form[key].trim() !== '');
 
   async function save() {
     const parsed = parseGoal(form);
@@ -51,25 +40,10 @@ export function GoalScreen({ goal, onDone, onCancel }: Props) {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>Daily goal</Text>
-        <Field
-          label="Calories (kcal)"
-          value={macrosTyped ? text(filled?.calories) : form.calories}
-          editable={!macrosTyped}
-          keyboardType="decimal-pad"
-          onChangeText={(calories) => setForm({ ...form, calories })}
-        />
-        <Text style={[styles.hint, { color: theme.textMuted }]}>
-          {macrosTyped ? 'Calories follow your Macros. Clear one to set Calories.' : 'Macros are optional. Set one and the rest fill in.'}
-        </Text>
+        <Field label="Calories (kcal)" value={form.calories} keyboardType="decimal-pad" onChangeText={(value) => setForm(changeGoal(form, 'calories', value))} />
+        <Text style={[styles.hint, { color: theme.textMuted }]}>Macros fill in from your Calories. Change one and Calories follow.</Text>
         {MACROS.map(({ key, label }) => (
-          <Field
-            key={key}
-            label={`${label} (g)`}
-            value={form[key]}
-            placeholder={filled && hasMacros(filled) ? text(filled[key]) : undefined}
-            keyboardType="decimal-pad"
-            onChangeText={(amount) => setForm({ ...form, [key]: amount })}
-          />
+          <Field key={key} label={`${label} (g)`} value={form[key]} keyboardType="decimal-pad" onChangeText={(value) => setForm(changeGoal(form, key, value))} />
         ))}
         {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
         <Button title="Save" disabled={saving} onPress={save} />

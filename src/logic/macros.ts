@@ -18,6 +18,14 @@ export function calories({ carbs, protein, fat }: EatenMacros): number {
   return (carbs ?? 0) * 4 + (protein ?? 0) * 4 + (fat ?? 0) * 9;
 }
 
+// Scales all three Macros by one factor so their Calories come to kcal; null when they hold no Calories to scale.
+export function scaleToCalories(macros: Macros, kcal: number): Macros | null {
+  const current = calories(macros);
+  if (current === 0) return null;
+  const by = kcal / current;
+  return { carbs: macros.carbs * by, protein: macros.protein * by, fat: macros.fat * by };
+}
+
 export function eatenCalories(eaten: Eaten): number {
   return eaten.calories ?? calories(eaten.macros);
 }

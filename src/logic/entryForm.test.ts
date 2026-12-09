@@ -63,6 +63,24 @@ describe('scaling by grams', () => {
     expect(typed(full, ['grams', '200']).calories).toBeNull();
   });
 
+  it('scales all three Macros when Calories change, typed digit by digit', () => {
+    const doubled = typed(fillForm(oats), ['calories', '7'], ['calories', '71'], ['calories', '710']);
+    expect(macroFields(doubled)).toEqual({ carbs: '120', protein: '26', fat: '14' });
+    expect(doubled.calories).toBe('710');
+    expect(parseEntryForm(doubled)).toMatchObject({ calories: null, macros: { carbs: 120, protein: 26, fat: 14 } });
+  });
+
+  it('scales grams from the Macros a Calories change gave', () => {
+    const doubled = typed(fillForm(oats), ['calories', '710'], ['grams', '50']);
+    expect(macroFields(doubled)).toEqual({ carbs: '60', protein: '13', fat: '7' });
+    expect(doubled.calories).toBeNull();
+  });
+
+  it('leaves the Macros while Calories are cleared, then scales from them', () => {
+    const form = typed(fillForm(oats), ['calories', ''], ['calories', '710']);
+    expect(macroFields(form)).toEqual({ carbs: '120', protein: '26', fat: '14' });
+  });
+
   it('keeps typed Calories when all three Macros are 0', () => {
     expect(typed(emptyForm, ['calories', '5'], ['carbs', '0'], ['protein', '0'], ['fat', '0']).calories).toBe('5');
   });

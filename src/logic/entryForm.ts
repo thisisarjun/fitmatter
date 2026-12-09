@@ -1,5 +1,5 @@
 import { Food } from './foods';
-import { Eaten, EatenMacros, eatenCalories } from './macros';
+import { Eaten, EatenMacros, Macros, eatenCalories, scaleToCalories } from './macros';
 import { nonNegative, parseGrams } from './validate';
 
 export type Filling = { name?: string; barcode: string | null; macros: Partial<EatenMacros>; calories?: number | null; grams: number | null };
@@ -15,6 +15,8 @@ export type EntryForm = {
   grams: string;
   barcode: string | null;
   base: { amounts: Amounts; grams: number } | null;
+  // The Macros before a Calories edit began, so typing digit by digit never compounds rounding.
+  macroBase: Macros | null;
   picked: boolean;
 };
 
@@ -32,6 +34,7 @@ export const emptyForm: EntryForm = {
   grams: '',
   barcode: null,
   base: null,
+  macroBase: null,
   picked: false,
 };
 
@@ -55,14 +58,34 @@ function typedEaten(form: EntryForm): Eaten {
   };
 }
 
-export function caloriesFollowMacros(form: EntryForm): boolean {
+function completeMacros(form: EntryForm): Macros | null {
   const { carbs, protein, fat } = typedEaten(form).macros;
-  return carbs !== null && protein !== null && fat !== null && carbs + protein + fat > 0;
+  return carbs !== null && protein !== null && fat !== null && carbs + protein + fat > 0 ? { carbs, protein, fat } : null;
+}
+
+export function caloriesFollowMacros(form: EntryForm): boolean {
+  return completeMacros(form) !== null;
 }
 
 function followMacros(form: EntryForm): EntryForm {
-  if (!caloriesFollowMacros(form)) return form;
-  return { ...form, calories: null, base: form.base && { ...form.base, amounts: { ...form.base.amounts, calories: null } } };
+  const macroBase = completeMacros(form);
+  if (!macroBase) return { ...form, macroBase };
+  return { ...form, calories: null, macroBase, base: form.base && { ...form.base, amounts: { ...form.base.amounts, calories: null } } };
+}
+
+function withGramsBase(form: EntryForm, amounts: Amounts): EntryForm {
+  const grams = parseGrams(form.grams);
+  return { ...form, base: grams === null ? null : { amounts, grams } };
+}
+
+function changeCalories(form: EntryForm): EntryForm {
+  const kcal = nonNegative(form.calories ?? '');
+  const scaled = form.macroBase && kcal !== null ? scaleToCalories(form.macroBase, kcal) : null;
+  if (!scaled) {
+    const { macros, calories } = typedEaten(form);
+    return withGramsBase(form, { ...macros, calories });
+  }
+  return withGramsBase(fillAmounts(form, scaled), { ...scaled, calories: null });
 }
 
 export function fillForm({ name = '', barcode, macros, calories, grams }: Filling, picked = false): EntryForm {
@@ -89,13 +112,14 @@ export function isComplete({ name, macros, calories }: Filling): boolean {
 export function changeField(form: EntryForm, field: FormField, text: string): EntryForm {
   const next = { ...form, [field]: text };
   if (field === 'name') return form.picked ? { ...next, barcode: null } : next;
-  const grams = parseGrams(next.grams);
+  if (field === 'calories') return changeCalories(next);
   if (field !== 'grams') {
     const { macros, calories } = typedEaten(next);
-    return followMacros({ ...next, base: grams === null ? null : { amounts: { ...macros, calories }, grams } });
+    return followMacros(withGramsBase(next, { ...macros, calories }));
   }
+  const grams = parseGrams(next.grams);
   if (!next.base || grams === null) return next;
-  return fillAmounts(next, next.base.amounts, grams / next.base.grams);
+  return followMacros(fillAmounts(next, next.base.amounts, grams / next.base.grams));
 }
 
 export function setBarcode(form: EntryForm, barcode: string): EntryForm {
@@ -117,5 +141,5 @@ export function parseEntryForm(form: EntryForm): Food | { error: string } {
   if (eatenCalories(eaten) === 0) return { error: 'Enter Calories or at least one Macro' };
   const grams = form.grams.trim() === '' ? null : parseGrams(form.grams);
   if (form.grams.trim() !== '' && grams === null) return { error: 'Grams must be more than 0' };
-  return { name, barcode: form.barcode, ...eaten, grams };
+  return { name, barcode: form.barcode, ...eaten, calories: caloriesFollowMacros(form) ? null : eaten.calories, grams };
 }
