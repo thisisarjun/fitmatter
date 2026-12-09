@@ -50,6 +50,17 @@ test('400 for no photo and no note, or a malformed body', async () => {
   assert.equal(calls(), 0);
 });
 
+test('takes up to 4 photos, rejects more or non-text photos', async () => {
+  const { client, calls } = fake();
+  const send = (photos: unknown) => handle(post(JSON.stringify({ photos }), 'Bearer shh'), env, client);
+  assert.equal((await send(['a', 'b', 'c', 'd'])).status, 200);
+  assert.equal((await send(['a', 'b', 'c', 'd', 'e'])).status, 400);
+  assert.equal((await send([5])).status, 400);
+  assert.equal((await send('a')).status, 400);
+  assert.equal((await send([])).status, 400);
+  assert.equal(calls(), 1);
+});
+
 test('200 with the estimate, including found false', async () => {
   const { client } = fake();
   const res = await handle(post(JSON.stringify({ note: 'toast' }), 'Bearer shh'), env, client);

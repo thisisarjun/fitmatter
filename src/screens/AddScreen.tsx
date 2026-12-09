@@ -25,7 +25,7 @@ export function AddScreen({ day, meal, onDone }: Props) {
   const theme = useTheme();
   const [mode, setMode] = useState<Mode>({ name: 'list' });
   const [text, setText] = useState('');
-  const [photo, setPhoto] = useState<{ uri: string; base64: string } | null>(null);
+  const [photos, setPhotos] = useState<{ uri: string; base64: string }[]>([]);
   const [foods, setFoods] = useState<Food[]>([]);
 
   useEffect(() => {
@@ -59,10 +59,10 @@ export function AddScreen({ day, meal, onDone }: Props) {
   if (mode.name === 'estimate') {
     return (
       <EstimateScreen
-        photo={photo}
+        photos={photos}
         note={text}
         startNow={mode.startNow}
-        onPhoto={setPhoto}
+        onPhotos={setPhotos}
         onNote={setText}
         onEstimated={onEstimated}
         onCancel={backToList}
@@ -128,7 +128,7 @@ export function AddScreen({ day, meal, onDone }: Props) {
           <Button
             title="Estimate this food"
             onPress={() => {
-              setPhoto(null);
+              setPhotos([]);
               setMode({ name: 'estimate', startNow: true });
             }}
           />

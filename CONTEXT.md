@@ -9,7 +9,7 @@ Something the user eats, kept in their personal catalog as a template: it fills 
 _Avoid_: Item, product, ingredient, template
 
 **Estimate**:
-Claude's best guess at the name, **Macros** and weight of what the user is eating, from a photo, a note or both. It fills in a new **Entry** and is not kept itself; once saved, that Entry is like any other.
+Claude's best guess at the name, **Macros** and weight of what the user is eating, from up to 4 photos, a note or both. Several photos give one combined Estimate. It fills in a new **Entry** and is not kept itself; once saved, that Entry is like any other.
 _Avoid_: Analysis, AI entry, scan (that is for barcodes)
 
 **Macros**:

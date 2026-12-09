@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
@@ -10,11 +10,13 @@ import { useTheme } from '../theme';
 
 type Photo = { uri: string; base64: string };
 
+const MAX_PHOTOS = 4;
+
 type Props = {
-  photo: Photo | null;
+  photos: Photo[];
   note: string;
   startNow: boolean;
-  onPhoto: (photo: Photo | null) => void;
+  onPhotos: (photos: Photo[]) => void;
   onNote: (note: string) => void;
   onEstimated: (result: { filling: Filling & { name: string }; assumptions: string }) => void;
   onCancel: () => void;
@@ -26,7 +28,7 @@ const messages = {
   failed: 'Could not estimate, type it in',
 };
 
-export function EstimateScreen({ photo, note, startNow, onPhoto, onNote, onEstimated, onCancel }: Props) {
+export function EstimateScreen({ photos, note, startNow, onPhotos, onNote, onEstimated, onCancel }: Props) {
   const theme = useTheme();
   const [waiting, setWaiting] = useState(startNow);
   const [picking, setPicking] = useState(false);
@@ -45,10 +47,9 @@ export function EstimateScreen({ photo, note, startNow, onPhoto, onNote, onEstim
       if (result === 'denied') setError('Allow the camera in Settings, or choose a photo');
       else if (result !== 'canceled') {
         setError(null);
-        onPhoto(result);
+        onPhotos([...photos, result]);
       }
     } catch {
-      onPhoto(null);
       setError(messages.failed);
     } finally {
       setPicking(false);
@@ -60,7 +61,7 @@ export function EstimateScreen({ photo, note, startNow, onPhoto, onNote, onEstim
     controller.current = current;
     setError(null);
     setWaiting(true);
-    const result = await requestEstimate({ photo: photo?.base64, note: note.trim() || undefined }, current.signal);
+    const result = await requestEstimate({ photos: photos.map((p) => p.base64), note: note.trim() || undefined }, current.signal);
     if (result === 'canceled') return;
     setWaiting(false);
     if (typeof result === 'string') setError(messages[result]);
@@ -91,14 +92,38 @@ export function EstimateScreen({ photo, note, startNow, onPhoto, onNote, onEstim
         <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
           Estimate food
         </Text>
-        {photo && <Image source={{ uri: photo.uri }} style={styles.preview} accessibilityLabel="Photo of your food" />}
-        <Button title="Take photo" variant="secondary" disabled={picking} onPress={() => pick(takePhoto)} />
-        <Button title="Choose photo" variant="secondary" disabled={picking} onPress={() => pick(choosePhoto)} />
-        {photo && <Button title="Remove photo" variant="secondary" onPress={() => onPhoto(null)} />}
+        {photos.length > 0 && (
+          <View style={styles.photos}>
+            {photos.map((photo, index) => (
+              <Pressable
+                key={photo.uri}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove photo ${index + 1}`}
+                onPress={() => onPhotos(photos.filter((other) => other !== photo))}
+              >
+                <Image source={{ uri: photo.uri }} style={styles.thumb} />
+                <View style={[styles.remove, { backgroundColor: theme.background }]}>
+                  <Text style={[styles.removeText, { color: theme.text }]}>✕</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {photos.length > 0 && (
+          <Text style={[styles.hint, { color: theme.textMuted }]}>
+            {photos.length === MAX_PHOTOS ? `Up to ${MAX_PHOTOS} photos. ` : ''}Tap a photo to remove it.
+          </Text>
+        )}
+        {photos.length < MAX_PHOTOS && (
+          <>
+            <Button title={photos.length ? 'Take another photo' : 'Take photo'} variant="secondary" disabled={picking} onPress={() => pick(takePhoto)} />
+            <Button title={photos.length ? 'Choose another photo' : 'Choose photo'} variant="secondary" disabled={picking} onPress={() => pick(choosePhoto)} />
+          </>
+        )}
         <Field label="Note (optional)" value={note} keyboardType="default" onChangeText={onNote} />
         {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
         <View style={styles.actions}>
-          <Button title="Estimate" disabled={picking || (!photo && note.trim() === '')} onPress={estimate} />
+          <Button title="Estimate" disabled={picking || (photos.length === 0 && note.trim() === '')} onPress={estimate} />
           <Button title="Cancel" variant="secondary" onPress={onCancel} />
         </View>
       </ScrollView>
@@ -111,7 +136,11 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', padding: 24 },
   content: { padding: 24, gap: 12 },
   title: { fontSize: 28, fontWeight: '700', marginBottom: 12 },
-  preview: { width: '100%', aspectRatio: 4 / 3, borderRadius: 14 },
+  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  thumb: { width: 76, height: 76, borderRadius: 12 },
+  remove: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  removeText: { fontSize: 13, fontWeight: '700' },
+  hint: { fontSize: 15 },
   error: { fontSize: 15 },
   actions: { gap: 12, marginTop: 12, alignSelf: 'stretch' },
 });

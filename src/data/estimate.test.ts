@@ -32,30 +32,30 @@ afterEach(() => {
 describe('requestEstimate', () => {
   it('returns the filling and assumptions on a found estimate', async () => {
     const mock = mockFetch(async () => reply(200, found));
-    const result = await requestEstimate({ note: 'eggs on toast' }, new AbortController().signal);
+    const result = await requestEstimate({ photos: [], note: 'eggs on toast' }, new AbortController().signal);
     expect(result).toEqual({
       filling: { name: 'Eggs on toast', barcode: null, macros: { carbs: 40, protein: 32, fat: 24 }, grams: 310 },
       assumptions: '2 eggs, 1 slice',
     });
     const [url, init] = mock.mock.calls[0];
     expect(url).toBe('https://backend.example.com/estimate');
-    expect(init).toMatchObject({ method: 'POST', headers: { Authorization: 'Bearer secret' }, body: JSON.stringify({ note: 'eggs on toast' }) });
+    expect(init).toMatchObject({ method: 'POST', headers: { Authorization: 'Bearer secret' }, body: JSON.stringify({ photos: [], note: 'eggs on toast' }) });
   });
 
   it('keeps grams null when the estimate has none', async () => {
     mockFetch(async () => reply(200, { ...found, grams: null }));
-    const result = await requestEstimate({ note: 'x' }, new AbortController().signal);
+    const result = await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal);
     expect(result).toMatchObject({ filling: { grams: null } });
   });
 
   it('says no-food when nothing was found', async () => {
     mockFetch(async () => reply(200, { found: false }));
-    expect(await requestEstimate({ note: 'x' }, new AbortController().signal)).toBe('no-food');
+    expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('no-food');
   });
 
   it('says no-connection when fetch rejects', async () => {
     mockFetch(async () => Promise.reject(new TypeError('Network request failed')));
-    expect(await requestEstimate({ note: 'x' }, new AbortController().signal)).toBe('no-connection');
+    expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('no-connection');
   });
 
   it.each([
@@ -64,20 +64,20 @@ describe('requestEstimate', () => {
     ['a wrongly shaped 200', reply(200, { found: true, name: 'X', carbs: 'lots' })],
   ])('fails on %s', async (_, response) => {
     mockFetch(async () => response);
-    expect(await requestEstimate({ note: 'x' }, new AbortController().signal)).toBe('failed');
+    expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('failed');
   });
 
   it('fails when the variables are missing', async () => {
     delete process.env.EXPO_PUBLIC_BACKEND_SECRET;
     const mock = mockFetch(async () => reply(200, found));
-    expect(await requestEstimate({ note: 'x' }, new AbortController().signal)).toBe('failed');
+    expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('failed');
     expect(mock).not.toHaveBeenCalled();
   });
 
   it('is canceled when the caller aborts before the response', async () => {
     mockFetch((init) => rejectOnAbort(init.signal));
     const caller = new AbortController();
-    const pending = requestEstimate({ note: 'x' }, caller.signal);
+    const pending = requestEstimate({ photos: [], note: 'x' }, caller.signal);
     caller.abort();
     expect(await pending).toBe('canceled');
   });
@@ -85,13 +85,13 @@ describe('requestEstimate', () => {
   it('is canceled when the caller aborts after the response has begun', async () => {
     const caller = new AbortController();
     mockFetch(async () => ({ status: 200, ok: true, json: async () => { caller.abort(); return found; } }) as Response);
-    expect(await requestEstimate({ note: 'x' }, caller.signal)).toBe('canceled');
+    expect(await requestEstimate({ photos: [], note: 'x' }, caller.signal)).toBe('canceled');
   });
 
   it('fails after 60 seconds', async () => {
     jest.useFakeTimers();
     mockFetch((init) => rejectOnAbort(init.signal));
-    const pending = requestEstimate({ note: 'x' }, new AbortController().signal);
+    const pending = requestEstimate({ photos: [], note: 'x' }, new AbortController().signal);
     await jest.advanceTimersByTimeAsync(60000);
     expect(await pending).toBe('failed');
   });

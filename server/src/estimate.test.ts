@@ -47,7 +47,7 @@ test('parseEstimate rejects bad answers', () => {
   assert.equal(parseEstimate(message({ ...good, name: '  ' })), null);
 });
 
-test('estimate sends model, effort, and an image block only with a photo', async () => {
+test('estimate sends model, effort, and one image block per photo', async () => {
   const calls: Anthropic.MessageCreateParamsNonStreaming[] = [];
   const client = {
     messages: {
@@ -58,9 +58,9 @@ test('estimate sends model, effort, and an image block only with a photo', async
     },
   } as unknown as Anthropic;
 
-  await estimate({ note: 'lean over' }, client);
-  await estimate({ photo: 'AAAA' }, client);
-  await estimate({ note: 'x' }, client, 'other-model');
+  await estimate({ photos: [], note: 'lean over' }, client);
+  await estimate({ photos: ['AAAA', 'BBBB'] }, client);
+  await estimate({ photos: [], note: 'x' }, client, 'other-model');
 
   const blocks = (i: number) => (calls[i].messages[0].content as Anthropic.ContentBlockParam[]).map((b) => b.type);
   assert.equal(calls[0].model, 'claude-opus-5-5');
@@ -69,7 +69,13 @@ test('estimate sends model, effort, and an image block only with a photo', async
   assert.equal(calls[0].output_config?.format?.type, 'json_schema');
   assert.deepEqual(calls[0].messages[0].content, [{ type: 'text', text: 'lean over' }]);
   assert.deepEqual(blocks(0), ['text']);
-  assert.deepEqual(blocks(1), ['image', 'text']);
-  const image = (calls[1].messages[0].content as Anthropic.ImageBlockParam[])[0];
-  assert.equal((image.source as Anthropic.Base64ImageSource).media_type, 'image/jpeg');
+  assert.deepEqual(blocks(1), ['image', 'image', 'text']);
+  const images = (calls[1].messages[0].content as Anthropic.ImageBlockParam[]).slice(0, 2);
+  assert.deepEqual(
+    images.map((image) => image.source),
+    [
+      { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' },
+      { type: 'base64', media_type: 'image/jpeg', data: 'BBBB' },
+    ],
+  );
 });

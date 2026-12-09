@@ -23,7 +23,7 @@ function parseEstimate(payload: unknown): Estimated | 'no-food' | null {
 }
 
 export async function requestEstimate(
-  input: { photo?: string; note?: string },
+  input: { photos: string[]; note?: string },
   signal: AbortSignal,
 ): Promise<Estimated | 'no-food' | 'no-connection' | 'failed' | 'canceled'> {
   const controller = new AbortController();

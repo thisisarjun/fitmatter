@@ -3,6 +3,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { estimate } from './estimate.ts';
 import { readLog, saveChanges } from './log.ts';
 
+const MAX_PHOTOS = 4;
+
 export type Env = { APP_SECRET?: string; ANTHROPIC_API_KEY: string; MODEL?: string; DB: D1Database };
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
@@ -16,18 +18,21 @@ export async function handle(request: Request, env: Env, client: Anthropic): Pro
   if (route === 'POST /changes') return saveChanges(request, env.DB);
   if (route === 'GET /log') return readLog(env.DB);
   if (route !== 'POST /estimate') return new Response('Not found', { status: 404 });
-  let body: { photo?: unknown; note?: unknown };
+  let body: { photos?: unknown; note?: unknown };
   try {
     body = await request.json();
   } catch {
     return new Response('Bad request', { status: 400 });
   }
-  const photo = typeof body?.photo === 'string' ? body.photo : undefined;
+  const photos = body?.photos ?? [];
+  if (!Array.isArray(photos) || photos.length > MAX_PHOTOS || !photos.every((p) => typeof p === 'string' && p !== '')) {
+    return new Response('Bad request', { status: 400 });
+  }
   const note = typeof body?.note === 'string' ? body.note.trim() : undefined;
-  if (!photo && !note) return new Response('Bad request', { status: 400 });
+  if (photos.length === 0 && !note) return new Response('Bad request', { status: 400 });
 
   try {
-    const result = await estimate({ photo, note }, client, env.MODEL || undefined);
+    const result = await estimate({ photos, note }, client, env.MODEL || undefined);
     if (result) return Response.json(result);
   } catch (error) {
     const status = (error as { status?: number }).status;

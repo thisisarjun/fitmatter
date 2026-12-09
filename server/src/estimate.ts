@@ -10,9 +10,11 @@ export type Estimate = {
   assumptions: string;
 };
 
-const SYSTEM = `Estimate the macros of the food the user is eating, from a photo, a note, or both.
+const SYSTEM = `Estimate the macros of the food the user is eating, from photos, a note, or both.
 
 - Estimate the edible portion shown or described, as one combined total.
+- Several photos may show one dish from different angles or different parts of
+  one meal. Count each food once, never twice across photos.
 - The note overrides the photo. Use any weight, per-100g figure, ingredient or
   omission it gives exactly as written.
 - Judge portion size from the plate, cutlery, hands and packaging.
@@ -65,14 +67,14 @@ export function parseEstimate(message: Anthropic.Message): Estimate | null {
 }
 
 export async function estimate(
-  input: { photo?: string; note?: string },
+  input: { photos: string[]; note?: string },
   client: Anthropic,
   model = 'claude-opus-5-5',
 ): Promise<Estimate | null> {
-  const content: Anthropic.ContentBlockParam[] = [];
-  if (input.photo) {
-    content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: input.photo } });
-  }
+  const content: Anthropic.ContentBlockParam[] = input.photos.map((data) => ({
+    type: 'image',
+    source: { type: 'base64', media_type: 'image/jpeg', data },
+  }));
   content.push({ type: 'text', text: input.note?.trim() || 'Estimate this food.' });
   const message = await client.messages.create({
     model,
