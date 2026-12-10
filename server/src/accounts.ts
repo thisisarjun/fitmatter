@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
-export const LEGACY_USER = 0;
+// The app's shared secret: may estimate, has no food log.
+export const GUEST = 0;
 const ITERATIONS = 100_000;
 const MIN_PASSWORD = 8;
 
@@ -72,10 +73,10 @@ function bearer(request: Request): string {
   return header.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';
 }
 
-export async function userFor(request: Request, db: D1Database, legacySecret: string | undefined): Promise<number | null> {
+export async function userFor(request: Request, db: D1Database, appSecret: string | undefined): Promise<number | null> {
   const token = bearer(request);
   if (!token) return null;
-  if (legacySecret && timingSafeEqual(Buffer.from(sha256(token)), Buffer.from(sha256(legacySecret)))) return LEGACY_USER;
+  if (appSecret && timingSafeEqual(Buffer.from(sha256(token)), Buffer.from(sha256(appSecret)))) return GUEST;
   const session = await db.prepare('SELECT user_id AS userId FROM sessions WHERE token_hash = ?').bind(sha256(token)).first<{ userId: number }>();
   return session?.userId ?? null;
 }

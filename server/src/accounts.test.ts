@@ -55,7 +55,7 @@ test('sign-in needs the right password and an existing email', async () => {
   assert.equal((await send('POST', '/signin', john)).status, 401);
 });
 
-test('each person sees only their own log, and the old shared log stays apart', async () => {
+test('each person sees only their own log', async () => {
   const { send, tokenOf, log } = setup();
   const janeToken = await tokenOf(await send('POST', '/signup', jane));
   const johnToken = await tokenOf(await send('POST', '/signup', john));
@@ -63,11 +63,9 @@ test('each person sees only their own log, and the old shared log stays apart', 
 
   await send('POST', '/changes', { entries: [toast], deleted: [], goal }, janeToken);
   await send('POST', '/changes', { entries: [{ ...toast, name: 'Rice' }], deleted: [] }, johnToken);
-  await send('POST', '/changes', { entries: [], deleted: ['u-1'] }, 'shh');
 
   assert.deepEqual(await log(janeToken), { entries: [toast], goal });
   assert.deepEqual(await log(johnToken), { entries: [{ ...toast, name: 'Rice' }], goal: null });
-  assert.deepEqual(await log('shh'), { entries: [], goal: null });
 });
 
 test('sign-out ends that session only', async () => {

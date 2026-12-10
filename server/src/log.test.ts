@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import type Anthropic from '@anthropic-ai/sdk';
 import { handle } from './index.ts';
@@ -18,10 +19,12 @@ const toast = {
 };
 const goal = { calories: 1500, carbs: null, protein: null, fat: null };
 
-function setup() {
+async function setup() {
   const DB = openTestD1();
+  await DB.prepare("INSERT INTO users (id, email, password_hash, password_salt, created_at) VALUES (1, 'jane@example.com', '', '', 0)").run();
+  await DB.prepare('INSERT INTO sessions (token_hash, user_id, created_at) VALUES (?, 1, 0)').bind(createHash('sha256').update('tok').digest('hex')).run();
   const env = { APP_SECRET: 'shh', ANTHROPIC_API_KEY: 'key', DB };
-  const send = (path: string, body?: unknown, auth = 'Bearer shh') => {
+  const send = (path: string, body?: unknown, auth = 'Bearer tok') => {
     const headers: Record<string, string> = auth ? { Authorization: auth } : {};
     const request =
       body === undefined
@@ -39,7 +42,7 @@ function setup() {
 }
 
 test('upload then /log returns the same entry and goal; twice leaves one row', async () => {
-  const { send, log, rows } = setup();
+  const { send, log, rows } = await setup();
   assert.equal((await send('/changes', { entries: [toast], deleted: [], goal })).status, 204);
   assert.equal((await send('/changes', { entries: [toast], deleted: [], goal })).status, 204);
   assert.deepEqual(await log(), { entries: [toast], goal });
@@ -47,7 +50,7 @@ test('upload then /log returns the same entry and goal; twice leaves one row', a
 });
 
 test('editing replaces the fields', async () => {
-  const { send, log } = setup();
+  const { send, log } = await setup();
   await send('/changes', { entries: [toast], deleted: [] });
   const edited = { ...toast, name: 'Bagel', barcode: '123', grams: null, macros: { carbs: 1, protein: 2, fat: 3 } };
   await send('/changes', { entries: [edited], deleted: [] });
@@ -55,21 +58,21 @@ test('editing replaces the fields', async () => {
 });
 
 test('keeps typed Calories and blank Macros', async () => {
-  const { send, log } = setup();
+  const { send, log } = await setup();
   const snack = { ...toast, calories: 250, macros: { carbs: null, protein: null, fat: null } };
   assert.equal((await send('/changes', { entries: [snack], deleted: [] })).status, 204);
   assert.deepEqual((await log()).entries, [snack]);
 });
 
 test('an upload from an app without Calories still saves', async () => {
-  const { send, log } = setup();
+  const { send, log } = await setup();
   const { calories, ...old } = toast;
   assert.equal((await send('/changes', { entries: [old], deleted: [] })).status, 204);
   assert.deepEqual((await log()).entries, [toast]);
 });
 
 test('deleting hides the entry but keeps the row', async () => {
-  const { send, log, rows } = setup();
+  const { send, log, rows } = await setup();
   await send('/changes', { entries: [toast], deleted: [] });
   await send('/changes', { entries: [], deleted: ['u-1'] });
   assert.deepEqual((await log()).entries, []);
@@ -77,7 +80,7 @@ test('deleting hides the entry but keeps the row', async () => {
 });
 
 test('upload, delete, then the same upload again stays deleted', async () => {
-  const { send, log } = setup();
+  const { send, log } = await setup();
   await send('/changes', { entries: [toast], deleted: [] });
   await send('/changes', { entries: [], deleted: ['u-1'] });
   await send('/changes', { entries: [toast], deleted: [] });
@@ -85,7 +88,7 @@ test('upload, delete, then the same upload again stays deleted', async () => {
 });
 
 test('deleting an unseen uid blocks a later upload', async () => {
-  const { send, log, rows } = setup();
+  const { send, log, rows } = await setup();
   await send('/changes', { entries: [], deleted: ['u-1'] });
   assert.deepEqual(await rows(), [{ uid: 'u-1', deleted: 1 }]);
   await send('/changes', { entries: [toast], deleted: [] });
@@ -93,13 +96,13 @@ test('deleting an unseen uid blocks a later upload', async () => {
 });
 
 test('a uid in both entries and deleted ends up deleted', async () => {
-  const { send, log } = setup();
+  const { send, log } = await setup();
   await send('/changes', { entries: [toast], deleted: ['u-1'] });
   assert.deepEqual((await log()).entries, []);
 });
 
 test('missing goal keeps it, null clears it', async () => {
-  const { send, log } = setup();
+  const { send, log } = await setup();
   await send('/changes', { entries: [], deleted: [], goal });
   await send('/changes', { entries: [], deleted: [] });
   assert.deepEqual((await log()).goal, goal);
@@ -108,13 +111,13 @@ test('missing goal keeps it, null clears it', async () => {
 });
 
 test('a goal with only Macros, from an older app, gets its Calories', async () => {
-  const { send, log } = setup();
+  const { send, log } = await setup();
   await send('/changes', { entries: [], deleted: [], goal: { carbs: 200, protein: 150, fat: 70 } });
   assert.deepEqual((await log()).goal, { calories: 2030, carbs: 200, protein: 150, fat: 70 });
 });
 
 test('/log lists live entries by created_at, ties by insertion', async () => {
-  const { send, log } = setup();
+  const { send, log } = await setup();
   const a = { ...toast, uid: 'a', createdAt: 5 };
   const b = { ...toast, uid: 'b', createdAt: 5 };
   const c = { ...toast, uid: 'c', createdAt: 1 };
@@ -123,7 +126,7 @@ test('/log lists live entries by created_at, ties by insertion', async () => {
 });
 
 test('one bad entry or any wrong shape is 400 and nothing is saved', async () => {
-  const { send, log, rows } = setup();
+  const { send, log, rows } = await setup();
   const bad = [
     { entries: [toast, { ...toast, uid: 'u-2', meal: 'brunch' }], deleted: [] },
     { entries: [{ ...toast, uid: '  ' }], deleted: [] },
@@ -146,9 +149,11 @@ test('one bad entry or any wrong shape is 400 and nothing is saved', async () =>
   assert.deepEqual(await log(), { entries: [], goal: null });
 });
 
-test('both routes need the secret', async () => {
-  const { send } = setup();
+test('both routes need a signed-in session, the app secret is not enough', async () => {
+  const { send } = await setup();
   assert.equal((await send('/log', undefined, '')).status, 401);
   assert.equal((await send('/changes', { entries: [], deleted: [] }, '')).status, 401);
   assert.equal((await send('/log', undefined, 'Bearer nope')).status, 401);
+  assert.equal((await send('/log', undefined, 'Bearer shh')).status, 401);
+  assert.equal((await send('/changes', { entries: [], deleted: [] }, 'Bearer shh')).status, 401);
 });

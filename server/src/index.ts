@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { signIn, signOut, signUp, userFor } from './accounts.ts';
+import { GUEST, signIn, signOut, signUp, userFor } from './accounts.ts';
 import { estimate } from './estimate.ts';
 import { readLog, saveChanges } from './log.ts';
 
@@ -14,7 +14,10 @@ export async function handle(request: Request, env: Env, client: Anthropic): Pro
   if (route === 'POST /signout') return signOut(request, env.DB);
 
   const userId = await userFor(request, env.DB, env.APP_SECRET);
-  if (userId === null) return new Response('Unauthorized', { status: 401 });
+  const hasLog = userId !== null && userId !== GUEST;
+  if (userId === null || (!hasLog && (route === 'POST /changes' || route === 'GET /log'))) {
+    return new Response('Unauthorized', { status: 401 });
+  }
   if (route === 'POST /changes') return saveChanges(request, env.DB, userId);
   if (route === 'GET /log') return readLog(env.DB, userId);
   if (route !== 'POST /estimate') return new Response('Not found', { status: 404 });
