@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { DayBar } from '../components/DayBar';
 import { FoodRow } from '../components/FoodRow';
+import { getAccount } from '../data/account';
 import { Entry, copyMeal, deleteEntry, getEntries, getGoal, getLoggedDays } from '../data/db';
 import { sync } from '../data/sync';
 import { MacroRing } from '../components/MacroRing';
@@ -18,10 +19,12 @@ type Props = {
   onAdd: (meal: Meal) => void;
   onOpen: (entry: Entry) => void;
   onGoal: (goal: Goal | null) => void;
+  onAccount: () => void;
 };
 
-export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal }: Props) {
+export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal, onAccount }: Props) {
   const theme = useTheme();
+  const [email, setEmail] = useState<string | null | undefined>(undefined);
   const [loaded, setLoaded] = useState<{ day: string; entries: Entry[] } | null>(null);
   const [streakDays, setStreakDays] = useState(0);
   const [goal, setGoal] = useState<Goal | null>(null);
@@ -31,6 +34,10 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal }: Props) 
   const [copyError, setCopyError] = useState(false);
   const [changes, setChanges] = useState(0);
   const inFlight = useRef(false);
+
+  useEffect(() => {
+    getAccount().then((account) => setEmail(account?.email ?? null), () => setEmail(null));
+  }, []);
 
   useEffect(() => {
     setCopyError(false);
@@ -100,11 +107,23 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal }: Props) 
     <View>
       <View style={styles.titleRow}>
         <DayBar day={day} today={today} onChange={onDay} />
-        {day === today && (
-          <View style={[styles.pill, { backgroundColor: theme.surface }]}>
-            <Text style={[styles.pillText, { color: theme.text }]}>{streakDays}-day Streak</Text>
-          </View>
-        )}
+        <View style={styles.titleEnd}>
+          {day === today && (
+            <View style={[styles.pill, { backgroundColor: theme.surface }]}>
+              <Text style={[styles.pillText, { color: theme.text }]}>{streakDays}-day Streak</Text>
+            </View>
+          )}
+          {email === null && (
+            <Pressable accessibilityRole="button" style={[styles.signIn, { backgroundColor: theme.accent }]} onPress={onAccount}>
+              <Text style={[styles.pillText, { color: theme.onAccent }]}>Sign in</Text>
+            </Pressable>
+          )}
+          {email && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Account" style={[styles.avatar, { backgroundColor: theme.surface }]} onPress={onAccount}>
+              <Text style={[styles.pillText, { color: theme.text }]}>{email[0].toUpperCase()}</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
       <MacroRing total={total} kcal={Math.round(totalCalories(entries))} goalKcal={goal ? Math.round(goal.calories) : null} onPress={() => goalLoaded && onGoal(goal)} />
       {goalLoaded && !goal && (
@@ -196,7 +215,10 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   listContent: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16 },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 24 },
+  titleEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  signIn: { minHeight: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center' },
+  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   pillText: { fontSize: 15, fontWeight: '600' },
   totals: { flexDirection: 'row', gap: 16, marginTop: 24 },
   total: { flex: 1, alignItems: 'center' },

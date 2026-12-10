@@ -16,9 +16,10 @@ type Props = {
   onAdd: (meal: Meal) => void;
   onOpen: (entry: Entry) => void;
   onGoal: (goal: Goal | null) => void;
+  onAccount: () => void;
 };
 
-export function Dashboards({ day, today, onDay, onAdd, onOpen, onGoal }: Props) {
+export function Dashboards({ day, today, onDay, onAdd, onOpen, onGoal, onAccount }: Props) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const [restores, setRestores] = useState(0);
@@ -35,7 +36,7 @@ export function Dashboards({ day, today, onDay, onAdd, onOpen, onGoal }: Props) 
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.pager}>
         <View style={{ width }}>
-          <HomeScreen key={restores} day={day} today={today} onDay={onDay} onAdd={onAdd} onOpen={onOpen} onGoal={onGoal} />
+          <HomeScreen key={restores} day={day} today={today} onDay={onDay} onAdd={onAdd} onOpen={onOpen} onGoal={onGoal} onAccount={onAccount} />
         </View>
         <View style={{ width }}>
           <WeekScreen key={restores} onRestored={() => setRestores((n) => n + 1)} />

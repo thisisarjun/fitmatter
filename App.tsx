@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AccountScreen } from './src/screens/AccountScreen';
 import { AddScreen } from './src/screens/AddScreen';
 import { Dashboards } from './src/screens/Dashboards';
 import { Entry } from './src/data/db';
@@ -11,7 +12,7 @@ import { Goal } from './src/logic/goal';
 import { Meal } from './src/logic/meals';
 import { useDay } from './src/useDay';
 
-type Screen = { name: 'home' } | { name: 'add'; day: string; meal: Meal } | { name: 'logged'; entry: Entry } | { name: 'goal'; goal: Goal | null };
+type Screen = { name: 'home' } | { name: 'add'; day: string; meal: Meal } | { name: 'logged'; entry: Entry } | { name: 'goal'; goal: Goal | null } | { name: 'account' };
 
 export default function App() {
   const { day, today, setDay } = useDay();
@@ -28,8 +29,10 @@ export default function App() {
           onAdd={(meal) => setScreen({ name: 'add', day, meal })}
           onOpen={(entry) => setScreen({ name: 'logged', entry })}
           onGoal={(goal) => setScreen({ name: 'goal', goal })}
+          onAccount={() => setScreen({ name: 'account' })}
         />
       )}
+      {screen.name === 'account' && <AccountScreen onDone={home} />}
       {screen.name === 'goal' && <GoalScreen goal={screen.goal} onCancel={home} onDone={home} />}
       {screen.name === 'add' && <AddScreen day={screen.day} meal={screen.meal} onDone={home} />}
       {screen.name === 'logged' && (
