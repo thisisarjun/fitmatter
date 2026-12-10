@@ -1,4 +1,4 @@
-import { weekDays, weekSummary } from './week';
+import { weekBack, weekDays, weekRange, weekSummary } from './week';
 
 const macros = { carbs: 20, protein: 10, fat: 5 };
 const zero = { carbs: 0, protein: 0, fat: 0 };
@@ -39,7 +39,7 @@ describe('weekSummary', () => {
   const now = new Date(2026, 2, 10, 12).getTime();
 
   test('divides the average by Logged days, not seven', () => {
-    const { kcal, average } = weekSummary(
+    const { kcal, average, loggedDays } = weekSummary(
       [
         { day: '2026-03-09', macros, calories: null },
         { day: '2026-03-11', macros, calories: null },
@@ -48,6 +48,7 @@ describe('weekSummary', () => {
     );
     expect(kcal).toEqual([165, 0, 165, 0, 0, 0, 0]);
     expect(average).toEqual({ kcal: 165, ...macros });
+    expect(loggedDays).toBe(2);
   });
 
   test('counts two Entries on one day as one Logged day', () => {
@@ -102,5 +103,36 @@ describe('weekSummary', () => {
       now,
     );
     expect(average).toEqual({ kcal: 82.5, carbs: 10, protein: 5, fat: 2.5 });
+  });
+});
+
+describe('weekBack', () => {
+  test('stays in this week at 0 and steps whole weeks back', () => {
+    const now = new Date(2026, 11, 10, 8).getTime();
+    expect(weekDays(weekBack(now, 0))[0]).toEqual(new Date(2026, 11, 7));
+    expect(weekDays(weekBack(now, 1))[0]).toEqual(new Date(2026, 10, 30));
+    expect(weekDays(weekBack(now, 3))[0]).toEqual(new Date(2026, 10, 16));
+  });
+
+  test('lands on the right Monday across a clock change, just after midnight', () => {
+    const now = new Date(2026, 10, 2, 0, 30).getTime();
+    expect(weekDays(weekBack(now, 1))[0]).toEqual(new Date(2026, 9, 26));
+  });
+});
+
+describe('weekRange', () => {
+  test('names the first and last day', () => {
+    expect(weekRange(new Date(2026, 11, 10, 12).getTime())).toBe('7 Dec – 13 Dec');
+    expect(weekRange(new Date(2026, 11, 30, 12).getTime())).toBe('28 Dec – 3 Jan');
+  });
+});
+
+describe('weekSummary macros per day', () => {
+  test('adds up each day and leaves empty days at zero', () => {
+    const now = new Date(2026, 2, 10, 12).getTime();
+    const snack = { day: '2026-03-10', macros: { carbs: null, protein: 3, fat: null }, calories: 250 };
+    const { macros: perDay } = weekSummary([{ day: '2026-03-10', macros, calories: null }, snack], now);
+    expect(perDay[0]).toEqual(zero);
+    expect(perDay[1]).toEqual({ carbs: 20, protein: 13, fat: 5 });
   });
 });

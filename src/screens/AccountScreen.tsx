@@ -161,7 +161,8 @@ export function AccountScreen({ onDone }: Props) {
     );
   }
 
-  const title = account ? 'Account' : kind === 'signin' ? 'Sign in' : 'Create account';
+  let title = kind === 'signin' ? 'Sign in' : 'Create account';
+  if (account) title = 'Account';
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
