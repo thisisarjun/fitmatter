@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { applyAppearance, savedAppearance } from './src/data/appearance';
+import { loadAppearance } from './src/data/appearance';
 import { AccountScreen } from './src/screens/AccountScreen';
 import { AddScreen } from './src/screens/AddScreen';
 import { Dashboards } from './src/screens/Dashboards';
@@ -15,7 +15,7 @@ import { useDay } from './src/useDay';
 
 type Screen = { name: 'home' } | { name: 'add'; day: string; meal: Meal } | { name: 'logged'; entry: Entry } | { name: 'goal'; goal: Goal | null } | { name: 'account' };
 
-applyAppearance(savedAppearance());
+loadAppearance();
 
 export default function App() {
   const { day, today, setDay } = useDay();

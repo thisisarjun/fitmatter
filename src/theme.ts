@@ -1,4 +1,5 @@
 import { useColorScheme } from 'react-native';
+import { useAppearance } from './data/appearance';
 
 const light = {
   background: '#FFFFFF',
@@ -16,7 +17,9 @@ const light = {
   fat: '#B8508A',
 };
 
-const dark: typeof light = {
+export type Theme = typeof light;
+
+const dark: Theme = {
   background: '#000000',
   surface: '#1C1C1E',
   text: '#F5F5F7',
@@ -32,8 +35,75 @@ const dark: typeof light = {
   fat: '#E58AB8',
 };
 
-export type Theme = typeof light;
+const midnight: Theme = {
+  background: '#0E1726',
+  surface: '#18233A',
+  text: '#EAF0FF',
+  textMuted: '#93A1BD',
+  border: '#223150',
+  accent: '#EAF0FF',
+  onAccent: '#0E1726',
+  danger: '#FF6961',
+  destructive: '#C62828',
+  onDestructive: '#FFFFFF',
+  carbs: '#F5B841',
+  protein: '#5EC8FF',
+  fat: '#FF8FB8',
+};
+
+const matcha: Theme = {
+  background: '#F3F0E6',
+  surface: '#E6E1D0',
+  text: '#1E2A1E',
+  textMuted: '#5E6857',
+  border: '#DDD7C3',
+  accent: '#2F5D3A',
+  onAccent: '#F3F0E6',
+  danger: '#B3261E',
+  destructive: '#B3261E',
+  onDestructive: '#FFFFFF',
+  carbs: '#9A5B00',
+  protein: '#1F64A0',
+  fat: '#A3417A',
+};
+
+const ember: Theme = {
+  background: '#1A1311',
+  surface: '#2A1F1C',
+  text: '#FBEDE6',
+  textMuted: '#BFA79D',
+  border: '#3A2B26',
+  accent: '#FF6B57',
+  onAccent: '#1A1311',
+  danger: '#FF8A80',
+  destructive: '#C62828',
+  onDestructive: '#FFFFFF',
+  carbs: '#FFC15E',
+  protein: '#7FD3E8',
+  fat: '#F48FB1',
+};
+
+const lavender: Theme = {
+  background: '#F6F4FF',
+  surface: '#E9E5FB',
+  text: '#1D1A2E',
+  textMuted: '#625C7A',
+  border: '#DEDAF3',
+  accent: '#5141C9',
+  onAccent: '#FFFFFF',
+  danger: '#B3261E',
+  destructive: '#B3261E',
+  onDestructive: '#FFFFFF',
+  carbs: '#94560A',
+  protein: '#0068A6',
+  fat: '#A8457F',
+};
+
+export const THEMES = { light, dark, midnight, matcha, ember, lavender };
 
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? dark : light;
+  const scheme = useColorScheme();
+  const choice = useAppearance();
+  if (choice === 'system') return scheme === 'dark' ? dark : light;
+  return THEMES[choice];
 }

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { Account, authenticate, forgetAccount, getAccount } from '../data/account';
-import { AppearanceChoice, chooseAppearance, savedAppearance } from '../data/appearance';
+import { APPEARANCES, chooseAppearance, useAppearance } from '../data/appearance';
 import { getBackupStatus, readBackup, resetWaiting, restoreCloud, wipe } from '../data/db';
 import { downloadLog, lastResult, onSync, sync } from '../data/sync';
 import { firstSignIn } from '../logic/account';
@@ -13,12 +13,6 @@ import { useTheme } from '../theme';
 import { confirmReplace, count } from './BackupActions';
 
 type Props = { onDone: () => void };
-
-const APPEARANCES: { choice: AppearanceChoice; label: string }[] = [
-  { choice: 'system', label: 'System' },
-  { choice: 'light', label: 'Light' },
-  { choice: 'dark', label: 'Dark' },
-];
 
 const signInErrors = {
   wrong: 'Wrong email or password',
@@ -37,7 +31,7 @@ export function AccountScreen({ onDone }: Props) {
   const [notSetUp, setNotSetUp] = useState(false);
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
   const [kind, setKind] = useState<'signin' | 'signup'>('signin');
-  const [appearance, setAppearance] = useState(savedAppearance);
+  const appearance = useAppearance();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const inFlight = useRef(false);
@@ -218,7 +212,7 @@ export function AccountScreen({ onDone }: Props) {
         {account !== undefined && (
           <>
             <Text accessibilityRole="header" style={[styles.heading, { color: theme.textMuted }]}>Appearance</Text>
-            <View accessibilityRole="radiogroup" style={[styles.segments, { backgroundColor: theme.surface }]}>
+            <View accessibilityRole="radiogroup" style={styles.segments}>
               {APPEARANCES.map(({ choice, label }) => {
                 const on = appearance === choice;
                 return (
@@ -226,11 +220,8 @@ export function AccountScreen({ onDone }: Props) {
                     key={choice}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
-                    style={[styles.segment, on && { backgroundColor: theme.accent }]}
-                    onPress={() => {
-                      setAppearance(choice);
-                      chooseAppearance(choice);
-                    }}
+                    style={[styles.segment, { backgroundColor: on ? theme.accent : theme.surface }]}
+                    onPress={() => chooseAppearance(choice)}
                   >
                     <Text style={[styles.segmentText, { color: on ? theme.onAccent : theme.text }]}>{label}</Text>
                   </Pressable>
@@ -255,7 +246,7 @@ const styles = StyleSheet.create({
   linkText: { fontSize: 17, fontWeight: '600', textDecorationLine: 'underline' },
   error: { fontSize: 15 },
   heading: { fontSize: 13, fontWeight: '600', marginTop: 20 },
-  segments: { flexDirection: 'row', borderRadius: 22, padding: 4 },
-  segment: { flex: 1, minHeight: 40, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  segments: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  segment: { minHeight: 44, borderRadius: 22, paddingHorizontal: 18, justifyContent: 'center' },
   segmentText: { fontSize: 15, fontWeight: '600' },
 });
