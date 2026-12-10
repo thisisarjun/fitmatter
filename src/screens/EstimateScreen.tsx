@@ -93,6 +93,8 @@ export function EstimateScreen({ photos, note, startNow, onPhotos, onNote, onEst
         <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
           Estimate food
         </Text>
+        <Field label="What did you eat?" value={note} keyboardType="default" onChangeText={onNote} />
+        <Text style={[styles.hint, { color: theme.textMuted }]}>Describe it, add photos, or both.</Text>
         {photos.length > 0 && (
           <View style={styles.photos}>
             {photos.map((photo, index) => (
@@ -121,7 +123,6 @@ export function EstimateScreen({ photos, note, startNow, onPhotos, onNote, onEst
             <Button title={photos.length ? 'Choose another photo' : 'Choose photo'} variant="secondary" disabled={picking} onPress={() => pick(choosePhoto)} />
           </>
         )}
-        <Field label="Note (optional)" value={note} keyboardType="default" onChangeText={onNote} />
         {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
         <View style={styles.actions}>
           <Button title="Estimate" disabled={picking || (photos.length === 0 && note.trim() === '')} onPress={estimate} />

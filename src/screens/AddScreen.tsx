@@ -111,7 +111,7 @@ export function AddScreen({ day, meal, onDone }: Props) {
         />
         <View style={styles.buttons}>
           <View style={styles.grow}>
-            <Button title="Photo" variant="secondary" onPress={() => setMode({ name: 'estimate', startNow: false })} />
+            <Button title="Estimate" variant="secondary" onPress={() => setMode({ name: 'estimate', startNow: false })} />
           </View>
           <View style={styles.grow}>
             <Button title="Scan" variant="secondary" onPress={() => setMode({ name: 'scan' })} />
