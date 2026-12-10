@@ -1,7 +1,7 @@
 import { requestEstimate } from './estimate';
 
 const found = { found: true, name: 'Eggs on toast', carbs: 40, protein: 32, fat: 24, grams: 310, assumptions: '2 eggs, 1 slice' };
-const original = { fetch: global.fetch, url: process.env.EXPO_PUBLIC_BACKEND_URL };
+const original = { fetch: global.fetch, url: process.env.EXPO_PUBLIC_BACKEND_URL, secret: process.env.EXPO_PUBLIC_BACKEND_SECRET };
 
 function reply(status: number, body: unknown) {
   return { status, ok: status === 200, json: async () => body } as Response;
@@ -22,6 +22,7 @@ function rejectOnAbort(signal: AbortSignal | null | undefined): Promise<never> {
 
 beforeEach(() => {
   process.env.EXPO_PUBLIC_BACKEND_URL = 'https://backend.example.com';
+  process.env.EXPO_PUBLIC_BACKEND_SECRET = 'app-secret';
   require('expo-secure-store').setItemAsync('session-token', 'secret');
 });
 
@@ -29,6 +30,7 @@ afterEach(() => {
   jest.useRealTimers();
   global.fetch = original.fetch;
   process.env.EXPO_PUBLIC_BACKEND_URL = original.url;
+  process.env.EXPO_PUBLIC_BACKEND_SECRET = original.secret;
 });
 
 describe('requestEstimate', () => {
@@ -60,11 +62,19 @@ describe('requestEstimate', () => {
     expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('no-connection');
   });
 
-  it('is signed-out on a 401 or without a session', async () => {
-    mockFetch(async () => reply(401, {}));
-    expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('signed-out');
+  it('works signed out, using the app secret', async () => {
     await require('expo-secure-store').deleteItemAsync('session-token');
-    expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('signed-out');
+    const mock = mockFetch(async () => reply(200, found));
+    expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toMatchObject({ filling: { name: 'Eggs on toast' } });
+    expect(mock.mock.calls[0][1]).toMatchObject({ headers: { Authorization: 'Bearer app-secret' } });
+  });
+
+  it('fails on a 401, or signed out without an app secret', async () => {
+    mockFetch(async () => reply(401, {}));
+    expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('failed');
+    await require('expo-secure-store').deleteItemAsync('session-token');
+    delete process.env.EXPO_PUBLIC_BACKEND_SECRET;
+    expect(await requestEstimate({ photos: [], note: 'x' }, new AbortController().signal)).toBe('failed');
   });
 
   it.each([

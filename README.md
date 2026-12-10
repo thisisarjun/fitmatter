@@ -52,7 +52,7 @@ npm test
 | Variable | What it is |
 |---|---|
 | `EXPO_PUBLIC_BACKEND_URL` | URL of your deployed Worker |
-| `EXPO_PUBLIC_BACKEND_SECRET` | Shared secret, same as the Worker's `APP_SECRET` |
+| `EXPO_PUBLIC_BACKEND_SECRET` | Same as the Worker's `APP_SECRET`. Lets Estimate work signed out |
 
 **Server** (`server/`)
 

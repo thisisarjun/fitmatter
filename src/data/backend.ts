@@ -6,13 +6,14 @@ export const TOKEN_KEY = 'session-token';
 
 export async function callBackend(
   path: string,
-  init: { method: 'GET' | 'POST'; body?: unknown; signal: AbortSignal; signedIn?: boolean },
+  init: { method: 'GET' | 'POST'; body?: unknown; signal: AbortSignal; signedIn?: boolean; guestOk?: boolean },
 ): Promise<Response> {
   const url = process.env.EXPO_PUBLIC_BACKEND_URL;
   if (!url) throw new NotSetUp('Backend URL is missing');
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (init.signedIn !== false) {
-    const token = await SecureStore.getItemAsync(TOKEN_KEY);
+    const session = await SecureStore.getItemAsync(TOKEN_KEY);
+    const token = session ?? (init.guestOk ? process.env.EXPO_PUBLIC_BACKEND_SECRET : undefined);
     if (!token) throw new NotSetUp('Not signed in');
     headers.Authorization = `Bearer ${token}`;
   }
