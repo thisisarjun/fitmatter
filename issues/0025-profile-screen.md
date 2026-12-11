@@ -9,9 +9,9 @@ Rename the Account screen to Profile. Signed in: sync card (last synced, changes
 
 ## Acceptance criteria
 
-- [ ] Screen titled Profile, reached from the person icon on Today
-- [ ] Signed-in sync card shows sync state
-- [ ] Sign out sits at the bottom and uses 0023
+- [x] Screen titled Profile, reached from the person icon on Today
+- [x] Signed-in sync card shows sync state
+- [x] Sign out sits at the bottom and uses 0023
 
 ## Blocked by
 

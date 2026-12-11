@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadAppearance } from './src/data/appearance';
-import { AccountScreen } from './src/screens/AccountScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
 import { AddScreen } from './src/screens/AddScreen';
 import { Dashboards } from './src/screens/Dashboards';
 import { Entry } from './src/data/db';
@@ -35,7 +35,7 @@ export default function App() {
           onAccount={() => setScreen({ name: 'account' })}
         />
       )}
-      {screen.name === 'account' && <AccountScreen onDone={home} />}
+      {screen.name === 'account' && <ProfileScreen onDone={home} />}
       {screen.name === 'goal' && <GoalScreen goal={screen.goal} onCancel={home} onDone={home} />}
       {screen.name === 'add' && <AddScreen day={screen.day} meal={screen.meal} onDone={home} />}
       {screen.name === 'logged' && (

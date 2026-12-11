@@ -9,9 +9,9 @@ Sign out syncs to the cloud, then wipes the phone. If changes are still waiting 
 
 ## Acceptance criteria
 
-- [ ] Sync succeeds: sign out wipes the phone log
-- [ ] Sync fails: the three choices show, and each does what it says
-- [ ] Tests cover both paths
+- [x] Sync succeeds: sign out wipes the phone log
+- [x] Sync fails: the three choices show, and each does what it says
+- [x] Tests cover both paths
 
 ## Blocked by
 

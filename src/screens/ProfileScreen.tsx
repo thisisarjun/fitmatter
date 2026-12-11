@@ -5,7 +5,8 @@ import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { Account, authenticate, forgetAccount, getAccount } from '../data/account';
 import { APPEARANCES, chooseAppearance, useAppearance } from '../data/appearance';
-import { getBackupStatus, mergeCloud, wipe } from '../data/db';
+import { getBackupStatus, mergeCloud } from '../data/db';
+import { forceSignOut, signOut } from '../data/signOut';
 import { downloadLog, lastResult, onSync, sync } from '../data/sync';
 import { formatBackedUpAt } from '../logic/backup';
 import { useTheme } from '../theme';
@@ -21,7 +22,7 @@ const signInErrors = {
   failed: 'Could not sign in, try again',
 };
 
-export function AccountScreen({ onDone }: Props) {
+export function ProfileScreen({ onDone }: Props) {
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,18 +70,19 @@ export function AccountScreen({ onDone }: Props) {
   }
 
   async function enter() {
-    if (!email.includes('@') || password === '') {
+    const who = account?.email ?? email;
+    if (!who.includes('@') || password === '') {
       setError('Enter your email and password');
       return;
     }
-    const result = await authenticate(kind, email, password);
+    const result = await authenticate(account ? 'signin' : kind, who, password);
     if (typeof result === 'string') {
       setError(signInErrors[result]);
       return;
     }
     const log = await downloadLog();
     if (log === 'not-set-up' || log === 'failed') {
-      await forgetAccount();
+      if (!account) await forgetAccount();
       setError('Could not reach your account, try again');
       return;
     }
@@ -89,32 +91,21 @@ export function AccountScreen({ onDone }: Props) {
     onDone();
   }
 
-  function signOut() {
-    const waiting = status?.waiting ?? 0;
+  async function trySignOut() {
+    if ((await signOut()) === 'signed-out') {
+      onDone();
+      return;
+    }
+    const { waiting } = await getBackupStatus();
     const lost = waiting === 1 ? '1 change has' : `${waiting} changes have`;
-    Alert.alert(
-      'Sign out?',
-      waiting > 0
-        ? `${lost} not reached your account yet and will be lost. This phone's food log is removed.`
-        : "This phone's food log is removed. It stays in your account.",
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Sign out',
-          style: 'destructive',
-          onPress: () =>
-            run(async () => {
-              await forgetAccount();
-              await wipe();
-              onDone();
-            }, 'Could not sign out, try again'),
-        },
-      ],
-    );
+    Alert.alert('Not saved to your account yet', `${lost} not reached your account. Signing out anyway removes ${waiting === 1 ? 'it' : 'them'} from this phone for good.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Try again', onPress: () => run(trySignOut, 'Could not sign out, try again') },
+      { text: 'Sign out anyway', style: 'destructive', onPress: () => run(async () => { await forceSignOut(); onDone(); }, 'Could not sign out, try again') },
+    ]);
   }
 
-  let title = kind === 'signin' ? 'Sign in' : 'Create account';
-  if (account) title = 'Account';
+  const action = kind === 'signin' ? 'Sign in' : 'Create account';
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
@@ -122,14 +113,14 @@ export function AccountScreen({ onDone }: Props) {
         <Pressable accessibilityRole="button" style={styles.back} onPress={onDone}>
           <Text style={[styles.backText, { color: theme.text }]}>‹ Today</Text>
         </Pressable>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{account !== undefined ? title : ''}</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{account !== undefined ? 'Profile' : ''}</Text>
         {account === null && (
           <>
-            <Text style={[styles.hint, { color: theme.textMuted }]}>Keep your food history in the cloud and on a new phone.</Text>
+            <Text style={[styles.warning, { color: theme.carbs }]}>Your food log is only on this phone. If you lose the phone or delete the app, it is gone. Sign in to keep a copy in your account.</Text>
             <Field label="Email" value={email} keyboardType="email-address" onChangeText={setEmail} />
             <Field label="Password" value={password} keyboardType="default" secure onChangeText={setPassword} />
             {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
-            <Button title={title} disabled={busy} onPress={() => run(enter, 'Could not sign in, try again')} />
+            <Button title={action} disabled={busy} onPress={() => run(enter, 'Could not sign in, try again')} />
             <Pressable
               accessibilityRole="button"
               style={styles.link}
@@ -146,16 +137,24 @@ export function AccountScreen({ onDone }: Props) {
         {account && (
           <>
             <Text style={{ color: theme.text }}>Signed in as {account.email}</Text>
-            {status !== null && (
-              <Text style={{ color: theme.text }}>
-                {status.backedUpAt === null ? 'Not backed up yet' : `Last backed up: ${formatBackedUpAt(status.backedUpAt, new Date())}`}
-              </Text>
+            {notSetUp ? (
+              <>
+                <Text style={[styles.warning, { color: theme.carbs }]}>Your session ended. Enter your password to sign in again. Your food log stays on this phone and is kept.</Text>
+                <Field label="Password" value={password} keyboardType="default" secure onChangeText={setPassword} />
+                {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
+                <Button title="Sign in" disabled={busy} onPress={() => run(enter, 'Could not sign in, try again')} />
+              </>
+            ) : (
+              <>
+                {status !== null && (
+                  <Text style={{ color: theme.text }}>
+                    {status.backedUpAt === null ? 'Not synced yet' : `Last synced: ${formatBackedUpAt(status.backedUpAt, new Date())}`}
+                  </Text>
+                )}
+                {status !== null && status.waiting > 0 && <Text style={{ color: theme.textMuted }}>{`Waiting: ${status.waiting === 1 ? '1 change' : `${status.waiting} changes`}`}</Text>}
+                {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
+              </>
             )}
-            {status !== null && status.waiting > 0 && <Text style={{ color: theme.textMuted }}>{`Waiting: ${status.waiting === 1 ? '1 change' : `${status.waiting} changes`}`}</Text>}
-            {notSetUp && <Text style={{ color: theme.danger }}>Your session ended. Back up to a file on Week, then sign out and in again.</Text>}
-            {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
-            <Button title="Sign out" variant="secondary" disabled={busy} onPress={signOut} />
-            <Text style={[styles.hint, { color: theme.textMuted }]}>Signing out removes this phone's food log. It stays in your account.</Text>
           </>
         )}
         {account !== undefined && (
@@ -177,6 +176,12 @@ export function AccountScreen({ onDone }: Props) {
                 );
               })}
             </View>
+            {account && (
+              <>
+                <Button title="Sign out" variant="secondary" disabled={busy} onPress={() => run(trySignOut, 'Could not sign out, try again')} />
+                <Text style={[styles.hint, { color: theme.textMuted }]}>Your food log is synced to your account first, then removed from this phone.</Text>
+              </>
+            )}
           </>
         )}
       </ScrollView>
@@ -191,6 +196,7 @@ const styles = StyleSheet.create({
   backText: { fontSize: 17, fontWeight: '500' },
   title: { fontSize: 34, fontWeight: '700' },
   hint: { fontSize: 15 },
+  warning: { fontSize: 15, fontWeight: '600' },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'center' },
   linkText: { fontSize: 17, fontWeight: '600', textDecorationLine: 'underline' },
   error: { fontSize: 15 },

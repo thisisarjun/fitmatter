@@ -9,9 +9,9 @@ Signed out, the log lives on the phone only. Profile shows a plain amber warning
 
 ## Acceptance criteria
 
-- [ ] Amber warning on Profile when signed out
-- [ ] Back up / Restore buttons gone from Week
-- [ ] Backup file code and its tests removed; app tests and tsc pass
+- [x] Amber warning on Profile when signed out
+- [x] Back up / Restore buttons gone from Week
+- [x] Backup file code and its tests removed; app tests and tsc pass
 
 ## Blocked by
 

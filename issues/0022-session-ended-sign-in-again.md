@@ -9,9 +9,9 @@ When the session has ended, the app asks for the password only: email filled in,
 
 ## Acceptance criteria
 
-- [ ] Expired session shows a sign-in again prompt with the email filled
-- [ ] The phone log is untouched and merges on sign-in
-- [ ] Tests cover the expired-session path
+- [x] Expired session shows a sign-in again prompt with the email filled
+- [x] The phone log is untouched and merges on sign-in
+- [x] Tests cover the expired-session path
 
 ## Blocked by
 
