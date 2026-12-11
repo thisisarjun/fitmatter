@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type Anthropic from '@anthropic-ai/sdk';
+import { hashPassword, ITERATIONS } from './accounts.ts';
 import { handle } from './index.ts';
 import { openTestD1 } from './testD1.ts';
 
@@ -28,7 +29,7 @@ function setup() {
   };
   const tokenOf = async (res: Response) => ((await res.json()) as { token: string }).token;
   const log = async (token: string) => (await send('GET', '/log', undefined, token)).json() as Promise<{ entries: unknown[]; goal: unknown }>;
-  return { send, tokenOf, log };
+  return { send, tokenOf, log, DB };
 }
 
 test('an invited email signs up, any case and spacing, and gets a working session', async () => {
@@ -77,4 +78,20 @@ test('sign-out ends that session only', async () => {
 
   assert.equal((await send('GET', '/log', undefined, first)).status, 401);
   assert.equal((await send('GET', '/log', undefined, second)).status, 200);
+});
+
+test('a password hashed with the old iteration count still signs in and is moved to the new count', async () => {
+  const { send, DB } = setup();
+  const salt = 'ab'.repeat(16);
+  const oldHash = await hashPassword(jane.password, salt, 100_000);
+  await DB.prepare('INSERT INTO users (email, password_hash, password_salt, password_iterations, created_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(jane.email, oldHash, salt, 100_000, 0)
+    .run();
+
+  assert.equal((await send('POST', '/signin', { ...jane, password: 'wrong password' })).status, 401);
+  assert.equal((await send('POST', '/signin', jane)).status, 200);
+
+  const row = await DB.prepare('SELECT password_iterations AS iterations FROM users WHERE email = ?').bind(jane.email).first();
+  assert.deepEqual({ ...row }, { iterations: ITERATIONS });
+  assert.equal((await send('POST', '/signin', jane)).status, 200);
 });

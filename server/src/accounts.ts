@@ -2,17 +2,18 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // The app's shared secret: may estimate, has no food log.
 export const GUEST = 0;
-const ITERATIONS = 100_000;
+// Sized to fit the free plan's 10 ms CPU limit per request.
+export const ITERATIONS = 20_000;
 const MIN_PASSWORD = 8;
 
 type Credentials = { email: string; password: string };
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 
-async function hashPassword(password: string, salt: string): Promise<string> {
+export async function hashPassword(password: string, salt: string, iterations = ITERATIONS): Promise<string> {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: Buffer.from(salt, 'hex'), iterations: ITERATIONS },
+    { name: 'PBKDF2', hash: 'SHA-256', salt: Buffer.from(salt, 'hex'), iterations },
     key,
     256,
   );
@@ -42,8 +43,8 @@ export async function signUp(request: Request, db: D1Database, allowedEmails: st
   const salt = randomBytes(16).toString('hex');
   const hash = await hashPassword(credentials.password, salt);
   const user = await db
-    .prepare('INSERT INTO users (email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO NOTHING RETURNING id')
-    .bind(credentials.email, hash, salt, Date.now())
+    .prepare('INSERT INTO users (email, password_hash, password_salt, password_iterations, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING RETURNING id')
+    .bind(credentials.email, hash, salt, ITERATIONS, Date.now())
     .first<{ id: number }>();
   if (!user) return new Response('Account exists', { status: 409 });
   return startSession(db, user.id);
@@ -53,12 +54,19 @@ export async function signIn(request: Request, db: D1Database): Promise<Response
   const credentials = await readCredentials(request);
   if (!credentials) return new Response('Bad request', { status: 400 });
   const user = await db
-    .prepare('SELECT id, password_hash AS hash, password_salt AS salt FROM users WHERE email = ?')
+    .prepare('SELECT id, password_hash AS hash, password_salt AS salt, password_iterations AS iterations FROM users WHERE email = ?')
     .bind(credentials.email)
-    .first<{ id: number; hash: string; salt: string }>();
-  const hash = await hashPassword(credentials.password, user?.salt ?? '00');
+    .first<{ id: number; hash: string; salt: string; iterations: number }>();
+  const hash = await hashPassword(credentials.password, user?.salt ?? '00', user?.iterations);
   if (!user || !timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(user.hash, 'hex'))) {
     return new Response('Wrong email or password', { status: 401 });
+  }
+  if (user.iterations !== ITERATIONS) {
+    const salt = randomBytes(16).toString('hex');
+    await db
+      .prepare('UPDATE users SET password_hash = ?, password_salt = ?, password_iterations = ? WHERE id = ?')
+      .bind(await hashPassword(credentials.password, salt), salt, ITERATIONS, user.id)
+      .run();
   }
   return startSession(db, user.id);
 }
