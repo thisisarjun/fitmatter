@@ -1,6 +1,6 @@
 # Fitmatter
 
-A personal food log for iPhone: scan a barcode or type a food in, log what you ate, see your macro split and logging streak. Everything lives on the user's phone.
+A personal food log for iPhone and Android: scan a barcode or type a food in, log what you ate, see your macro split and logging streak. Everything lives on the user's phone.
 
 ## Language
 

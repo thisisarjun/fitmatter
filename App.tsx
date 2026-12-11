@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { BackHandler, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadAppearance } from './src/data/appearance';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -22,32 +23,44 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const home = () => setScreen({ name: 'home' });
 
+  useEffect(() => {
+    if (screen.name === 'home') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      home();
+      return true;
+    });
+    return () => sub.remove();
+  }, [screen.name]);
+
   return (
     <SafeAreaProvider>
-      {screen.name === 'home' && (
-        <Dashboards
-          day={day}
-          today={today}
-          onDay={setDay}
-          onAdd={(meal) => setScreen({ name: 'add', day, meal })}
-          onOpen={(entry) => setScreen({ name: 'logged', entry })}
-          onGoal={(goal) => setScreen({ name: 'goal', goal })}
-          onAccount={() => setScreen({ name: 'account' })}
-        />
-      )}
-      {screen.name === 'account' && <ProfileScreen onDone={home} />}
-      {screen.name === 'goal' && <GoalScreen goal={screen.goal} onCancel={home} onDone={home} />}
-      {screen.name === 'add' && <AddScreen day={screen.day} meal={screen.meal} onDone={home} />}
-      {screen.name === 'logged' && (
-        <FoodScreen
-          day={screen.entry.day}
-          meal={screen.entry.meal}
-          entryId={screen.entry.id}
-          start={fillForm(screen.entry)}
-          onDone={home}
-          onBack={home}
-        />
-      )}
+      {/* Edge-to-edge Android no longer resizes for the keyboard, and automaticallyAdjustKeyboardInsets is iOS-only. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'android' ? 'padding' : undefined}>
+        {screen.name === 'home' && (
+          <Dashboards
+            day={day}
+            today={today}
+            onDay={setDay}
+            onAdd={(meal) => setScreen({ name: 'add', day, meal })}
+            onOpen={(entry) => setScreen({ name: 'logged', entry })}
+            onGoal={(goal) => setScreen({ name: 'goal', goal })}
+            onAccount={() => setScreen({ name: 'account' })}
+          />
+        )}
+        {screen.name === 'account' && <ProfileScreen onDone={home} />}
+        {screen.name === 'goal' && <GoalScreen goal={screen.goal} onCancel={home} onDone={home} />}
+        {screen.name === 'add' && <AddScreen day={screen.day} meal={screen.meal} onDone={home} />}
+        {screen.name === 'logged' && (
+          <FoodScreen
+            day={screen.entry.day}
+            meal={screen.entry.meal}
+            entryId={screen.entry.id}
+            start={fillForm(screen.entry)}
+            onDone={home}
+            onBack={home}
+          />
+        )}
+      </KeyboardAvoidingView>
       <StatusBar style="auto" />
     </SafeAreaProvider>
   );
