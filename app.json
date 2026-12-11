@@ -16,6 +16,8 @@
       }
     },
     "android": {
+      "package": "com.thisisarjun.fitmatter",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#111114",
         "foregroundImage": "./assets/android-icon-foreground.png",

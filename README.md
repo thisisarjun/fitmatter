@@ -5,7 +5,7 @@
   <img src="assets/logo-wordmark.svg" alt="fitmatter" width="330">
 </picture>
 
-**A personal food log for iPhone. Scan it, snap it or type it, and see your macros add up.**
+**A personal food log for iPhone and Android. Scan it, snap it or type it, and see your macros add up.**
 
 ![iOS](https://img.shields.io/badge/platform-iOS-111114?logo=apple&logoColor=white)
 ![Expo](https://img.shields.io/badge/Expo-58-111114?logo=expo&logoColor=white)
@@ -48,6 +48,8 @@ npm install
 npm run ios
 npm test
 ```
+
+Android needs Android Studio (SDK and an emulator, or a phone with USB debugging). `npx expo run:android --device` builds and installs a debug build; `android/` is generated, like `ios/`.
 
 | Variable | What it is |
 |---|---|
