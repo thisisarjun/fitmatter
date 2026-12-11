@@ -109,11 +109,6 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal, onAccount
       <View style={styles.titleRow}>
         <DayBar day={day} today={today} onChange={onDay} />
         <View style={styles.titleEnd}>
-          {day === today && (
-            <View style={[styles.pill, { backgroundColor: theme.surface }]}>
-              <Text style={[styles.pillText, { color: theme.text }]}>{streakDays}-day Streak</Text>
-            </View>
-          )}
           {email === null && (
             <Pressable accessibilityRole="button" accessibilityLabel="Sign in" style={[styles.avatar, { backgroundColor: theme.accent }]} onPress={onAccount}>
               <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={theme.onAccent} strokeWidth={2} strokeLinecap="round">
@@ -129,6 +124,11 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal, onAccount
           )}
         </View>
       </View>
+      {day === today && (
+        <View style={[styles.pill, styles.streak, { backgroundColor: theme.surface }]}>
+          <Text style={[styles.pillText, { color: theme.text }]}>{streakDays}-day Streak</Text>
+        </View>
+      )}
       <MacroRing total={total} kcal={Math.round(totalCalories(entries))} goalKcal={goal ? Math.round(goal.calories) : null} onPress={() => goalLoaded && onGoal(goal)} />
       {goalLoaded && !goal && (
         <Pressable accessibilityRole="link" style={styles.setGoal} onPress={() => onGoal(null)}>
@@ -218,9 +218,10 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   list: { flex: 1 },
   listContent: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16 },
-  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 24 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 },
   titleEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  streak: { alignSelf: 'flex-start', marginBottom: 24 },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   pillText: { fontSize: 15, fontWeight: '600' },
   totals: { flexDirection: 'row', gap: 16, marginTop: 24 },

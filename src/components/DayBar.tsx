@@ -72,7 +72,7 @@ export function DayBar({ day, today, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   arrow: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   arrowText: { fontSize: 34, fontWeight: '600' },
   label: { minHeight: 44, justifyContent: 'center', flexShrink: 1 },
