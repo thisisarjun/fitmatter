@@ -51,6 +51,8 @@ npm test
 
 Android needs Android Studio (SDK and an emulator, or a phone with USB debugging). `npx expo run:android --device` builds and installs a debug build; `android/` is generated, like `ios/`.
 
+Shareable Android build: bump `expo.android.versionCode` in `app.json`, then `scripts/android-release.sh`. It signs with `~/.android-keys/fitmatter-upload.jks` (password in the macOS Keychain as `fitmatter-android-keystore`) and writes `~/Downloads/fitmatter-android-<versionCode>.apk`. Back up the key and password: without them no update installs over the app.
+
 | Variable | What it is |
 |---|---|
 | `EXPO_PUBLIC_BACKEND_URL` | URL of your deployed Worker |

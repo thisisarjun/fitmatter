@@ -9,10 +9,10 @@ A signed release APK that friends and family sideload; no Play Store. The upload
 
 ## Acceptance criteria
 
-- [ ] Release APK builds signed with a keystore kept out of git
+- [x] Release APK builds signed with a keystore kept out of git
 - [ ] Installs on a phone that has never had the app; sign-in and sync work
 - [ ] A second build with a higher version code installs over the first and keeps the log
-- [ ] Release steps recorded
+- [x] Release steps recorded
 
 ## Blocked by
 
