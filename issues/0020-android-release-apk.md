@@ -11,7 +11,7 @@ A signed release APK that friends and family sideload; no Play Store. The upload
 
 - [x] Release APK builds signed with a keystore kept out of git
 - [ ] Installs on a phone that has never had the app; sign-in and sync work
-- [ ] A second build with a higher version code installs over the first and keeps the log
+- [x] A second build with a higher version code installs over the first and keeps the log (emulator: v1 to v2 update; an Entry survived reinstalling v2)
 - [x] Release steps recorded
 
 ## Blocked by

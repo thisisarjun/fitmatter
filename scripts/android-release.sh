@@ -9,9 +9,12 @@ KEYSTORE="$HOME/.android-keys/fitmatter-upload.jks"
 KS_PASS="$(security find-generic-password -a fitmatter-upload -s fitmatter-android-keystore -w)"
 export KS_PASS
 
+VERSION="$(node -p "require('./app.json').expo.android.versionCode")"
+# android/ only reads app.json at prebuild, so copy the version code across.
+sed -i '' "s/versionCode [0-9]*/versionCode $VERSION/" android/app/build.gradle
+
 (cd android && ./gradlew assembleRelease)
 
-VERSION="$(node -p "require('./app.json').expo.android.versionCode")"
 OUT="$HOME/Downloads/fitmatter-android-$VERSION.apk"
 # The generated release build is signed with the debug key; apksigner replaces that signature.
 "$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KS_PASS --out "$OUT" android/app/build/outputs/apk/release/app-release.apk

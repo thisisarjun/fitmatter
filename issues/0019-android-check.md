@@ -15,6 +15,10 @@ Nothing new. The product owner uses every feature on a real Android phone; probl
 - [ ] Keyboard never hides Save; hardware Back closes sheets and pages instead of quitting
 - [ ] Every theme in light and dark; status bar readable; larger font sizes; TalkBack reads the ring and bars
 
+## Found
+
+- Android keyboard covers Save changes on the Enter manually form; Back closes the keyboard, then Save is reachable
+
 ## Blocked by
 
 - 0017, 0018
