@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadAppearance } from './src/data/appearance';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -22,6 +22,15 @@ export default function App() {
   const { day, today, setDay } = useDay();
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const home = () => setScreen({ name: 'home' });
+
+  useEffect(() => {
+    if (screen.name === 'home') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      home();
+      return true;
+    });
+    return () => sub.remove();
+  }, [screen.name]);
 
   return (
     <SafeAreaProvider>

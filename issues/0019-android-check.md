@@ -12,7 +12,7 @@ Nothing new. The product owner uses every feature on a real Android phone; probl
 - [ ] Barcode scan and photo Estimate (camera and gallery) work; permission prompts read right
 - [x] Sign in, sign out and cloud sync work; sign-in survives an app restart (sign-in, sync and restart checked; sign-out not tried)
 - [ ] Back up shares a file; Restore picks one and loads it
-- [ ] Keyboard never hides Save; hardware Back closes sheets and pages instead of quitting
+- [x] Keyboard never hides Save; hardware Back closes sheets and pages instead of quitting (Back from any page goes to Today, like Cancel)
 - [ ] Every theme in light and dark; status bar readable; larger font sizes; TalkBack reads the ring and bars
 
 ## Found
