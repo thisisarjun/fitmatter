@@ -1,4 +1,3 @@
-import { formatBackup, parseBackup } from '../logic/backup';
 import { openTestDb } from './testDb';
 
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
@@ -311,42 +310,6 @@ test('keeps typed Calories and blank Macros through saving, editing, copying and
   await db.restoreCloud({ entries: [{ ...snack, uid: 'u1', createdAt: 5 }], goal: null });
   expect(await db.getFoods()).toMatchObject([numbers]);
 
-  await db.restoreBackup(parseBackup(formatBackup(await db.readBackup()))!);
-  expect(await db.getFoods()).toMatchObject([numbers]);
-});
-
-test('a backup restores everything on another phone, replacing what was there', async () => {
-  await db.saveEntry(oats);
-  await db.saveEntry({ ...oats, name: 'Milk', barcode: null, grams: null, day: '2026-03-08' });
-  await db.saveGoal({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
-  const backup = parseBackup(formatBackup(await db.readBackup()))!;
-
-  file = openTestDb();
-  launch();
-  await db.saveEntry({ ...oats, name: 'Banana' });
-  await db.restoreBackup(backup);
-
-  expect(await db.readBackup()).toEqual(backup);
-  expect(await db.getFoods()).toMatchObject([{ name: 'Milk', grams: null }, { name: 'Oats', barcode: '123', grams: 40 }]);
-  expect(await db.getGoal()).toEqual({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
-});
-
-test('restoring a backup without a goal clears the goal', async () => {
-  await db.saveGoal({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
-  await db.restoreBackup({ entries: [], goal: null });
-
-  expect(await db.getGoal()).toBeNull();
-});
-
-test('a failed restore keeps what was there', async () => {
-  await db.saveEntry(oats);
-  await db.saveGoal({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
-  const before = await db.readBackup();
-  const bad = { ...before.entries[0], name: null as never };
-
-  await expect(db.restoreBackup({ entries: [before.entries[0], bad], goal: null })).rejects.toThrow();
-
-  expect(await db.readBackup()).toEqual(before);
 });
 
 describe('remembering changes', () => {
@@ -514,22 +477,6 @@ describe('remembering changes', () => {
     expect((await waitingChanges()).deleted).toHaveLength(1);
   });
 
-  test('file restoreBackup deletes old uids and adds new ones, and no goal clears it', async () => {
-    await db.saveEntry(oats);
-    await db.saveGoal(caloriesGoal);
-    await flush();
-    const [oldUid] = await uidsOf();
-
-    await db.restoreBackup({ entries: [{ ...oats, createdAt: 5 }], goal: null });
-
-    const { entries, deleted, goal } = await waitingChanges();
-    expect(deleted).toEqual([oldUid]);
-    expect(entries).toHaveLength(1);
-    expect(entries[0].uid).not.toBe(oldUid);
-    expect(goal).toBeNull();
-    expect(Object.keys((await db.readBackup()).entries[0])).not.toContain('uid');
-  });
-
   test('restoreCloud keeps uids and order, leaves nothing waiting and notes the time', async () => {
     const cloud = [
       { ...oats, name: 'B', uid: 'u2', createdAt: 20 },
@@ -580,15 +527,6 @@ describe('remembering changes', () => {
       expect((await waiting).changes.deleted).toEqual([]);
     });
 
-    test('confirmSent during a file restore leaves the restored log whole', async () => {
-      await logThree();
-      const restore = db.restoreBackup({ entries: ['x', 'y', 'z'].map((name, i) => ({ ...oats, name, createdAt: i })), goal: null });
-      const confirm = db.confirmSent([]);
-      await Promise.all([restore, confirm]);
-
-      expect(await names()).toEqual(['x', 'y', 'z']);
-    });
-
     test('confirmSent during restoreCloud leaves the restored log whole', async () => {
       await logThree();
       const restore = db.restoreCloud({ entries: ['x', 'y', 'z'].map((name, i) => ({ ...oats, name, uid: `u${i}`, createdAt: i })), goal: null });
@@ -608,19 +546,8 @@ describe('remembering changes', () => {
       expect((await waitingChanges()).entries.map((e) => e.name)).toEqual(['late']);
     });
 
-    test('getWaiting during a failing file restore sees the log as it was', async () => {
-      await db.saveEntry(oats);
-      const restore = db.restoreBackup({ entries: [{ ...oats, name: null as unknown as string, createdAt: 5 }], goal: null });
-      const waiting = db.getWaiting();
-      await expect(restore).rejects.toThrow();
-
-      const { changes } = await waiting;
-      expect(changes.deleted).toEqual([]);
-      expect(changes.entries.map((e) => e.name)).toEqual(['Oats']);
-    });
-
     test('a failed call does not block the next one', async () => {
-      await expect(db.restoreBackup({ entries: [{ ...oats, name: null as unknown as string, createdAt: 5 }], goal: null })).rejects.toThrow();
+      await expect(db.restoreCloud({ entries: [{ ...oats, name: null as unknown as string, uid: 'u1', createdAt: 5 }], goal: null })).rejects.toThrow();
 
       await db.saveEntry(oats);
 
@@ -650,8 +577,7 @@ describe('accounts', () => {
   test('mergeCloud keeps phone Entries, adds the account ones once, and queues only the phone ones', async () => {
     await db.saveEntry(oats);
     await db.saveGoal(caloriesGoal);
-    const [phoneEntry] = await db.readBackup().then(({ entries }) => entries);
-    const cloud = [
+        const cloud = [
       { ...oats, name: 'Cloud Milk', uid: 'c1', createdAt: 10 },
       { ...oats, name: 'Cloud Rice', uid: 'c2', createdAt: 20 },
     ];
@@ -661,7 +587,7 @@ describe('accounts', () => {
     await db.mergeCloud({ entries: cloud, goal: accountGoal });
 
     const names = (await db.getEntries('2026-03-10')).map((entry) => entry.name).sort();
-    expect(names).toEqual(['Cloud Milk', 'Cloud Rice', phoneEntry.name]);
+    expect(names).toEqual(['Cloud Milk', 'Cloud Rice', 'Oats']);
     expect(await db.getGoal()).toEqual(caloriesGoal);
     const { changes } = await db.getWaiting();
     expect(changes.entries.map((entry) => entry.name)).toEqual(['Oats']);
@@ -683,7 +609,8 @@ describe('accounts', () => {
 
     await db.wipe();
 
-    expect(await db.readBackup()).toEqual({ entries: [], goal: null });
+    expect(await db.getEntries('2026-03-10')).toEqual([]);
+    expect(await db.getGoal()).toBeNull();
     expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
   });
 });

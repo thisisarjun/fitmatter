@@ -1,4 +1,4 @@
-import { formatBackedUpAt, parseBackup, parseCloudLog } from './backup';
+import { formatBackedUpAt, parseCloudLog } from './backup';
 
 const entry = {
   name: 'Oats',
@@ -12,53 +12,17 @@ const entry = {
 };
 const backup = { app: 'fitmatter', version: 1, entries: [entry], goal: { calories: 1500, carbs: null, protein: null, fat: null } };
 
-test('reads a backup', () => {
-  expect(parseBackup(JSON.stringify(backup))).toEqual({ entries: backup.entries, goal: backup.goal });
-});
-
 test('reads Entries from before typed Calories, and with blank Macros', () => {
   const { calories, ...old } = entry;
   const snack = { ...entry, macros: { carbs: null, protein: null, fat: null }, calories: 250 };
   const entries = [old, snack];
-  expect(parseBackup(JSON.stringify({ ...backup, entries }))?.entries).toEqual([entry, snack]);
-  const cloud = entries.map((e) => ({ ...e, uid: 'abc' }));
+    const cloud = entries.map((e) => ({ ...e, uid: 'abc' }));
   expect(parseCloudLog({ entries: cloud, goal: null })?.entries).toMatchObject([{ calories: null }, { calories: 250 }]);
 });
 
 test('reads a goal saved before it had its own Calories', () => {
-  const old = { ...backup, goal: { carbs: 200, protein: 150, fat: 60 } };
-  expect(parseBackup(JSON.stringify(old))?.goal).toEqual({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
-});
-
-test('reads a backup without a goal', () => {
-  expect(parseBackup(JSON.stringify({ ...backup, goal: null }))).toMatchObject({ goal: null });
-});
-
-test.each([
-  ['broken JSON', '{'],
-  ['JSON null', 'null'],
-  ['another app', JSON.stringify({ ...backup, app: 'other' })],
-  ['a newer version', JSON.stringify({ ...backup, version: 2 })],
-  ['no entries list', JSON.stringify({ ...backup, entries: undefined })],
-  ['a missing goal', JSON.stringify({ ...backup, goal: undefined })],
-  ['a bad goal', JSON.stringify({ ...backup, goal: { carbs: 'x', protein: 1, fat: 1 } })],
-])('rejects %s', (_name, text) => {
-  expect(parseBackup(text)).toBeNull();
-});
-
-test.each([
-  ['a blank name', { name: ' ' }],
-  ['a numeric barcode', { barcode: 123 }],
-  ['a missing macro', { macros: { carbs: 1, protein: 1 } }],
-  ['a negative macro', { macros: { carbs: -1, protein: 1, fat: 1 } }],
-  ['negative calories', { calories: -1 }],
-  ['text calories', { calories: '250' }],
-  ['zero grams', { grams: 0 }],
-  ['an unknown meal', { meal: 'brunch' }],
-  ['an impossible day', { day: '2026-02-30' }],
-  ['no time', { createdAt: null }],
-])('rejects the whole backup for an entry with %s', (_name, change) => {
-  expect(parseBackup(JSON.stringify({ ...backup, entries: [entry, { ...entry, ...change }] }))).toBeNull();
+  const old = { carbs: 200, protein: 150, fat: 60 };
+  expect(parseCloudLog({ entries: [], goal: old })?.goal).toEqual({ calories: 1940, carbs: 200, protein: 150, fat: 60 });
 });
 
 describe('parseCloudLog', () => {

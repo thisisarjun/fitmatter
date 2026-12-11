@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import { Backup, CloudEntry, CloudLog } from '../logic/backup';
+import { CloudEntry, CloudLog } from '../logic/backup';
 import { Goal } from '../logic/goal';
 import { Eaten } from '../logic/macros';
 import { Food } from '../logic/foods';
@@ -226,29 +226,6 @@ export async function getGoal(): Promise<Goal | null> {
 export async function saveGoal(goal: Goal) {
   return serial(async (db) => {
     await db.runAsync(SAVE_GOAL, goal.calories, goal.carbs, goal.protein, goal.fat);
-  });
-}
-
-export async function readBackup(): Promise<Backup> {
-  return serial(async (db) => {
-    const rows = await db.getAllAsync<Row & { createdAt: number }>(`SELECT ${COLUMNS}, created_at AS createdAt FROM entries ORDER BY id`);
-    const entries = rows.map(({ id, carbs, protein, fat, ...rest }) => ({ ...rest, macros: { carbs, protein, fat } }));
-    return { entries, goal: await getGoal() };
-  });
-}
-
-export async function restoreBackup({ entries, goal }: Backup) {
-  return serial(async (db) => {
-    await db.withTransactionAsync(async () => {
-      await db.execAsync('DELETE FROM entries; DELETE FROM goal;');
-      for (const { name, barcode, calories, macros, grams, meal, day, createdAt } of entries) {
-        await db.runAsync(
-          'INSERT INTO entries (uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at) VALUES (lower(hex(randomblob(16))), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          name, barcode, calories, macros.carbs, macros.protein, macros.fat, grams, meal, day, createdAt,
-        );
-      }
-      if (goal) await db.runAsync(SAVE_GOAL, goal.calories, goal.carbs, goal.protein, goal.fat);
-    });
   });
 }
 

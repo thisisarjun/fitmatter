@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BackupActions } from './BackupActions';
 import { dayKey } from '../logic/days';
 import { getEntriesSince, getGoal } from '../data/db';
 import { Goal } from '../logic/goal';
@@ -15,7 +14,7 @@ const BAR_AREA = 150;
 
 type Summary = ReturnType<typeof weekSummary>;
 
-export function WeekScreen({ onRestored }: { onRestored: () => void }) {
+export function WeekScreen() {
   const theme = useTheme();
   const [weeksBack, setWeeksBack] = useState(0);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -157,7 +156,6 @@ export function WeekScreen({ onRestored }: { onRestored: () => void }) {
           })}
         </View>
       )}
-      <BackupActions onRestored={onRestored} />
     </ScrollView>
   );
 }
