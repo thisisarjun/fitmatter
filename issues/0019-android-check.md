@@ -17,7 +17,7 @@ Nothing new. The product owner uses every feature on a real Android phone; probl
 
 ## Found
 
-- Android keyboard covers Save changes on the Enter manually form; Back closes the keyboard, then Save is reachable
+- Fixed: Android keyboard covered Save changes on the Enter manually form
 
 ## Blocked by
 
