@@ -1,6 +1,6 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { Button } from './Button';
 import { addDays, dayDate, dayKey, dayLabel } from '../logic/days';
 import { useTheme } from '../theme';
@@ -13,6 +13,16 @@ export function DayBar({ day, today, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const atToday = day >= today;
 
+  const choose = () => {
+    if (Platform.OS !== 'android') return setOpen(true);
+    DateTimePickerAndroid.open({
+      mode: 'date',
+      value: dayDate(day),
+      maximumDate: dayDate(today),
+      onValueChange: (_, date) => onChange(dayKey(date)),
+    });
+  };
+
   return (
     <View style={styles.bar}>
       <Pressable
@@ -23,7 +33,7 @@ export function DayBar({ day, today, onChange }: Props) {
       >
         <Text style={[styles.arrowText, { color: theme.text }]}>‹</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${dayLabel(day, today)}, choose a day`} style={styles.label} onPress={() => setOpen(true)}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${dayLabel(day, today)}, choose a day`} style={styles.label} onPress={choose}>
         <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
           {dayLabel(day, today)}
         </Text>
@@ -47,7 +57,7 @@ export function DayBar({ day, today, onChange }: Props) {
               value={dayDate(day)}
               maximumDate={dayDate(today)}
               themeVariant={scheme === 'dark' ? 'dark' : 'light'}
-              onChange={(_, date) => date && onChange(dayKey(date))}
+              onValueChange={(_, date) => onChange(dayKey(date))}
             />
             <View style={styles.buttons}>
               <View style={styles.button}>

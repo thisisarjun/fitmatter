@@ -9,10 +9,10 @@ Tapping the day on Today or Week picks a past day on Android. The inline calenda
 
 ## Acceptance criteria
 
-- [ ] Android: tapping the day opens the native date dialog; choosing a day switches to it; cancel changes nothing
-- [ ] Days after today cannot be picked on either platform
-- [ ] iOS picker looks and works as before
-- [ ] Tests pass
+- [x] Android: tapping the day opens the native date dialog; choosing a day switches to it; cancel changes nothing
+- [x] Days after today cannot be picked on either platform
+- [ ] iOS picker looks and works as before (not run: code read only, check at next iPhone build)
+- [x] Tests pass
 
 ## Blocked by
 
