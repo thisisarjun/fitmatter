@@ -5,12 +5,10 @@ import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { Account, authenticate, forgetAccount, getAccount } from '../data/account';
 import { APPEARANCES, chooseAppearance, useAppearance } from '../data/appearance';
-import { getBackupStatus, readBackup, resetWaiting, restoreCloud, wipe } from '../data/db';
+import { getBackupStatus, mergeCloud, wipe } from '../data/db';
 import { downloadLog, lastResult, onSync, sync } from '../data/sync';
-import { firstSignIn } from '../logic/account';
-import { CloudLog, formatBackedUpAt } from '../logic/backup';
+import { formatBackedUpAt } from '../logic/backup';
 import { useTheme } from '../theme';
-import { confirmReplace, count } from './BackupActions';
 
 type Props = { onDone: () => void };
 
@@ -70,36 +68,11 @@ export function AccountScreen({ onDone }: Props) {
     if (mounted.current) setBusy(false);
   }
 
-  async function replaceWithCloud(log: CloudLog) {
-    await restoreCloud(log);
-    Alert.alert('Restored', `${count(log.entries.length)} from your account.`);
-    onDone();
-  }
-
-  async function chooseCloud() {
-    if ((await sync()) !== 'done') {
-      setError('Could not reach your account, nothing was changed');
-      return;
-    }
-    const log = await downloadLog();
-    if (log === 'not-set-up' || log === 'failed') {
-      setError('Could not reach your account, nothing was changed');
-      return;
-    }
-    if (log.entries.length === 0) {
-      setError('Your account is empty, nothing was changed');
-      return;
-    }
-    await confirmReplace(log.entries.length, () => run(() => replaceWithCloud(log), 'Could not restore, nothing was changed'));
-  }
-
   async function enter() {
     if (!email.includes('@') || password === '') {
       setError('Enter your email and password');
       return;
     }
-    // Changes queued while signed out are re-queued below if the phone's data goes to the account.
-    await resetWaiting(false);
     const result = await authenticate(kind, email, password);
     if (typeof result === 'string') {
       setError(signInErrors[result]);
@@ -111,31 +84,9 @@ export function AccountScreen({ onDone }: Props) {
       setError('Could not reach your account, try again');
       return;
     }
-    const phone = await readBackup();
-    const upload = async () => {
-      await resetWaiting(true);
-      sync();
-      onDone();
-    };
-    const useAccount = async () => {
-      await restoreCloud(log);
-      onDone();
-    };
-    const choice = firstSignIn(phone, log);
-    if (choice === 'upload') await upload();
-    else if (choice === 'restore') await useAccount();
-    else if (choice === 'nothing') onDone();
-    else {
-      Alert.alert(
-        'Which food log?',
-        `This phone has ${count(phone.entries.length)} and your account has ${count(log.entries.length)}.`,
-        [
-          { text: 'Cancel', style: 'cancel', onPress: () => forgetAccount() },
-          { text: "Add this phone's to my account", onPress: () => run(upload, 'Could not sign in, try again') },
-          { text: "Use my account's", style: 'destructive', onPress: () => run(useAccount, 'Could not restore, nothing was changed') },
-        ],
-      );
-    }
+    await mergeCloud(log);
+    sync();
+    onDone();
   }
 
   function signOut() {
@@ -203,7 +154,6 @@ export function AccountScreen({ onDone }: Props) {
             {status !== null && status.waiting > 0 && <Text style={{ color: theme.textMuted }}>{`Waiting: ${status.waiting === 1 ? '1 change' : `${status.waiting} changes`}`}</Text>}
             {notSetUp && <Text style={{ color: theme.danger }}>Your session ended. Back up to a file on Week, then sign out and in again.</Text>}
             {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
-            <Button title="Restore from my account" variant="secondary" disabled={busy} onPress={() => run(chooseCloud, 'Could not reach your account, nothing was changed')} />
             <Button title="Sign out" variant="secondary" disabled={busy} onPress={signOut} />
             <Text style={[styles.hint, { color: theme.textMuted }]}>Signing out removes this phone's food log. It stays in your account.</Text>
           </>

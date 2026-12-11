@@ -647,6 +647,36 @@ describe('accounts', () => {
     expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
   });
 
+  test('mergeCloud keeps phone Entries, adds the account ones once, and queues only the phone ones', async () => {
+    await db.saveEntry(oats);
+    await db.saveGoal(caloriesGoal);
+    const [phoneEntry] = await db.readBackup().then(({ entries }) => entries);
+    const cloud = [
+      { ...oats, name: 'Cloud Milk', uid: 'c1', createdAt: 10 },
+      { ...oats, name: 'Cloud Rice', uid: 'c2', createdAt: 20 },
+    ];
+    const accountGoal = { calories: 2000, carbs: null, protein: null, fat: null };
+
+    await db.mergeCloud({ entries: cloud, goal: accountGoal });
+    await db.mergeCloud({ entries: cloud, goal: accountGoal });
+
+    const names = (await db.getEntries('2026-03-10')).map((entry) => entry.name).sort();
+    expect(names).toEqual(['Cloud Milk', 'Cloud Rice', phoneEntry.name]);
+    expect(await db.getGoal()).toEqual(caloriesGoal);
+    const { changes } = await db.getWaiting();
+    expect(changes.entries.map((entry) => entry.name)).toEqual(['Oats']);
+    expect(changes.goal).toEqual(caloriesGoal);
+  });
+
+  test('mergeCloud takes the account goal when the phone has none, and queues nothing for it', async () => {
+    const accountGoal = { calories: 2000, carbs: null, protein: null, fat: null };
+
+    await db.mergeCloud({ entries: [], goal: accountGoal });
+
+    expect(await db.getGoal()).toEqual(accountGoal);
+    expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
+  });
+
   test('wipe leaves nothing on the phone and nothing waiting', async () => {
     await db.saveEntry(oats);
     await db.saveGoal(caloriesGoal);

@@ -335,3 +335,22 @@ export async function restoreCloud({ entries, goal }: CloudLog) {
     });
   });
 }
+
+// Signing in: keep everything on the phone, add what the account has, send only what the account lacks.
+export async function mergeCloud({ entries, goal }: CloudLog) {
+  return serial(async (db) => {
+    await db.withTransactionAsync(async () => {
+      const phoneHadGoal = !!(await db.getFirstAsync('SELECT 1 FROM goal'));
+      for (const { uid, name, barcode, calories, macros, grams, meal, day, createdAt } of entries) {
+        await db.runAsync(
+          'INSERT OR IGNORE INTO entries (uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          uid, name, barcode, calories, macros.carbs, macros.protein, macros.fat, grams, meal, day, createdAt,
+        );
+      }
+      if (goal && !phoneHadGoal) await db.runAsync(SAVE_GOAL, goal.calories, goal.carbs, goal.protein, goal.fat);
+      await db.execAsync('DELETE FROM waiting; DELETE FROM backup_state; INSERT INTO waiting (uid) SELECT uid FROM entries ORDER BY id;');
+      for (const { uid } of entries) await db.runAsync('DELETE FROM waiting WHERE uid = ?', uid);
+      if (phoneHadGoal) await db.execAsync("INSERT INTO waiting (uid) VALUES ('goal')");
+    });
+  });
+}
