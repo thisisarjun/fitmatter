@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { DayBar } from '../components/DayBar';
 import { FoodRow } from '../components/FoodRow';
 import { getAccount } from '../data/account';
@@ -114,8 +115,11 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal, onAccount
             </View>
           )}
           {email === null && (
-            <Pressable accessibilityRole="button" style={[styles.signIn, { backgroundColor: theme.accent }]} onPress={onAccount}>
-              <Text style={[styles.pillText, { color: theme.onAccent }]}>Sign in</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Sign in" style={[styles.avatar, { backgroundColor: theme.accent }]} onPress={onAccount}>
+              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={theme.onAccent} strokeWidth={2} strokeLinecap="round">
+                <Circle cx={12} cy={8} r={4} />
+                <Path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+              </Svg>
             </Pressable>
           )}
           {email && (
@@ -217,7 +221,6 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 24 },
   titleEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  signIn: { minHeight: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center' },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   pillText: { fontSize: 15, fontWeight: '600' },
   totals: { flexDirection: 'row', gap: 16, marginTop: 24 },
