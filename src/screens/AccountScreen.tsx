@@ -119,7 +119,6 @@ export function AccountScreen({ onDone }: Props) {
     };
     const useAccount = async () => {
       await restoreCloud(log);
-      Alert.alert('Signed in', `${count(log.entries.length)} restored from your account.`);
       onDone();
     };
     const choice = firstSignIn(phone, log);
