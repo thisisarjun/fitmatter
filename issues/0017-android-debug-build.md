@@ -11,10 +11,10 @@ Human part: install Android Studio (SDK, platform tools, emulator) and connect a
 
 ## Acceptance criteria
 
-- [ ] `app.json` has an Android package id
-- [ ] Debug build installs and opens on Android; Today shows
-- [ ] `android/` is git-ignored; prebuild leaves package.json scripts unchanged
-- [ ] Build command recorded; ADR 0001 and CONTEXT.md mention Android
+- [x] `app.json` has an Android package id
+- [x] Debug build installs and opens on Android; Today shows
+- [x] `android/` is git-ignored; prebuild leaves package.json scripts unchanged
+- [x] Build command recorded; ADR 0001 and CONTEXT.md mention Android
 
 ## Blocked by
 
