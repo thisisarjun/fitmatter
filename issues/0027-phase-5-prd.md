@@ -87,7 +87,7 @@ Pin favorite Foods so they sit above "Eaten before" on the Add screen. Log my we
 
 ## Implementation Decisions
 
-- Four slices, one per feature, so each ships on its own: favorites, Saved meals, weight, reminders. Cloud work for weight and Saved meals goes before any phone build that needs it (cloud before phone, see iphone-build).
+- Five features, each in its own slices so each ships on its own: favorites, Saved meals, weight, reminders, common foods. Cloud work for weight and Saved meals goes before any phone build that needs it (cloud before phone, see iphone-build).
 - **Favorites**: a set of Food names kept in a small phone-only table, so Foods stay one-per-name as in CONTEXT. A favorite is by name and survives corrections and deleted Entries. Not backed up: wiped on sign-out with the rest of the phone's data. The Add screen shows favorites above "Eaten before", filtered by the same search text.
 - **Saved meal** is a new term for CONTEXT.md: a named list of Food snapshots (name, barcode, Calories, Macros, grams) kept as a template that fills new Entries once. It is not a **Meal** (breakfast, lunch, snacks, dinner) and not an Entry. Avoid: recipe, combo, preset.
 - **Weight**: one value per local calendar day in kilograms with one decimal; saving again for a day replaces it. Valid range roughly 20 to 400 kg. Kilograms only in this phase. Week gets a Weight card: latest, change over 7 days, 30-day line skipping empty days. Logging lives on that card, with a day picker reusing the existing one.
