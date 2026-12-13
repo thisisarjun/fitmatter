@@ -10,11 +10,11 @@ A Weight card on Week shows the latest weight. The user logs a weight in kg (one
 
 ## Acceptance criteria
 
-- [ ] One weight per local day; saving again replaces it
-- [ ] Range about 20–400 kg; zero, negative and absurd values rejected with a message
-- [ ] Delete a weight
-- [ ] Card shows the latest weight, or a prompt when none
-- [ ] Covered by db tests
+- [x] One weight per local day; saving again replaces it
+- [x] Range about 20–400 kg; zero, negative and absurd values rejected with a message
+- [x] Delete a weight
+- [x] Card shows the latest weight, or a prompt when none
+- [x] Covered by db tests
 
 ## Blocked by
 

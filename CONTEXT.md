@@ -43,6 +43,10 @@ _Avoid_: Category, meal type
 **Logged day**:
 A calendar day, in the phone's local time, with at least one **Entry**, even one added later.
 
+**Weight**:
+The user's body weight in kg with one decimal. One per calendar day, in the phone's local time; saving again for a day replaces it.
+_Avoid_: Measurement, check-in
+
 **Streak**:
 The number of consecutive **Logged days** ending yesterday, plus today if today is already a **Logged day**. An unlogged today does not break it; a whole unlogged day does.
 _Avoid_: Chain, run
