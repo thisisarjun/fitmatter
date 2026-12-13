@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { DayBar } from '../components/DayBar';
 import { FoodRow } from '../components/FoodRow';
 import { getAccount } from '../data/account';
-import { Entry, copyMeal, deleteEntry, getEntries, getGoal, getLoggedDays } from '../data/db';
+import { Entry, copyMeal, deleteEntry, getEntries, getGoal, getLoggedDays, saveSavedMeal } from '../data/db';
 import { sync } from '../data/sync';
 import { MacroRing } from '../components/MacroRing';
 import { Goal } from '../logic/goal';
@@ -33,6 +33,8 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal, onAccount
 
   const [error, setError] = useState<string | null>(null);
   const [copyError, setCopyError] = useState(false);
+  const [naming, setNaming] = useState<{ meal: Meal; name: string } | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [changes, setChanges] = useState(0);
   const inFlight = useRef(false);
 
@@ -78,6 +80,17 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal, onAccount
       setCopyError(true);
     } finally {
       inFlight.current = false;
+    }
+  }
+
+  async function saveAsSavedMeal() {
+    if (!naming) return;
+    try {
+      await saveSavedMeal(naming.name, day, naming.meal);
+      setNaming(null);
+      setSaveError(null);
+    } catch {
+      setSaveError('Could not save, use a name not used by another Saved meal');
     }
   }
 
@@ -194,6 +207,19 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal, onAccount
                   <Text style={[styles.logAgainText, { color: theme.text }]}>Log again</Text>
                 </Pressable>
               )}
+              {section.data.length > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Save ${label} as a Saved meal`}
+                  style={styles.logAgain}
+                  onPress={() => {
+                    setSaveError(null);
+                    setNaming({ meal: section.meal, name: '' });
+                  }}
+                >
+                  <Text style={[styles.logAgainText, { color: theme.text }]}>Save</Text>
+                </Pressable>
+              )}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Add to ${label}`}
@@ -202,6 +228,28 @@ export function HomeScreen({ day, today, onDay, onAdd, onOpen, onGoal, onAccount
               >
                 <Text style={[styles.addText, { color: theme.text }]}>Add</Text>
               </Pressable>
+              {naming?.meal === section.meal && (
+                <View style={styles.naming}>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: theme.surface, color: theme.text }]}
+                    accessibilityLabel="Saved meal name"
+                    placeholder="Name this Saved meal"
+                    placeholderTextColor={theme.textMuted}
+                    value={naming.name}
+                    onChangeText={(name) => setNaming({ meal: naming.meal, name })}
+                    autoFocus
+                  />
+                  {saveError && <Text style={[styles.error, { color: theme.danger }]}>{saveError}</Text>}
+                  <View style={styles.namingButtons}>
+                    <Pressable accessibilityRole="button" style={styles.logAgain} onPress={() => setNaming(null)}>
+                      <Text style={[styles.logAgainText, { color: theme.text }]}>Cancel</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" style={styles.logAgain} onPress={saveAsSavedMeal}>
+                      <Text style={[styles.logAgainText, { color: theme.text }]}>Save Saved meal</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              )}
             </View>
           );
         }}
@@ -242,6 +290,9 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.5 },
   logAgain: { minHeight: 44, justifyContent: 'center' },
   logAgainText: { fontSize: 15, fontWeight: '600', textDecorationLine: 'underline' },
+  naming: { flexBasis: '100%' },
+  namingButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 24 },
+  input: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
   error: { fontSize: 15, paddingVertical: 8 },
   empty: { fontSize: 17, paddingVertical: 4 },
 });
