@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
+import { TimePicker } from '../components/TimePicker';
 import { Account, authenticate, forgetAccount, getAccount } from '../data/account';
 import { APPEARANCES, chooseAppearance, useAppearance } from '../data/appearance';
 import { getBackupStatus, mergeCloud } from '../data/db';
+import { loadReminder, setReminderTime, switchReminderOff, switchReminderOn } from '../data/reminder';
 import { forceSignOut, signOut } from '../data/signOut';
 import { downloadLog, lastResult, onSync, sync } from '../data/sync';
 import { formatBackedUpAt } from '../logic/backup';
@@ -31,6 +33,8 @@ export function ProfileScreen({ onDone }: Props) {
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
   const [kind, setKind] = useState<'signin' | 'signup'>('signin');
   const appearance = useAppearance();
+  const [reminder, setReminder] = useState(loadReminder);
+  const [reminderDenied, setReminderDenied] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const inFlight = useRef(false);
@@ -105,6 +109,24 @@ export function ProfileScreen({ onDone }: Props) {
     ]);
   }
 
+  async function toggleReminder(on: boolean) {
+    setReminderDenied(false);
+    try {
+      if (!on) await switchReminderOff();
+      else if ((await switchReminderOn()) === 'denied') setReminderDenied(true);
+    } catch {
+      setReminderDenied(true);
+    }
+    if (mounted.current) setReminder(loadReminder());
+  }
+
+  async function pickReminderTime(hour: number, minute: number) {
+    try {
+      await setReminderTime(hour, minute);
+    } catch {}
+    if (mounted.current) setReminder(loadReminder());
+  }
+
   const action = kind === 'signin' ? 'Sign in' : 'Create account';
 
   return (
@@ -176,6 +198,20 @@ export function ProfileScreen({ onDone }: Props) {
                 );
               })}
             </View>
+            <Text accessibilityRole="header" style={[styles.heading, { color: theme.textMuted }]}>Reminder</Text>
+            <View style={styles.row}>
+              <Text style={[styles.rowLabel, { color: theme.text }]}>Daily reminder</Text>
+              <Switch accessibilityLabel="Daily reminder" value={reminder.on} onValueChange={toggleReminder} />
+            </View>
+            {reminder.on && (
+              <View style={styles.row}>
+                <Text style={[styles.rowLabel, { color: theme.text }]}>Remind me at</Text>
+                <TimePicker hour={reminder.hour} minute={reminder.minute} onPick={pickReminderTime} />
+              </View>
+            )}
+            {reminderDenied && (
+              <Text style={[styles.hint, { color: theme.carbs }]}>Fitmatter is not allowed to send notifications. Allow them in your phone's Settings, then switch this on again.</Text>
+            )}
             {account && (
               <>
                 <Button title="Sign out" variant="secondary" disabled={busy} onPress={() => run(trySignOut, 'Could not sign out, try again')} />
@@ -201,6 +237,8 @@ const styles = StyleSheet.create({
   linkText: { fontSize: 17, fontWeight: '600', textDecorationLine: 'underline' },
   error: { fontSize: 15 },
   heading: { fontSize: 13, fontWeight: '600', marginTop: 20 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  rowLabel: { fontSize: 17 },
   segments: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   segment: { minHeight: 44, borderRadius: 22, paddingHorizontal: 18, justifyContent: 'center' },
   segmentText: { fontSize: 15, fontWeight: '600' },
