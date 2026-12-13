@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { FoodRow } from '../components/FoodRow';
-import { getFoods } from '../data/db';
+import { SavedMeal, deleteSavedMeal, getFoods, getSavedMeals, logSavedMeal } from '../data/db';
+import { sync } from '../data/sync';
 import { findFood } from '../data/findFood';
 import { normalizeBarcode } from '../logic/barcode';
 import { emptyForm, EntryForm, Filling, fillForm, isComplete, setBarcode } from '../logic/entryForm';
 import { Food, suggestFoods } from '../logic/foods';
+import { totalCalories, totalMacros } from '../logic/macros';
 import { Meal, MEAL_LABELS } from '../logic/meals';
 import { useTheme } from '../theme';
 import { EstimateScreen } from './EstimateScreen';
@@ -27,10 +29,41 @@ export function AddScreen({ day, meal, onDone }: Props) {
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<{ uri: string; base64: string }[]>([]);
   const [foods, setFoods] = useState<Food[]>([]);
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
+  const [savedError, setSavedError] = useState<string | null>(null);
 
   useEffect(() => {
     getFoods().then(setFoods, () => {});
+    getSavedMeals().then(setSavedMeals, () => {});
   }, []);
+
+  async function logSaved(saved: SavedMeal) {
+    try {
+      await logSavedMeal(saved.id, meal, day);
+      sync();
+      onDone();
+    } catch {
+      setSavedError('Could not log this Saved meal, try again');
+    }
+  }
+
+  function confirmDeleteSaved(saved: SavedMeal) {
+    Alert.alert('Delete this Saved meal?', 'Entries already logged stay.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteSavedMeal(saved.id);
+            setSavedMeals(await getSavedMeals());
+          } catch {
+            setSavedError('Could not delete, try again');
+          }
+        },
+      },
+    ]);
+  }
 
   const typed = text.trim() !== '';
   const suggestions = suggestFoods(foods, text);
@@ -135,6 +168,20 @@ export function AddScreen({ day, meal, onDone }: Props) {
         )}
       </View>
       <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        {savedMeals.length > 0 && (
+          <Text accessibilityRole="header" style={[styles.heading, { color: theme.textMuted }]}>
+            Saved meals
+          </Text>
+        )}
+        {savedError && <Text style={[styles.empty, { color: theme.danger }]}>{savedError}</Text>}
+        {savedMeals.map((saved) => (
+          <FoodRow
+            key={saved.id}
+            food={{ name: saved.name, macros: totalMacros(saved.foods.map((f) => f.macros)), calories: totalCalories(saved.foods) }}
+            onPress={() => logSaved(saved)}
+            onDelete={() => confirmDeleteSaved(saved)}
+          />
+        ))}
         {foods.length > 0 && (
           <Text accessibilityRole="header" style={[styles.heading, { color: theme.textMuted }]}>
             Eaten before

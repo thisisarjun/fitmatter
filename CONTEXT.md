@@ -32,6 +32,10 @@ _Avoid_: Target, budget, limit
 One independent record of something the user ate, with its own name, **Macros** and, if typed, **Calories**, and its weight in grams if known. Can be edited or deleted without affecting any other Entry, and changing a **Food** never changes it. Belongs to the day it was eaten, which can be today or any past day.
 _Avoid_: Log, meal, serving
 
+**Saved meal**:
+A named list of **Food** snapshots (name, barcode, **Calories**, **Macros**, grams) kept as a template that fills new **Entries** once, for a chosen **Meal** and day. Later corrections to a Food do not change it; logged Entries and the Saved meal are independent. Names are unique. Not a **Meal**, not an **Entry**.
+_Avoid_: Recipe, combo, preset
+
 **Meal**:
 Which of breakfast, lunch, snacks or dinner an **Entry** was eaten as, chosen by the user by adding to that Meal. Belongs to the Entry, not the **Food**.
 _Avoid_: Category, meal type

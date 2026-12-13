@@ -350,7 +350,7 @@ describe('remembering changes', () => {
     expect(await db.getBackupStatus()).toEqual({ waiting: 3, backedUpAt: null });
     const uids = await uidsOf();
     expect(new Set(uids).size).toBe(2);
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 7 });
 
     launch();
     expect(await uidsOf()).toEqual(uids);
@@ -394,9 +394,9 @@ describe('remembering changes', () => {
     expect(await file.getAllAsync('SELECT id FROM entries ORDER BY id')).toEqual([{ id: 1 }, { id: 2 }]);
   });
 
-  test('reaches version 6 from versions 0 and 2', async () => {
+  test('reaches version 7 from versions 0 and 2', async () => {
     await db.getLoggedDays();
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 7 });
 
     await seedThree(versionTwoTables);
     await file.execAsync(`
@@ -405,7 +405,7 @@ describe('remembering changes', () => {
     `);
     launch();
     expect(await db.getBackupStatus()).toEqual({ waiting: 2, backedUpAt: null });
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 7 });
   });
 
   test('a saved then edited Entry is one change with the latest values', async () => {
@@ -612,5 +612,110 @@ describe('accounts', () => {
     expect(await db.getEntries('2026-03-10')).toEqual([]);
     expect(await db.getGoal()).toBeNull();
     expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
+  });
+});
+
+describe('Saved meals', () => {
+  const milk = { ...oats, name: 'Milk', barcode: null, grams: 200, macros: { carbs: 10, protein: 7, fat: 4 }, calories: 90 };
+  const today = '2026-03-10';
+
+  async function saveUsualLunch() {
+    await db.saveEntry(oats);
+    await db.saveEntry(milk);
+    await db.saveEntry({ ...oats, name: 'Toast', meal: 'dinner' });
+    await db.saveSavedMeal('Usual lunch', today, 'lunch');
+  }
+
+  test('saves the Foods of one Meal and day under a name', async () => {
+    await saveUsualLunch();
+
+    const [saved] = await db.getSavedMeals();
+    expect(saved.name).toBe('Usual lunch');
+    expect(saved.foods).toEqual([
+      { name: 'Oats', barcode: '123', macros, calories: null, grams: 40 },
+      { name: 'Milk', barcode: null, macros: milk.macros, calories: 90, grams: 200 },
+    ]);
+  });
+
+  test('rejects a duplicate name and a Meal with no Entries', async () => {
+    await saveUsualLunch();
+
+    await expect(db.saveSavedMeal('Usual lunch', today, 'dinner')).rejects.toThrow();
+    await expect(db.saveSavedMeal('usual lunch ', today, 'dinner')).rejects.toThrow();
+    await expect(db.saveSavedMeal('Empty', today, 'breakfast')).rejects.toThrow();
+    await expect(db.saveSavedMeal('  ', today, 'lunch')).rejects.toThrow();
+    expect(await db.getSavedMeals()).toHaveLength(1);
+  });
+
+  test('logs independent Entries for the chosen Meal and day', async () => {
+    await saveUsualLunch();
+    const [saved] = await db.getSavedMeals();
+
+    await db.logSavedMeal(saved.id, 'breakfast', '2026-03-12');
+
+    const logged = await db.getEntries('2026-03-12');
+    expect(logged.map((e) => ({ name: e.name, meal: e.meal, grams: e.grams, calories: e.calories }))).toEqual([
+      { name: 'Milk', meal: 'breakfast', grams: 200, calories: 90 },
+      { name: 'Oats', meal: 'breakfast', grams: 40, calories: null },
+    ]);
+    const entryUids = (await file.getAllAsync('SELECT uid FROM entries')).map((r: any) => r.uid);
+    expect(new Set(entryUids).size).toBe(5);
+
+    await db.deleteEntry(logged[0].id);
+    expect((await db.getSavedMeals())[0].foods).toHaveLength(2);
+    expect(await db.getEntries('2026-03-12')).toHaveLength(1);
+  });
+
+  test('logs what it saved after the Food is corrected or its Entries deleted', async () => {
+    await saveUsualLunch();
+    const [saved] = await db.getSavedMeals();
+    const [first] = await db.getEntries(today);
+    await db.updateEntry(first.id, { name: 'Corrected', barcode: null, macros, calories: 1, grams: 1, meal: 'lunch' });
+    for (const entry of await db.getEntries(today)) await db.deleteEntry(entry.id);
+
+    await db.logSavedMeal(saved.id, 'lunch', '2026-03-11');
+
+    expect((await db.getEntries('2026-03-11')).map((e) => e.name).sort()).toEqual(['Milk', 'Oats']);
+  });
+
+  test('a failed log adds nothing', async () => {
+    await saveUsualLunch();
+    const [saved] = await db.getSavedMeals();
+    await file.execAsync("CREATE TRIGGER no_milk BEFORE INSERT ON entries WHEN NEW.name = 'Milk' AND NEW.day = '2026-03-12' BEGIN SELECT RAISE(ABORT, 'no milk'); END");
+
+    await expect(db.logSavedMeal(saved.id, 'lunch', '2026-03-12')).rejects.toThrow('no milk');
+    await expect(db.logSavedMeal(999, 'lunch', '2026-03-13')).rejects.toThrow();
+
+    expect(await db.getEntries('2026-03-12')).toEqual([]);
+    expect(await db.getEntries('2026-03-13')).toEqual([]);
+  });
+
+  test('deleting one leaves every Entry and frees the name', async () => {
+    await saveUsualLunch();
+    const [saved] = await db.getSavedMeals();
+    await db.logSavedMeal(saved.id, 'lunch', '2026-03-11');
+
+    await db.deleteSavedMeal(saved.id);
+
+    expect(await db.getSavedMeals()).toEqual([]);
+    expect(await db.getEntries(today)).toHaveLength(3);
+    expect(await db.getEntries('2026-03-11')).toHaveLength(2);
+    await db.saveSavedMeal('Usual lunch', today, 'lunch');
+    expect(await db.getSavedMeals()).toHaveLength(1);
+  });
+
+  test('gives each Saved meal and item a uid, and wipe clears them', async () => {
+    await saveUsualLunch();
+    const uids = [
+      ...(await file.getAllAsync('SELECT uid FROM saved_meals')),
+      ...(await file.getAllAsync('SELECT uid FROM saved_meal_items')),
+    ].map((row: any) => row.uid);
+    expect(new Set(uids).size).toBe(3);
+    expect(uids.every((uid) => /^[0-9a-f]{32}$/.test(uid))).toBe(true);
+
+    await db.wipe();
+
+    expect(await db.getSavedMeals()).toEqual([]);
+    expect(await file.getAllAsync('SELECT 1 FROM saved_meal_items')).toEqual([]);
   });
 });

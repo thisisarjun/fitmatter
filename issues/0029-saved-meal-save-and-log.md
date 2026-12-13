@@ -10,13 +10,13 @@ On Today the user saves the **Entries** under one **Meal** as a named **Saved me
 
 ## Acceptance criteria
 
-- [ ] Save today's Entries of a Meal under a unique name; a duplicate name is rejected
-- [ ] Saved meals listed on the Add screen
-- [ ] Logging one creates independent Entries for the chosen Meal and day in a single transaction; a failure adds nothing
-- [ ] Later corrections to a Food do not change what the Saved meal logs
-- [ ] Deleting a Saved meal leaves every Entry alone
-- [ ] "Saved meal" added to CONTEXT.md (avoid: recipe, combo, preset)
-- [ ] db behavior covered by tests
+- [x] Save today's Entries of a Meal under a unique name; a duplicate name is rejected
+- [x] Saved meals listed on the Add screen
+- [x] Logging one creates independent Entries for the chosen Meal and day in a single transaction; a failure adds nothing
+- [x] Later corrections to a Food do not change what the Saved meal logs
+- [x] Deleting a Saved meal leaves every Entry alone
+- [x] "Saved meal" added to CONTEXT.md (avoid: recipe, combo, preset)
+- [x] db behavior covered by tests
 
 ## Blocked by
 

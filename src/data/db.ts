@@ -130,6 +130,31 @@ function getDb() {
         `);
       });
     }
+    if ((current?.user_version ?? 0) < 7) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          CREATE TABLE saved_meals (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            uid TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+            created_at INTEGER NOT NULL
+          );
+          CREATE TABLE saved_meal_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            uid TEXT NOT NULL UNIQUE,
+            saved_meal_id INTEGER NOT NULL REFERENCES saved_meals(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            barcode TEXT,
+            calories REAL,
+            carbs REAL,
+            protein REAL,
+            fat REAL,
+            grams REAL
+          );
+          PRAGMA user_version = 7;
+        `);
+      });
+    }
     return db;
   }).catch((error) => {
     dbPromise = null;
@@ -162,6 +187,55 @@ export async function copyMeal(from: string, meal: Meal, to: string) {
         SELECT lower(hex(randomblob(16))), name, barcode, calories, carbs, protein, fat, grams, meal, ?, ? FROM entries WHERE day = ? AND meal = ? ORDER BY created_at, id`,
       to, Date.now(), from, meal,
     );
+  });
+}
+
+export type SavedMeal = { id: number; name: string; foods: Food[] };
+
+export async function saveSavedMeal(name: string, day: string, meal: Meal) {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error('A Saved meal needs a name');
+  return serial(async (db) => {
+    await db.withTransactionAsync(async () => {
+      const { lastInsertRowId } = await db.runAsync(
+        'INSERT INTO saved_meals (uid, name, created_at) VALUES (lower(hex(randomblob(16))), ?, ?)',
+        trimmed, Date.now(),
+      );
+      const { changes } = await db.runAsync(
+        `INSERT INTO saved_meal_items (uid, saved_meal_id, name, barcode, calories, carbs, protein, fat, grams)
+          SELECT lower(hex(randomblob(16))), ?, name, barcode, calories, carbs, protein, fat, grams FROM entries WHERE day = ? AND meal = ? ORDER BY created_at, id`,
+        lastInsertRowId, day, meal,
+      );
+      if (changes === 0) throw new Error('No Entries to save');
+    });
+  });
+}
+
+export async function getSavedMeals(): Promise<SavedMeal[]> {
+  const db = await getDb();
+  const meals = await db.getAllAsync<{ id: number; name: string }>('SELECT id, name FROM saved_meals ORDER BY name');
+  const items = await db.getAllAsync<Row & { savedMealId: number }>(
+    `SELECT id, saved_meal_id AS savedMealId, name, barcode, calories, carbs, protein, fat, grams, '' AS meal, '' AS day FROM saved_meal_items ORDER BY id`,
+  );
+  return meals.map(({ id, name }) => ({ id, name, foods: items.filter((i) => i.savedMealId === id).map(toFood) }));
+}
+
+export async function logSavedMeal(id: number, meal: Meal, day: string) {
+  return serial(async (db) => {
+    await db.withTransactionAsync(async () => {
+      const { changes } = await db.runAsync(
+        `INSERT INTO entries (uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at)
+          SELECT lower(hex(randomblob(16))), name, barcode, calories, carbs, protein, fat, grams, ?, ?, ? FROM saved_meal_items WHERE saved_meal_id = ? ORDER BY id`,
+        meal, day, Date.now(), id,
+      );
+      if (changes === 0) throw new Error('Saved meal not found');
+    });
+  });
+}
+
+export async function deleteSavedMeal(id: number) {
+  return serial(async (db) => {
+    await db.runAsync('DELETE FROM saved_meals WHERE id = ?', id);
   });
 }
 
@@ -281,7 +355,7 @@ export async function resetWaiting(queueEverything: boolean) {
 export async function wipe() {
   return serial(async (db) => {
     await db.withTransactionAsync(async () => {
-      await db.execAsync('DELETE FROM entries; DELETE FROM goal; DELETE FROM waiting; DELETE FROM backup_state;');
+      await db.execAsync('DELETE FROM entries; DELETE FROM goal; DELETE FROM waiting; DELETE FROM backup_state; DELETE FROM saved_meal_items; DELETE FROM saved_meals;');
     });
   });
 }
