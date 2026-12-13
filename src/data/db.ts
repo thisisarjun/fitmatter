@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import { CloudEntry, CloudLog } from '../logic/backup';
+import { CloudEntry, CloudLog, CloudSavedMeal } from '../logic/backup';
 import { Goal } from '../logic/goal';
 import { Eaten } from '../logic/macros';
 import { Food, key } from '../logic/foods';
@@ -177,6 +177,18 @@ function getDb() {
         await db.execAsync(`
           CREATE TABLE weights (uid TEXT PRIMARY KEY, day TEXT NOT NULL UNIQUE, kg REAL NOT NULL);
           PRAGMA user_version = 9;
+        `);
+      });
+    }
+    if ((current?.user_version ?? 0) < 10) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          CREATE TRIGGER saved_meals_inserted AFTER INSERT ON saved_meals BEGIN INSERT OR REPLACE INTO waiting (uid) VALUES ('meal:' || NEW.uid); END;
+          CREATE TRIGGER saved_meals_deleted AFTER DELETE ON saved_meals BEGIN INSERT OR REPLACE INTO waiting (uid) VALUES ('meal:' || OLD.uid); END;
+          CREATE TRIGGER saved_meals_renamed AFTER UPDATE OF name ON saved_meals BEGIN INSERT OR REPLACE INTO waiting (uid) VALUES ('meal:' || NEW.uid); END;
+          CREATE TRIGGER saved_meal_items_removed AFTER DELETE ON saved_meal_items BEGIN INSERT OR REPLACE INTO waiting (uid) SELECT 'meal:' || uid FROM saved_meals WHERE id = OLD.saved_meal_id; END;
+          INSERT INTO waiting (uid) SELECT 'meal:' || uid FROM saved_meals ORDER BY id;
+          PRAGMA user_version = 10;
         `);
       });
     }
@@ -406,19 +418,35 @@ export async function getWeights(): Promise<Weight[]> {
   return db.getAllAsync<Weight>('SELECT day, kg FROM weights ORDER BY day');
 }
 
-type WaitingRow = Row & { seq: number; uid: string; createdAt: number; gCalories: number | null; gCarbs: number | null; gProtein: number | null; gFat: number | null };
+type WaitingRow = Row & { seq: number; uid: string; createdAt: number; mealId: number | null; mealName: string | null; mealCreatedAt: number; gCalories: number | null; gCarbs: number | null; gProtein: number | null; gFat: number | null };
 
 export async function getWaiting() {
   return serial(async (db) => {
     const rows = await db.getAllAsync<WaitingRow>(
       `SELECT w.seq, w.uid, e.id, e.name, e.barcode, e.calories, e.carbs, e.protein, e.fat, e.grams, e.meal, e.day, e.created_at AS createdAt,
-          g.calories AS gCalories, g.carbs AS gCarbs, g.protein AS gProtein, g.fat AS gFat
-        FROM waiting w LEFT JOIN entries e ON e.uid = w.uid LEFT JOIN goal g ON w.uid = 'goal'
+          g.calories AS gCalories, g.carbs AS gCarbs, g.protein AS gProtein, g.fat AS gFat,
+          s.id AS mealId, s.name AS mealName, s.created_at AS mealCreatedAt
+        FROM waiting w LEFT JOIN entries e ON e.uid = w.uid LEFT JOIN goal g ON w.uid = 'goal' LEFT JOIN saved_meals s ON 'meal:' || s.uid = w.uid
         ORDER BY w.seq LIMIT 40`,
     );
-    const changes: { entries: CloudEntry[]; deleted: string[]; goal?: Goal | null } = { entries: [], deleted: [] };
+    const changes: { entries: CloudEntry[]; deleted: string[]; savedMeals: CloudSavedMeal[]; deletedSavedMeals: string[]; goal?: Goal | null } = {
+      entries: [],
+      deleted: [],
+      savedMeals: [],
+      deletedSavedMeals: [],
+    };
     for (const row of rows) {
-      if (row.uid === 'goal') {
+      if (row.uid.startsWith('meal:')) {
+        if (row.mealName === null) {
+          changes.deletedSavedMeals.push(row.uid.slice(5));
+        } else {
+          const items = await db.getAllAsync<Row & { itemUid: string }>(
+            `SELECT uid AS itemUid, name, barcode, calories, carbs, protein, fat, grams FROM saved_meal_items WHERE saved_meal_id = ? ORDER BY id`,
+            row.mealId,
+          );
+          changes.savedMeals.push({ uid: row.uid.slice(5), name: row.mealName, createdAt: row.mealCreatedAt, items: items.map(({ itemUid, ...item }) => ({ uid: itemUid, ...toFood(item) })) });
+        }
+      } else if (row.uid === 'goal') {
         changes.goal = row.gCalories === null ? null : { calories: row.gCalories, carbs: row.gCarbs, protein: row.gProtein, fat: row.gFat };
       } else if (row.name === null) {
         changes.deleted.push(row.uid);
@@ -449,6 +477,7 @@ export async function resetWaiting(queueEverything: boolean) {
         await db.execAsync(`
           INSERT INTO waiting (uid) SELECT uid FROM entries ORDER BY id;
           INSERT INTO waiting (uid) SELECT 'goal' FROM goal;
+          INSERT INTO waiting (uid) SELECT 'meal:' || uid FROM saved_meals ORDER BY id;
         `);
       }
     });
@@ -458,7 +487,7 @@ export async function resetWaiting(queueEverything: boolean) {
 export async function wipe() {
   return serial(async (db) => {
     await db.withTransactionAsync(async () => {
-      await db.execAsync('DELETE FROM entries; DELETE FROM goal; DELETE FROM waiting; DELETE FROM backup_state; DELETE FROM favorites; DELETE FROM saved_meal_items; DELETE FROM saved_meals; DELETE FROM weights;');
+      await db.execAsync('DELETE FROM entries; DELETE FROM goal; DELETE FROM saved_meal_items; DELETE FROM saved_meals; DELETE FROM waiting; DELETE FROM backup_state; DELETE FROM favorites; DELETE FROM weights;');
     });
   });
 }
@@ -471,12 +500,12 @@ export async function getBackupStatus(): Promise<{ waiting: number; backedUpAt: 
   });
 }
 
-export async function restoreCloud({ entries, goal }: CloudLog) {
+export async function restoreCloud({ entries, goal, savedMeals }: CloudLog) {
   return serial(async (db) => {
     await db.withTransactionAsync(async () => {
       const count = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM waiting');
       if (count && count.n > 0) throw new Error('Changes are still waiting to be copied');
-      await db.execAsync('DELETE FROM entries; DELETE FROM goal;');
+      await db.execAsync('DELETE FROM entries; DELETE FROM goal; DELETE FROM saved_meals;');
       for (const { uid, name, barcode, calories, macros, grams, meal, day, createdAt } of entries) {
         await db.runAsync(
           'INSERT INTO entries (uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -484,14 +513,28 @@ export async function restoreCloud({ entries, goal }: CloudLog) {
         );
       }
       if (goal) await db.runAsync(SAVE_GOAL, goal.calories, goal.carbs, goal.protein, goal.fat);
+      await addSavedMeals(db, savedMeals, 'INSERT');
       await db.execAsync('DELETE FROM waiting');
       await db.runAsync('INSERT OR REPLACE INTO backup_state (id, backed_up_at) VALUES (1, ?)', Date.now());
     });
   });
 }
 
+async function addSavedMeals(db: SQLite.SQLiteDatabase, savedMeals: CloudSavedMeal[], insert: 'INSERT' | 'INSERT OR IGNORE') {
+  for (const { uid, name, createdAt, items } of savedMeals) {
+    const { changes, lastInsertRowId } = await db.runAsync(`${insert} INTO saved_meals (uid, name, created_at) VALUES (?, ?, ?)`, uid, name, createdAt);
+    if (changes === 0) continue;
+    for (const item of items) {
+      await db.runAsync(
+        `INSERT INTO saved_meal_items (uid, saved_meal_id, name, barcode, calories, carbs, protein, fat, grams) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        item.uid, lastInsertRowId, item.name, item.barcode, item.calories, item.macros.carbs, item.macros.protein, item.macros.fat, item.grams,
+      );
+    }
+  }
+}
+
 // Signing in: keep everything on the phone, add what the account has, send only what the account lacks.
-export async function mergeCloud({ entries, goal }: CloudLog) {
+export async function mergeCloud({ entries, goal, savedMeals }: CloudLog) {
   return serial(async (db) => {
     await db.withTransactionAsync(async () => {
       const phoneHadGoal = !!(await db.getFirstAsync('SELECT 1 FROM goal'));
@@ -502,8 +545,14 @@ export async function mergeCloud({ entries, goal }: CloudLog) {
         );
       }
       if (goal && !phoneHadGoal) await db.runAsync(SAVE_GOAL, goal.calories, goal.carbs, goal.protein, goal.fat);
-      await db.execAsync('DELETE FROM waiting; DELETE FROM backup_state; INSERT INTO waiting (uid) SELECT uid FROM entries ORDER BY id;');
+      await addSavedMeals(db, savedMeals, 'INSERT OR IGNORE');
+      await db.execAsync(`
+        DELETE FROM waiting; DELETE FROM backup_state;
+        INSERT INTO waiting (uid) SELECT uid FROM entries ORDER BY id;
+        INSERT INTO waiting (uid) SELECT 'meal:' || uid FROM saved_meals ORDER BY id;
+      `);
       for (const { uid } of entries) await db.runAsync('DELETE FROM waiting WHERE uid = ?', uid);
+      for (const { uid } of savedMeals) await db.runAsync('DELETE FROM waiting WHERE uid = ?', `meal:${uid}`);
       if (phoneHadGoal) await db.execAsync("INSERT INTO waiting (uid) VALUES ('goal')");
     });
   });

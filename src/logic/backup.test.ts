@@ -27,17 +27,25 @@ test('reads a goal saved before it had its own Calories', () => {
 
 describe('parseCloudLog', () => {
   const cloud = { uid: 'abc', ...entry };
-  const log = { entries: [cloud], goal: backup.goal };
+  const log = { entries: [cloud], goal: backup.goal, savedMeals: [] };
 
   test('reads a cloud log', () => {
     expect(parseCloudLog(log)).toEqual(log);
   });
 
   test('reads a log with no goal', () => {
-    expect(parseCloudLog({ entries: [], goal: null })).toEqual({ entries: [], goal: null });
+    expect(parseCloudLog({ entries: [], goal: null })).toEqual({ entries: [], goal: null, savedMeals: [] });
+  });
+
+  test('reads Saved meals with their items', () => {
+    const savedMeals = [{ uid: 'm1', name: 'Usual', createdAt: 5, items: [{ uid: 'i1', name: 'Rice', barcode: null, calories: null, macros: entry.macros, grams: 100 }] }];
+    expect(parseCloudLog({ ...log, savedMeals })?.savedMeals).toEqual(savedMeals);
   });
 
   test.each([
+    ['a Saved meal list that is not a list', { ...log, savedMeals: {} }],
+    ['a Saved meal with no name', { ...log, savedMeals: [{ uid: 'm1', name: '', createdAt: 5, items: [] }] }],
+    ['a Saved meal item with bad Macros', { ...log, savedMeals: [{ uid: 'm1', name: 'A', createdAt: 5, items: [{ uid: 'i1', name: 'Rice', barcode: null, calories: null, macros: { carbs: -1, protein: 0, fat: 0 }, grams: null }] }] }],
     ['null', null],
     ['no entries list', { goal: null }],
     ['a missing goal', { entries: [cloud] }],

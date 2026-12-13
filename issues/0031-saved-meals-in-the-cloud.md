@@ -10,11 +10,12 @@ Saved meals use the same change queue and cloud copy as **Entries**: new cloud t
 
 ## Acceptance criteria
 
-- [ ] Saved meals upload and delete through the existing queue and show up in a second signed-in phone
-- [ ] Sign-in merges phone and account Saved meals by id, none duplicated
-- [ ] Sign-out syncs them first and then clears them
-- [ ] Worker tolerates builds that do not send them; old cloud logs still parse
-- [ ] Worker, sync and db tests pass; remote migration noted for the owner to run
+- [x] Saved meals upload and delete through the existing queue and show up in a second signed-in phone
+- [x] Sign-in merges phone and account Saved meals by id, none duplicated
+- [x] Sign-out syncs them first and then clears them
+- [x] Worker tolerates builds that do not send them; old cloud logs still parse
+- [x] Worker, sync and db tests pass
+- [ ] Remote migration `0006_saved_meals.sql` applied (owner runs it, before any phone build that syncs Saved meals)
 
 ## Blocked by
 

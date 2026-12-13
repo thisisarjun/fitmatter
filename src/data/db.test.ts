@@ -365,7 +365,7 @@ test('keeps typed Calories and blank Macros through saving, editing, copying and
   const waiting = await db.getWaiting();
   expect(waiting.changes.entries).toMatchObject([numbers, numbers]);
   await db.confirmSent(waiting.seqs);
-  await db.restoreCloud({ entries: [{ ...snack, uid: 'u1', createdAt: 5 }], goal: null });
+  await db.restoreCloud({ entries: [{ ...snack, uid: 'u1', createdAt: 5 }], goal: null, savedMeals: [] });
   expect(await db.getFoods()).toMatchObject([numbers]);
 
 });
@@ -408,7 +408,7 @@ describe('remembering changes', () => {
     expect(await db.getBackupStatus()).toEqual({ waiting: 3, backedUpAt: null });
     const uids = await uidsOf();
     expect(new Set(uids).size).toBe(2);
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 9 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 10 });
 
     launch();
     expect(await uidsOf()).toEqual(uids);
@@ -452,9 +452,9 @@ describe('remembering changes', () => {
     expect(await file.getAllAsync('SELECT id FROM entries ORDER BY id')).toEqual([{ id: 1 }, { id: 2 }]);
   });
 
-  test('reaches version 9 from versions 0 and 2', async () => {
+  test('reaches version 10 from versions 0 and 2', async () => {
     await db.getLoggedDays();
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 9 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 10 });
 
     await seedThree(versionTwoTables);
     await file.execAsync(`
@@ -463,7 +463,7 @@ describe('remembering changes', () => {
     `);
     launch();
     expect(await db.getBackupStatus()).toEqual({ waiting: 2, backedUpAt: null });
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 9 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 10 });
   });
 
   test('a saved then edited Entry is one change with the latest values', async () => {
@@ -488,7 +488,7 @@ describe('remembering changes', () => {
 
     await db.deleteEntry(saved.id);
 
-    expect(await waitingChanges()).toEqual({ entries: [], deleted: [uid] });
+    expect(await waitingChanges()).toMatchObject({ entries: [], deleted: [uid] });
   });
 
   test('copyMeal gives each copy its own uid and queues them', async () => {
@@ -508,7 +508,7 @@ describe('remembering changes', () => {
     await flush();
     await db.saveGoal({ calories: 90, carbs: 4, protein: 5, fat: 6 });
 
-    expect(await waitingChanges()).toEqual({ entries: [], deleted: [], goal: { calories: 90, carbs: 4, protein: 5, fat: 6 } });
+    expect(await waitingChanges()).toMatchObject({ entries: [], deleted: [], goal: { calories: 90, carbs: 4, protein: 5, fat: 6 } });
   });
 
   test('an edit after getWaiting survives confirmSent with the old seqs', async () => {
@@ -541,7 +541,7 @@ describe('remembering changes', () => {
       { ...oats, name: 'A', uid: 'u1', createdAt: 10 },
     ];
 
-    await db.restoreCloud({ entries: cloud, goal: caloriesGoal });
+    await db.restoreCloud({ entries: cloud, goal: caloriesGoal, savedMeals: [] });
 
     expect(await uidsOf()).toEqual(['u2', 'u1']);
     expect(await db.getGoal()).toEqual(caloriesGoal);
@@ -551,7 +551,7 @@ describe('remembering changes', () => {
   test('restoreCloud throws and changes nothing while a change is waiting', async () => {
     await db.saveEntry(oats);
 
-    await expect(db.restoreCloud({ entries: [], goal: null })).rejects.toThrow();
+    await expect(db.restoreCloud({ entries: [], goal: null, savedMeals: [] })).rejects.toThrow();
 
     expect(await db.getEntries('2026-03-10')).toHaveLength(1);
     expect(await db.getBackupStatus()).toEqual({ waiting: 1, backedUpAt: null });
@@ -577,7 +577,7 @@ describe('remembering changes', () => {
 
     test('getWaiting during restoreCloud does not report Entries as deleted', async () => {
       await logThree();
-      const restore = db.restoreCloud({ entries: ['a', 'b', 'c'].map((name, i) => ({ ...oats, name, uid: `u${i}`, createdAt: i })), goal: null });
+      const restore = db.restoreCloud({ entries: ['a', 'b', 'c'].map((name, i) => ({ ...oats, name, uid: `u${i}`, createdAt: i })), goal: null, savedMeals: [] });
       for (let i = 0; i < 3; i++) await Promise.resolve();
       const waiting = db.getWaiting();
       await restore;
@@ -587,7 +587,7 @@ describe('remembering changes', () => {
 
     test('confirmSent during restoreCloud leaves the restored log whole', async () => {
       await logThree();
-      const restore = db.restoreCloud({ entries: ['x', 'y', 'z'].map((name, i) => ({ ...oats, name, uid: `u${i}`, createdAt: i })), goal: null });
+      const restore = db.restoreCloud({ entries: ['x', 'y', 'z'].map((name, i) => ({ ...oats, name, uid: `u${i}`, createdAt: i })), goal: null, savedMeals: [] });
       const confirm = db.confirmSent([]);
       await Promise.all([restore, confirm]);
 
@@ -596,7 +596,7 @@ describe('remembering changes', () => {
 
     test('saveEntry during restoreCloud stays waiting', async () => {
       await logThree();
-      const restore = db.restoreCloud({ entries: [cloudEntry], goal: null });
+      const restore = db.restoreCloud({ entries: [cloudEntry], goal: null, savedMeals: [] });
       const save = db.saveEntry({ ...oats, name: 'late' });
       await Promise.all([restore, save]);
 
@@ -605,7 +605,7 @@ describe('remembering changes', () => {
     });
 
     test('a failed call does not block the next one', async () => {
-      await expect(db.restoreCloud({ entries: [{ ...oats, name: null as unknown as string, uid: 'u1', createdAt: 5 }], goal: null })).rejects.toThrow();
+      await expect(db.restoreCloud({ entries: [{ ...oats, name: null as unknown as string, uid: 'u1', createdAt: 5 }], goal: null, savedMeals: [] })).rejects.toThrow();
 
       await db.saveEntry(oats);
 
@@ -641,8 +641,8 @@ describe('accounts', () => {
     ];
     const accountGoal = { calories: 2000, carbs: null, protein: null, fat: null };
 
-    await db.mergeCloud({ entries: cloud, goal: accountGoal });
-    await db.mergeCloud({ entries: cloud, goal: accountGoal });
+    await db.mergeCloud({ entries: cloud, goal: accountGoal, savedMeals: [] });
+    await db.mergeCloud({ entries: cloud, goal: accountGoal, savedMeals: [] });
 
     const names = (await db.getEntries('2026-03-10')).map((entry) => entry.name).sort();
     expect(names).toEqual(['Cloud Milk', 'Cloud Rice', 'Oats']);
@@ -655,7 +655,7 @@ describe('accounts', () => {
   test('mergeCloud takes the account goal when the phone has none, and queues nothing for it', async () => {
     const accountGoal = { calories: 2000, carbs: null, protein: null, fat: null };
 
-    await db.mergeCloud({ entries: [], goal: accountGoal });
+    await db.mergeCloud({ entries: [], goal: accountGoal, savedMeals: [] });
 
     expect(await db.getGoal()).toEqual(accountGoal);
     expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
@@ -866,5 +866,121 @@ describe('Saved meals', () => {
 
     expect(await db.getSavedMeals()).toEqual([]);
     expect(await file.getAllAsync('SELECT 1 FROM saved_meal_items')).toEqual([]);
+  });
+
+  describe('in the account', () => {
+    const itemUids = async () => (await file.getAllAsync('SELECT uid FROM saved_meal_items ORDER BY id')).map((row: any) => row.uid as string);
+    const cloudMeal = (uid: string, name: string) => ({
+      uid,
+      name,
+      createdAt: 5,
+      items: [{ uid: `${uid}-item`, name: 'Rice', barcode: null, calories: null, macros, grams: 100 as number | null }],
+    });
+
+    test('a new Saved meal waits with its items, then nothing waits', async () => {
+      await saveUsualLunch();
+      await db.confirmSent((await db.getWaiting()).seqs);
+      await db.saveSavedMeal('Second', today, 'lunch');
+
+      const { changes } = await db.getWaiting();
+
+      expect(changes.entries).toEqual([]);
+      expect(changes.savedMeals).toMatchObject([{ name: 'Second', items: [{ name: 'Oats', barcode: '123', grams: 40 }, { name: 'Milk', calories: 90 }] }]);
+      expect(changes.savedMeals[0].uid).toMatch(/^[0-9a-f]{32}$/);
+      expect(changes.savedMeals[0].items[0].uid).toMatch(/^[0-9a-f]{32}$/);
+      expect(changes.deletedSavedMeals).toEqual([]);
+    });
+
+    test('renaming a Saved meal queues it again with the new name', async () => {
+      await saveUsualLunch();
+      await db.confirmSent((await db.getWaiting()).seqs);
+      const [saved] = await db.getSavedMeals();
+
+      await db.renameSavedMeal(saved.id, 'Work lunch');
+
+      const { changes } = await db.getWaiting();
+      expect(changes.savedMeals).toMatchObject([{ name: 'Work lunch', items: [{ name: 'Oats' }, { name: 'Milk' }] }]);
+    });
+
+    test('removing one Food queues the Saved meal again without it', async () => {
+      await saveUsualLunch();
+      await db.confirmSent((await db.getWaiting()).seqs);
+      const [saved] = await db.getSavedMeals();
+
+      await db.removeSavedMealFood(saved.id, 0);
+
+      const { changes } = await db.getWaiting();
+      expect(changes.savedMeals).toMatchObject([{ name: saved.name, items: [{ name: 'Milk' }] }]);
+      expect(changes.deletedSavedMeals).toEqual([]);
+    });
+
+    test('a deleted Saved meal waits as a delete and its upload is replaced', async () => {
+      await saveUsualLunch();
+      const [uid] = (await file.getAllAsync('SELECT uid FROM saved_meals')).map((row: any) => row.uid as string);
+      const [saved] = await db.getSavedMeals();
+
+      await db.deleteSavedMeal(saved.id);
+
+      const { changes } = await db.getWaiting();
+      expect(changes.savedMeals).toEqual([]);
+      expect(changes.deletedSavedMeals).toEqual([uid]);
+    });
+
+    test('resetWaiting queues Saved meals too', async () => {
+      await saveUsualLunch();
+      await db.confirmSent((await db.getWaiting()).seqs);
+
+      await db.resetWaiting(true);
+
+      expect((await db.getWaiting()).changes.savedMeals).toMatchObject([{ name: 'Usual lunch' }]);
+    });
+
+    test('mergeCloud adds account Saved meals once, keeps the phone ones, and queues only the phone ones', async () => {
+      await saveUsualLunch();
+      const log = { entries: [], goal: null, savedMeals: [cloudMeal('c1', 'Cloud rice')] };
+
+      await db.mergeCloud(log);
+      await db.mergeCloud(log);
+
+      expect((await db.getSavedMeals()).map((meal) => meal.name)).toEqual(['Cloud rice', 'Usual lunch']);
+      expect(await itemUids()).toContain('c1-item');
+      expect(await itemUids()).toHaveLength(3);
+      expect((await db.getWaiting()).changes.savedMeals.map((meal) => meal.name)).toEqual(['Usual lunch']);
+    });
+
+    test('mergeCloud does not duplicate a Saved meal the phone already has by uid', async () => {
+      await saveUsualLunch();
+      const [uid] = (await file.getAllAsync('SELECT uid FROM saved_meals')).map((row: any) => row.uid as string);
+
+      await db.mergeCloud({ entries: [], goal: null, savedMeals: [cloudMeal(uid, 'Renamed')] });
+
+      expect((await db.getSavedMeals()).map((meal) => meal.name)).toEqual(['Usual lunch']);
+      expect(await itemUids()).toHaveLength(2);
+    });
+
+    test('restoreCloud replaces Saved meals and leaves nothing waiting', async () => {
+      await db.restoreCloud({ entries: [], goal: null, savedMeals: [cloudMeal('c1', 'Cloud rice')] });
+
+      expect((await db.getSavedMeals()).map((meal) => meal.name)).toEqual(['Cloud rice']);
+      expect(await db.getBackupStatus()).toMatchObject({ waiting: 0 });
+    });
+
+    test('wipe leaves no Saved meal waiting', async () => {
+      await saveUsualLunch();
+
+      await db.wipe();
+
+      expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
+    });
+
+    test('upgrading from version 9 queues the Saved meals already on the phone, once', async () => {
+      await saveUsualLunch();
+      await file.execAsync('DROP TRIGGER saved_meals_inserted; DROP TRIGGER saved_meals_deleted; DROP TRIGGER saved_meals_renamed; DROP TRIGGER saved_meal_items_removed; DELETE FROM waiting; PRAGMA user_version = 9;');
+
+      launch();
+
+      expect((await db.getWaiting()).changes.savedMeals).toMatchObject([{ name: 'Usual lunch' }]);
+      expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 10 });
+    });
   });
 });
