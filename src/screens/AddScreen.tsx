@@ -14,6 +14,7 @@ import { Meal, MEAL_LABELS } from '../logic/meals';
 import { useTheme } from '../theme';
 import { EstimateScreen } from './EstimateScreen';
 import { FoodScreen } from './FoodScreen';
+import { SavedMealEdit } from './SavedMealEdit';
 import { ScanScreen } from './ScanScreen';
 
 type Mode =
@@ -32,6 +33,7 @@ export function AddScreen({ day, meal, onDone }: Props) {
   const [favorites, setFavorites] = useState<Food[]>([]);
   const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
   const [savedError, setSavedError] = useState<string | null>(null);
+  const [editingSavedId, setEditingSavedId] = useState<number | null>(null);
 
   useEffect(() => {
     getFoods().then(setFoods, () => {});
@@ -183,14 +185,27 @@ export function AddScreen({ day, meal, onDone }: Props) {
           </Text>
         )}
         {savedError && <Text style={[styles.empty, { color: theme.danger }]}>{savedError}</Text>}
-        {savedMeals.map((saved) => (
-          <FoodRow
-            key={saved.id}
-            food={{ name: saved.name, macros: totalMacros(saved.foods.map((f) => f.macros)), calories: totalCalories(saved.foods) }}
-            onPress={() => logSaved(saved)}
-            onDelete={() => confirmDeleteSaved(saved)}
-          />
-        ))}
+        {savedMeals.map((saved) =>
+          editingSavedId === saved.id ? (
+            <SavedMealEdit
+              key={saved.id}
+              saved={saved}
+              onChanged={() => getSavedMeals().then(setSavedMeals, () => {})}
+              onDone={() => setEditingSavedId(null)}
+            />
+          ) : (
+            <View key={saved.id}>
+              <FoodRow
+                food={{ name: saved.name, macros: totalMacros(saved.foods.map((f) => f.macros)), calories: totalCalories(saved.foods) }}
+                onPress={() => logSaved(saved)}
+                onDelete={() => confirmDeleteSaved(saved)}
+              />
+              <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${saved.name}`} onPress={() => setEditingSavedId(saved.id)} style={styles.edit}>
+                <Text style={[styles.editText, { color: theme.textMuted }]}>Edit</Text>
+              </Pressable>
+            </View>
+          ),
+        )}
         {starredFoods.length > 0 && (
           <Text accessibilityRole="header" style={[styles.heading, { color: theme.textMuted }]}>
             Favorites
@@ -240,5 +255,7 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1 },
   list: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 16 },
   heading: { fontSize: 17, fontWeight: '700', marginBottom: 4 },
+  edit: { minHeight: 44, justifyContent: 'center', alignItems: 'flex-end' },
+  editText: { fontSize: 15, fontWeight: '600' },
   empty: { fontSize: 17, paddingVertical: 12 },
 });

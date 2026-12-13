@@ -266,6 +266,26 @@ export async function logSavedMeal(id: number, meal: Meal, day: string) {
   });
 }
 
+export async function renameSavedMeal(id: number, name: string) {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error('A Saved meal needs a name');
+  return serial(async (db) => {
+    await db.runAsync('UPDATE saved_meals SET name = ? WHERE id = ?', trimmed, id);
+  });
+}
+
+export async function removeSavedMealFood(id: number, index: number) {
+  return serial(async (db) => {
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(
+        'DELETE FROM saved_meal_items WHERE id = (SELECT id FROM saved_meal_items WHERE saved_meal_id = ? ORDER BY id LIMIT 1 OFFSET ?)',
+        id, index,
+      );
+      await db.runAsync('DELETE FROM saved_meals WHERE id = ? AND NOT EXISTS (SELECT 1 FROM saved_meal_items WHERE saved_meal_id = ?)', id, id);
+    });
+  });
+}
+
 export async function deleteSavedMeal(id: number) {
   return serial(async (db) => {
     await db.runAsync('DELETE FROM saved_meals WHERE id = ?', id);
