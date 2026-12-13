@@ -22,8 +22,8 @@ type Props = {
 
 export function FoodScreen({ day, meal, entryId, start, startEditing = false, notice, onDone, onBack }: Props) {
   const theme = useTheme();
-  const [food, setFood] = useState<EntryForm | null>(startEditing ? null : start);
-  const [draft, setDraft] = useState<EntryForm | null>(startEditing ? start : null);
+  const [food, setFood] = useState<EntryForm | null>(startEditing || entryId === undefined ? null : start);
+  const [draft, setDraft] = useState<EntryForm | null>(startEditing || entryId === undefined ? start : null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
@@ -165,16 +165,20 @@ export function FoodScreen({ day, meal, entryId, start, startEditing = false, no
         {notice && <Text style={[styles.small, { color: theme.textMuted }]}>{notice}</Text>}
         {error && <Text accessibilityLiveRegion="polite" style={[styles.small, { color: theme.danger }]}>{error}</Text>}
         <View style={styles.actions}>
-          {draft ? (
+          {!logged ? (
+            <>
+              <Button title={addLabel} disabled={busy} onPress={add} />
+              <Button title="Back" variant="secondary" disabled={busy} onPress={onBack} />
+            </>
+          ) : draft ? (
             <>
               <Button title="Save changes" disabled={busy} onPress={saveChanges} />
               <Button title="Cancel" variant="secondary" disabled={busy} onPress={cancelEdit} />
             </>
           ) : (
             <>
-              {!logged && <Button title={addLabel} disabled={busy} onPress={add} />}
               <Button title="Edit" variant="secondary" disabled={busy} onPress={() => setDraft(form)} />
-              {logged && <Button title="Delete" variant="destructive" disabled={busy} onPress={() => confirmDelete(entryId)} />}
+              <Button title="Delete" variant="destructive" disabled={busy} onPress={() => confirmDelete(entryId)} />
               <Button title="Back" variant="secondary" disabled={busy} onPress={onBack} />
             </>
           )}
