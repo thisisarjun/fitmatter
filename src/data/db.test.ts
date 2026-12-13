@@ -812,6 +812,47 @@ describe('Saved meals', () => {
     expect(await db.getSavedMeals()).toHaveLength(1);
   });
 
+  test('renames a Saved meal, keeping names unique', async () => {
+    await saveUsualLunch();
+    await db.saveEntry({ ...oats, meal: 'snacks' });
+    await db.saveSavedMeal('Snack', today, 'snacks');
+    const [snack, lunch] = await db.getSavedMeals();
+
+    await db.renameSavedMeal(lunch.id, '  Work lunch ');
+    await db.renameSavedMeal(lunch.id, 'WORK LUNCH');
+
+    expect((await db.getSavedMeals()).map((s) => s.name)).toEqual(['Snack', 'WORK LUNCH']);
+    await expect(db.renameSavedMeal(lunch.id, 'snack ')).rejects.toThrow();
+    await expect(db.renameSavedMeal(lunch.id, '  ')).rejects.toThrow();
+    expect((await db.getSavedMeals()).map((s) => s.name)).toEqual(['Snack', 'WORK LUNCH']);
+    expect(snack.foods).toHaveLength(1);
+  });
+
+  test('removes one Food and leaves logged Entries alone', async () => {
+    await saveUsualLunch();
+    const [saved] = await db.getSavedMeals();
+    await db.logSavedMeal(saved.id, 'lunch', '2026-03-11');
+
+    await db.removeSavedMealFood(saved.id, 0);
+
+    const [after] = await db.getSavedMeals();
+    expect(after.foods.map((f) => f.name)).toEqual(['Milk']);
+    expect(await db.getEntries('2026-03-11')).toHaveLength(2);
+    expect(await db.getEntries(today)).toHaveLength(3);
+  });
+
+  test('removing the last Food deletes the Saved meal', async () => {
+    await saveUsualLunch();
+    const [saved] = await db.getSavedMeals();
+
+    await db.removeSavedMealFood(saved.id, 0);
+    await db.removeSavedMealFood(saved.id, 0);
+
+    expect(await db.getSavedMeals()).toEqual([]);
+    expect(await file.getAllAsync('SELECT 1 FROM saved_meal_items')).toEqual([]);
+    expect(await db.getEntries(today)).toHaveLength(3);
+  });
+
   test('gives each Saved meal and item a uid, and wipe clears them', async () => {
     await saveUsualLunch();
     const uids = [

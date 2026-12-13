@@ -10,10 +10,10 @@ From the Saved meals list the user renames a Saved meal or removes one Food from
 
 ## Acceptance criteria
 
-- [ ] Rename keeps names unique
-- [ ] Remove one Food; removing the last Food deletes the Saved meal after a confirm
-- [ ] Entries already logged are unchanged
-- [ ] Covered by tests
+- [x] Rename keeps names unique
+- [x] Remove one Food; removing the last Food deletes the Saved meal after a confirm
+- [x] Entries already logged are unchanged
+- [x] Covered by tests
 
 ## Blocked by
 
