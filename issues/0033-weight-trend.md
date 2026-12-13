@@ -10,10 +10,10 @@ The Weight card shows the change over the last 7 days and a line over the last 3
 
 ## Acceptance criteria
 
-- [ ] 7-day change correct, including across clock changes
-- [ ] 30-day line skips empty days, no zeros
-- [ ] Fewer than 2 weights shows the prompt, not an empty chart
-- [ ] Trend logic is a pure module with unit tests
+- [x] 7-day change correct, including across clock changes
+- [x] 30-day line skips empty days, no zeros
+- [x] Fewer than 2 weights shows the prompt, not an empty chart
+- [x] Trend logic is a pure module with unit tests
 
 ## Blocked by
 

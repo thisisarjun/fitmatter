@@ -401,6 +401,11 @@ export async function getLatestWeight(): Promise<Weight | null> {
   return db.getFirstAsync<Weight>('SELECT day, kg FROM weights ORDER BY day DESC LIMIT 1');
 }
 
+export async function getWeights(): Promise<Weight[]> {
+  const db = await getDb();
+  return db.getAllAsync<Weight>('SELECT day, kg FROM weights ORDER BY day');
+}
+
 type WaitingRow = Row & { seq: number; uid: string; createdAt: number; gCalories: number | null; gCarbs: number | null; gProtein: number | null; gFat: number | null };
 
 export async function getWaiting() {

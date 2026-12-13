@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { dayKey } from '../logic/days';
 import { WeightCard } from '../components/WeightCard';
-import { Weight, getEntriesSince, getGoal, getLatestWeight } from '../data/db';
+import { Weight, getEntriesSince, getGoal, getWeights } from '../data/db';
 import { Goal } from '../logic/goal';
 import { MACROS } from '../logic/macros';
 import { useTheme } from '../theme';
@@ -20,7 +20,7 @@ export function WeekScreen() {
   const [weeksBack, setWeeksBack] = useState(0);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [goal, setGoal] = useState<Goal | null>(null);
-  const [latestWeight, setLatestWeight] = useState<Weight | null>(null);
+  const [weights, setWeights] = useState<Weight[]>([]);
   const [error, setError] = useState<string | null>(null);
   const at = weekBack(Date.now(), weeksBack);
 
@@ -28,10 +28,10 @@ export function WeekScreen() {
     try {
       const shown = weekBack(Date.now(), weeksBack);
       // shortcut: loads every Entry since that Monday; add an end date to the query if old weeks get slow.
-      const [entries, savedGoal, weight] = await Promise.all([getEntriesSince(dayKey(weekDays(shown)[0])), getGoal(), getLatestWeight()]);
+      const [entries, savedGoal, weight] = await Promise.all([getEntriesSince(dayKey(weekDays(shown)[0])), getGoal(), getWeights()]);
       setSummary(weekSummary(entries, shown));
       setGoal(savedGoal);
-      setLatestWeight(weight);
+      setWeights(weight);
       setError(null);
     } catch {
       setError('Could not load this week, try again');
@@ -160,7 +160,7 @@ export function WeekScreen() {
         </View>
       )}
 
-      <WeightCard latest={latestWeight} onChanged={load} />
+      <WeightCard weights={weights} onChanged={load} />
     </ScrollView>
   );
 }
