@@ -3,11 +3,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { FoodRow } from '../components/FoodRow';
-import { getFoods } from '../data/db';
+import { getFavorites, getFoods, setFavorite } from '../data/db';
 import { findFood } from '../data/findFood';
 import { normalizeBarcode } from '../logic/barcode';
 import { emptyForm, EntryForm, Filling, fillForm, isComplete, setBarcode } from '../logic/entryForm';
-import { Food, suggestFoods } from '../logic/foods';
+import { Food, key, suggestFoods } from '../logic/foods';
 import { Meal, MEAL_LABELS } from '../logic/meals';
 import { useTheme } from '../theme';
 import { EstimateScreen } from './EstimateScreen';
@@ -27,13 +27,22 @@ export function AddScreen({ day, meal, onDone }: Props) {
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<{ uri: string; base64: string }[]>([]);
   const [foods, setFoods] = useState<Food[]>([]);
+  const [favorites, setFavorites] = useState<Food[]>([]);
 
   useEffect(() => {
     getFoods().then(setFoods, () => {});
+    getFavorites().then(setFavorites, () => {});
   }, []);
+
+  async function toggleStar(food: Food) {
+    await setFavorite(food, !favorites.some((f) => key(f) === key(food))).catch(() => {});
+    setFavorites(await getFavorites().catch(() => favorites));
+  }
 
   const typed = text.trim() !== '';
   const suggestions = suggestFoods(foods, text);
+  const starredFoods = favorites.filter((food) => key(food).includes(text.trim().toLocaleLowerCase()));
+  const isStarred = (food: Food) => favorites.some((f) => key(f) === key(food));
 
   async function onScanned(raw: string) {
     setMode({ name: 'lookup' });
@@ -135,6 +144,20 @@ export function AddScreen({ day, meal, onDone }: Props) {
         )}
       </View>
       <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        {starredFoods.length > 0 && (
+          <Text accessibilityRole="header" style={[styles.heading, { color: theme.textMuted }]}>
+            Favorites
+          </Text>
+        )}
+        {starredFoods.map((food) => (
+          <FoodRow
+            key={food.name}
+            food={food}
+            starred
+            onToggleStar={() => toggleStar(food)}
+            onPress={() => setMode({ name: 'food', form: fillForm(food, true), editing: false, notice: null })}
+          />
+        ))}
         {foods.length > 0 && (
           <Text accessibilityRole="header" style={[styles.heading, { color: theme.textMuted }]}>
             Eaten before
@@ -147,6 +170,8 @@ export function AddScreen({ day, meal, onDone }: Props) {
           <FoodRow
             key={food.name}
             food={food}
+            starred={isStarred(food)}
+            onToggleStar={() => toggleStar(food)}
             onPress={() => setMode({ name: 'food', form: fillForm(food, true), editing: false, notice: null })}
           />
         ))}

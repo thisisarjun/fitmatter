@@ -248,6 +248,64 @@ describe('getFoods', () => {
   });
 });
 
+describe('favorites', () => {
+  const oatsFood = { name: 'Oats', barcode: '123', macros, calories: null, grams: 40 };
+
+  test('stars and unstars a Food, keeping its numbers', async () => {
+    await db.setFavorite(oatsFood, true);
+    expect(await db.getFavorites()).toEqual([oatsFood]);
+
+    await db.setFavorite({ ...oatsFood, name: ' oats ' }, false);
+    expect(await db.getFavorites()).toEqual([]);
+  });
+
+  test('keeps a favorite after its Entries are deleted', async () => {
+    await db.saveEntry(oats);
+    await db.setFavorite(oatsFood, true);
+    const [entry] = await db.getEntries('2026-03-10');
+
+    await db.deleteEntry(entry.id);
+
+    expect(await db.getFavorites()).toEqual([oatsFood]);
+  });
+
+  test('keeps the star and the new numbers when the Food is corrected', async () => {
+    await db.saveEntry(oats);
+    await db.setFavorite(oatsFood, true);
+    const [entry] = await db.getEntries('2026-03-10');
+
+    await db.updateEntry(entry.id, { ...oats, name: 'Rolled oats', macros: { carbs: 30, protein: 10, fat: 5 } });
+
+    expect(await db.getFavorites()).toEqual([{ ...oatsFood, name: 'Rolled oats', macros: { carbs: 30, protein: 10, fat: 5 } }]);
+  });
+
+  test('does not star a Food by correcting another one', async () => {
+    await db.saveEntry(oats);
+    const [entry] = await db.getEntries('2026-03-10');
+
+    await db.updateEntry(entry.id, { ...oats, name: 'Rolled oats' });
+
+    expect(await db.getFavorites()).toEqual([]);
+  });
+
+  test('refreshes the numbers when the Food is logged again', async () => {
+    await db.setFavorite(oatsFood, true);
+
+    await db.saveEntry({ ...oats, macros: { carbs: 50, protein: 10, fat: 5 } });
+
+    expect(await db.getFavorites()).toEqual([{ ...oatsFood, macros: { carbs: 50, protein: 10, fat: 5 } }]);
+  });
+
+  test('stays on the phone: wipe clears it and nothing is queued for the account', async () => {
+    await db.setFavorite(oatsFood, true);
+    expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
+
+    await db.wipe();
+
+    expect(await db.getFavorites()).toEqual([]);
+  });
+});
+
 test('keeps the Daily goal, replacing it on save, across reopening', async () => {
   expect(await db.getGoal()).toBeNull();
 
@@ -350,7 +408,7 @@ describe('remembering changes', () => {
     expect(await db.getBackupStatus()).toEqual({ waiting: 3, backedUpAt: null });
     const uids = await uidsOf();
     expect(new Set(uids).size).toBe(2);
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 7 });
 
     launch();
     expect(await uidsOf()).toEqual(uids);
@@ -394,9 +452,9 @@ describe('remembering changes', () => {
     expect(await file.getAllAsync('SELECT id FROM entries ORDER BY id')).toEqual([{ id: 1 }, { id: 2 }]);
   });
 
-  test('reaches version 6 from versions 0 and 2', async () => {
+  test('reaches version 7 from versions 0 and 2', async () => {
     await db.getLoggedDays();
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 7 });
 
     await seedThree(versionTwoTables);
     await file.execAsync(`
@@ -405,7 +463,7 @@ describe('remembering changes', () => {
     `);
     launch();
     expect(await db.getBackupStatus()).toEqual({ waiting: 2, backedUpAt: null });
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 7 });
   });
 
   test('a saved then edited Entry is one change with the latest values', async () => {

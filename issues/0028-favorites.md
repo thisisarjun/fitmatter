@@ -10,12 +10,12 @@ On the Add screen the user can star a **Food**. Favorites sit above "Eaten befor
 
 ## Acceptance criteria
 
-- [ ] Star and unstar a Food from the Add screen; the star is at least 44pt and labeled for screen readers
-- [ ] Favorites listed above "Eaten before"; typing filters both lists
-- [ ] A favorite stays after the Food is corrected or all its Entries are deleted
-- [ ] No favorites: the Add screen looks as before
-- [ ] Sign-out clears favorites
-- [ ] db behavior covered by tests
+- [x] Star and unstar a Food from the Add screen; the star is at least 44pt and labeled for screen readers
+- [x] Favorites listed above "Eaten before"; typing filters both lists
+- [x] A favorite stays after the Food is corrected or all its Entries are deleted
+- [x] No favorites: the Add screen looks as before
+- [x] Sign-out clears favorites
+- [x] db behavior covered by tests
 
 ## Blocked by
 

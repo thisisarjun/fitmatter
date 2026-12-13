@@ -2,7 +2,7 @@ import * as SQLite from 'expo-sqlite';
 import { CloudEntry, CloudLog } from '../logic/backup';
 import { Goal } from '../logic/goal';
 import { Eaten } from '../logic/macros';
-import { Food } from '../logic/foods';
+import { Food, key } from '../logic/foods';
 import { Meal } from '../logic/meals';
 
 export type NewEntry = Food & { meal: Meal; day: string };
@@ -130,12 +130,35 @@ function getDb() {
         `);
       });
     }
+    if ((current?.user_version ?? 0) < 7) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          CREATE TABLE favorites (
+            key TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            barcode TEXT,
+            calories REAL,
+            carbs REAL,
+            protein REAL,
+            fat REAL,
+            grams REAL
+          );
+          PRAGMA user_version = 7;
+        `);
+      });
+    }
     return db;
   }).catch((error) => {
     dbPromise = null;
     throw error;
   });
   return dbPromise;
+}
+
+const SAVE_FAVORITE = 'INSERT OR REPLACE INTO favorites (key, name, barcode, calories, carbs, protein, fat, grams) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
+
+function favoriteValues({ name, barcode, calories, macros, grams }: Food) {
+  return [key({ name }), name, barcode, calories, macros.carbs, macros.protein, macros.fat, grams];
 }
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -152,6 +175,8 @@ export async function saveEntry({ name, barcode, calories, macros, grams, meal, 
       'INSERT INTO entries (uid, name, barcode, calories, carbs, protein, fat, grams, meal, day, created_at) VALUES (lower(hex(randomblob(16))), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       name, barcode, calories, macros.carbs, macros.protein, macros.fat, grams, meal, day, Date.now(),
     );
+    const star = { name, barcode, calories, macros, grams };
+    if (await db.getFirstAsync('SELECT 1 FROM favorites WHERE key = ?', key(star))) await db.runAsync(SAVE_FAVORITE, ...favoriteValues(star));
   });
 }
 
@@ -167,10 +192,28 @@ export async function copyMeal(from: string, meal: Meal, to: string) {
 
 export async function updateEntry(id: number, { name, barcode, calories, macros, grams, meal }: Omit<NewEntry, 'day'>) {
   return serial(async (db) => {
+    const old = await db.getFirstAsync<{ name: string }>('SELECT name FROM entries WHERE id = ?', id);
     await db.runAsync(
       'UPDATE entries SET name = ?, barcode = ?, calories = ?, carbs = ?, protein = ?, fat = ?, grams = ?, meal = ? WHERE id = ?',
       name, barcode, calories, macros.carbs, macros.protein, macros.fat, grams, meal, id,
     );
+    if (old && (await db.getFirstAsync('SELECT 1 FROM favorites WHERE key = ?', key(old)))) {
+      await db.runAsync('DELETE FROM favorites WHERE key = ?', key(old));
+      await db.runAsync(SAVE_FAVORITE, ...favoriteValues({ name, barcode, calories, macros, grams }));
+    }
+  });
+}
+
+export async function getFavorites(): Promise<Food[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<Row>('SELECT name, barcode, calories, carbs, protein, fat, grams FROM favorites ORDER BY rowid');
+  return rows.map(toFood);
+}
+
+export async function setFavorite(food: Food, on: boolean) {
+  return serial(async (db) => {
+    if (on) await db.runAsync(SAVE_FAVORITE, ...favoriteValues(food));
+    else await db.runAsync('DELETE FROM favorites WHERE key = ?', key(food));
   });
 }
 
@@ -281,7 +324,7 @@ export async function resetWaiting(queueEverything: boolean) {
 export async function wipe() {
   return serial(async (db) => {
     await db.withTransactionAsync(async () => {
-      await db.execAsync('DELETE FROM entries; DELETE FROM goal; DELETE FROM waiting; DELETE FROM backup_state;');
+      await db.execAsync('DELETE FROM entries; DELETE FROM goal; DELETE FROM waiting; DELETE FROM backup_state; DELETE FROM favorites;');
     });
   });
 }

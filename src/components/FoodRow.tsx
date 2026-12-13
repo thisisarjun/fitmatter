@@ -5,9 +5,9 @@ import { useTheme } from '../theme';
 
 const DELETE_WIDTH = 88;
 
-type Props = { food: Eaten & { name: string }; onPress: () => void; onDelete?: () => void };
+type Props = { food: Eaten & { name: string }; onPress: () => void; onDelete?: () => void; starred?: boolean; onToggleStar?: () => void };
 
-export function FoodRow({ food, onPress, onDelete }: Props) {
+export function FoodRow({ food, onPress, onDelete, starred = false, onToggleStar }: Props) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -37,6 +37,23 @@ export function FoodRow({ food, onPress, onDelete }: Props) {
       </View>
     </Pressable>
   );
+
+  if (onToggleStar) {
+    return (
+      <View style={styles.starRow}>
+        <View style={styles.grow}>{row}</View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={starred ? `Remove ${food.name} from favorites` : `Add ${food.name} to favorites`}
+          accessibilityState={{ selected: starred }}
+          onPress={onToggleStar}
+          style={styles.star}
+        >
+          <Text style={[styles.starText, { color: starred ? theme.text : theme.textMuted }]}>{starred ? '★' : '☆'}</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   if (!onDelete) return row;
 
@@ -78,6 +95,10 @@ const styles = StyleSheet.create({
   name: { fontSize: 17, fontWeight: '600' },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },
   number: { fontSize: 15 },
+  starRow: { flexDirection: 'row', alignItems: 'center' },
+  grow: { flex: 1 },
+  star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  starText: { fontSize: 24 },
   dimmed: { opacity: 0.5 },
   delete: { width: DELETE_WIDTH, alignItems: 'center', justifyContent: 'center' },
   deleteText: { fontSize: 17, fontWeight: '600' },

@@ -2,7 +2,7 @@ import { Eaten } from './macros';
 
 export type Food = Eaten & { name: string; barcode: string | null; grams: number | null };
 
-const key = (food: Food) => food.name.trim().toLocaleLowerCase();
+export const key = (food: Pick<Food, 'name'>) => food.name.trim().toLocaleLowerCase();
 
 export function suggestFoods(foods: Food[], text: string): Food[] {
   const query = text.trim().toLocaleLowerCase();
