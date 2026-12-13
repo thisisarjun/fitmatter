@@ -36,7 +36,7 @@ async function setup() {
           });
     return handle(request, env, client);
   };
-  const log = async () => (await send('/log')).json() as Promise<{ entries: unknown[]; goal: unknown }>;
+  const log = async () => (await send('/log')).json() as Promise<{ entries: unknown[]; goal: unknown; savedMeals: unknown[] }>;
   const rows = async () => (await DB.prepare('SELECT uid, deleted FROM entries').all()).results.map((row) => ({ ...row }));
   return { send, log, rows };
 }
@@ -45,7 +45,7 @@ test('upload then /log returns the same entry and goal; twice leaves one row', a
   const { send, log, rows } = await setup();
   assert.equal((await send('/changes', { entries: [toast], deleted: [], goal })).status, 204);
   assert.equal((await send('/changes', { entries: [toast], deleted: [], goal })).status, 204);
-  assert.deepEqual(await log(), { entries: [toast], goal });
+  assert.deepEqual(await log(), { entries: [toast], goal, savedMeals: [] });
   assert.equal((await rows()).length, 1);
 });
 
@@ -146,7 +146,7 @@ test('one bad entry or any wrong shape is 400 and nothing is saved', async () =>
   ];
   for (const body of bad) assert.equal((await send('/changes', body)).status, 400);
   assert.deepEqual(await rows(), []);
-  assert.deepEqual(await log(), { entries: [], goal: null });
+  assert.deepEqual(await log(), { entries: [], goal: null, savedMeals: [] });
 });
 
 test('both routes need a signed-in session, the app secret is not enough', async () => {
@@ -156,4 +156,62 @@ test('both routes need a signed-in session, the app secret is not enough', async
   assert.equal((await send('/log', undefined, 'Bearer nope')).status, 401);
   assert.equal((await send('/log', undefined, 'Bearer shh')).status, 401);
   assert.equal((await send('/changes', { entries: [], deleted: [] }, 'Bearer shh')).status, 401);
+});
+
+const lunch = {
+  uid: 'm-1',
+  name: 'Usual lunch',
+  createdAt: 500,
+  items: [
+    { uid: 'i-1', name: 'Oats', barcode: '123', calories: null, macros: { carbs: 20, protein: 10, fat: 5 }, grams: 40 },
+    { uid: 'i-2', name: 'Milk', barcode: null, calories: 90, macros: { carbs: null, protein: 7, fat: 4 }, grams: null },
+  ],
+};
+
+test('a Saved meal uploads and /log returns it with its items in order; twice leaves one', async () => {
+  const { send, log } = await setup();
+  assert.equal((await send('/changes', { entries: [], deleted: [], savedMeals: [lunch], deletedSavedMeals: [] })).status, 204);
+  assert.equal((await send('/changes', { entries: [], deleted: [], savedMeals: [lunch], deletedSavedMeals: [] })).status, 204);
+  assert.deepEqual((await log()).savedMeals, [lunch]);
+});
+
+test('a re-uploaded Saved meal replaces its items', async () => {
+  const { send, log } = await setup();
+  await send('/changes', { entries: [], deleted: [], savedMeals: [lunch] });
+  const trimmed = { ...lunch, name: 'Light lunch', items: [lunch.items[1]] };
+  await send('/changes', { entries: [], deleted: [], savedMeals: [trimmed] });
+  assert.deepEqual((await log()).savedMeals, [trimmed]);
+});
+
+test('a deleted Saved meal leaves /log, even when its delete comes first', async () => {
+  const { send, log } = await setup();
+  await send('/changes', { entries: [], deleted: [], savedMeals: [lunch] });
+  await send('/changes', { entries: [], deleted: [], deletedSavedMeals: ['m-1'] });
+  assert.deepEqual((await log()).savedMeals, []);
+  await send('/changes', { entries: [], deleted: [], deletedSavedMeals: ['m-2'] });
+  await send('/changes', { entries: [], deleted: [], savedMeals: [{ ...lunch, uid: 'm-2' }] });
+  assert.deepEqual((await log()).savedMeals, []);
+});
+
+test('an app that sends no Saved meals still works and keeps the ones already saved', async () => {
+  const { send, log } = await setup();
+  await send('/changes', { entries: [], deleted: [], savedMeals: [lunch] });
+  assert.equal((await send('/changes', { entries: [toast], deleted: [] })).status, 204);
+  assert.deepEqual(await log(), { entries: [toast], goal: null, savedMeals: [lunch] });
+});
+
+test('a bad Saved meal is 400 and nothing is saved', async () => {
+  const { send, log } = await setup();
+  const bad = [
+    { savedMeals: [lunch, { ...lunch, uid: 'm-2', name: ' ' }] },
+    { savedMeals: [{ ...lunch, uid: '' }] },
+    { savedMeals: [{ ...lunch, items: [{ ...lunch.items[0], grams: 0 }] }] },
+    { savedMeals: [{ ...lunch, items: [{ ...lunch.items[0], macros: { carbs: -1, protein: 0, fat: 0 } }] }] },
+    { savedMeals: [{ ...lunch, items: 'oats' }] },
+    { savedMeals: lunch },
+    { deletedSavedMeals: [''] },
+    { deletedSavedMeals: 'm-1' },
+  ];
+  for (const extra of bad) assert.equal((await send('/changes', { entries: [toast], deleted: [], ...extra })).status, 400);
+  assert.deepEqual(await log(), { entries: [], goal: null, savedMeals: [] });
 });

@@ -160,10 +160,47 @@ describe('sync', () => {
   });
 });
 
+describe('Saved meals', () => {
+  it('uploads a Saved meal with its items and a delete, then nothing waits', async () => {
+    await db.saveEntry(oats);
+    await db.saveSavedMeal('Usual lunch', oats.day, oats.meal);
+    await db.saveSavedMeal('Other', oats.day, oats.meal);
+    const other = (await db.getSavedMeals()).find((meal) => meal.name === 'Other')!;
+    await db.deleteSavedMeal(other.id);
+    const mock = mockFetch(async () => reply(204));
+
+    expect(await syncModule.sync()).toBe('done');
+
+    const body = JSON.parse(mock.mock.calls[0][1].body as string);
+    expect(body.savedMeals).toMatchObject([{ name: 'Usual lunch', items: [{ name: 'Oats', grams: 40 }] }]);
+    expect(body.deletedSavedMeals).toHaveLength(1);
+    expect(await db.getBackupStatus()).toMatchObject({ waiting: 0 });
+  });
+
+  it('keeps a Saved meal waiting when the upload fails', async () => {
+    await db.saveEntry(oats);
+    await db.saveSavedMeal('Usual lunch', oats.day, oats.meal);
+    mockFetch(async () => reply(500));
+
+    expect(await syncModule.sync()).toBe('failed');
+
+    expect((await db.getWaiting()).changes.savedMeals).toMatchObject([{ name: 'Usual lunch' }]);
+  });
+
+  it('reads Saved meals from the log, and an old log without them', async () => {
+    const savedMeals = [{ uid: 'm1', name: 'Usual', createdAt: 5, items: [{ uid: 'i1', name: 'Rice', barcode: null, calories: null, macros: oats.macros, grams: 100 }] }];
+    mockFetch(async () => reply(200, { entries: [], goal: null, savedMeals }));
+    expect(await syncModule.downloadLog()).toEqual({ entries: [], goal: null, savedMeals });
+
+    mockFetch(async () => reply(200, { entries: [], goal: null }));
+    expect(await syncModule.downloadLog()).toEqual({ entries: [], goal: null, savedMeals: [] });
+  });
+});
+
 describe('downloadLog', () => {
   it('returns the log on a 200', async () => {
     const mock = mockFetch(async () => reply(200, { entries: [cloudEntry], goal: { calories: 1500, carbs: null, protein: null, fat: null } }));
-    expect(await syncModule.downloadLog()).toEqual({ entries: [cloudEntry], goal: { calories: 1500, carbs: null, protein: null, fat: null } });
+    expect(await syncModule.downloadLog()).toEqual({ entries: [cloudEntry], goal: { calories: 1500, carbs: null, protein: null, fat: null }, savedMeals: [] });
     expect(mock.mock.calls[0][0]).toBe('https://backend.example.com/log');
   });
 

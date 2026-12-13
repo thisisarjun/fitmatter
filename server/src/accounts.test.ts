@@ -28,7 +28,7 @@ function setup() {
     return handle(new Request(`https://x.test${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env, client);
   };
   const tokenOf = async (res: Response) => ((await res.json()) as { token: string }).token;
-  const log = async (token: string) => (await send('GET', '/log', undefined, token)).json() as Promise<{ entries: unknown[]; goal: unknown }>;
+  const log = async (token: string) => (await send('GET', '/log', undefined, token)).json() as Promise<{ entries: unknown[]; goal: unknown; savedMeals: unknown[] }>;
   return { send, tokenOf, log, DB };
 }
 
@@ -36,7 +36,7 @@ test('an invited email signs up, any case and spacing, and gets a working sessio
   const { send, tokenOf, log } = setup();
   const res = await send('POST', '/signup', { email: '  JANE@example.com ', password: jane.password });
   assert.equal(res.status, 200);
-  assert.deepEqual(await log(await tokenOf(res)), { entries: [], goal: null });
+  assert.deepEqual(await log(await tokenOf(res)), { entries: [], goal: null, savedMeals: [] });
 });
 
 test('sign-up refuses an uninvited email, a short password, a second account and a bad body', async () => {
@@ -65,8 +65,8 @@ test('each person sees only their own log', async () => {
   await send('POST', '/changes', { entries: [toast], deleted: [], goal }, janeToken);
   await send('POST', '/changes', { entries: [{ ...toast, name: 'Rice' }], deleted: [] }, johnToken);
 
-  assert.deepEqual(await log(janeToken), { entries: [toast], goal });
-  assert.deepEqual(await log(johnToken), { entries: [{ ...toast, name: 'Rice' }], goal: null });
+  assert.deepEqual(await log(janeToken), { entries: [toast], goal, savedMeals: [] });
+  assert.deepEqual(await log(johnToken), { entries: [{ ...toast, name: 'Rice' }], goal: null, savedMeals: [] });
 });
 
 test('sign-out ends that session only', async () => {
@@ -94,4 +94,18 @@ test('a password hashed with the old iteration count still signs in and is moved
   const row = await DB.prepare('SELECT password_iterations AS iterations FROM users WHERE email = ?').bind(jane.email).first();
   assert.deepEqual({ ...row }, { iterations: ITERATIONS });
   assert.equal((await send('POST', '/signin', jane)).status, 200);
+});
+
+test('each person sees only their own Saved meals', async () => {
+  const { send, tokenOf, log } = setup();
+  const janeToken = await tokenOf(await send('POST', '/signup', jane));
+  const johnToken = await tokenOf(await send('POST', '/signup', john));
+  const meal = { uid: 'm-1', name: 'Usual', createdAt: 1, items: [{ uid: 'i-1', name: 'Rice', barcode: null, calories: null, macros: { carbs: 1, protein: 1, fat: 1 }, grams: 50 }] };
+
+  await send('POST', '/changes', { entries: [], deleted: [], savedMeals: [meal] }, janeToken);
+  await send('POST', '/changes', { entries: [], deleted: [], savedMeals: [{ ...meal, name: 'Other', items: [{ ...meal.items[0], name: 'Beans' }] }] }, johnToken);
+  await send('POST', '/changes', { entries: [], deleted: [], deletedSavedMeals: ['m-1'] }, johnToken);
+
+  assert.deepEqual((await log(janeToken)).savedMeals, [meal]);
+  assert.deepEqual((await log(johnToken)).savedMeals, []);
 });

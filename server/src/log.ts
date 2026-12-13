@@ -12,7 +12,9 @@ export type CloudEntry = {
   createdAt: number;
 };
 type Goal = EatenMacros & { calories: number };
-type Changes = { entries: CloudEntry[]; deleted: string[]; goal?: Goal | null };
+type CloudItem = Pick<CloudEntry, 'uid' | 'name' | 'barcode' | 'calories' | 'macros' | 'grams'>;
+type CloudSavedMeal = { uid: string; name: string; createdAt: number; items: CloudItem[] };
+type Changes = { entries: CloudEntry[]; deleted: string[]; goal?: Goal | null; savedMeals?: CloudSavedMeal[]; deletedSavedMeals?: string[] };
 
 const MEALS = ['breakfast', 'lunch', 'snacks', 'dinner'];
 
@@ -57,6 +59,24 @@ function isEntry(value: unknown): value is CloudEntry {
   );
 }
 
+function isItem(value: unknown): value is CloudItem {
+  const item = value as CloudItem | null;
+  return (
+    !!item &&
+    isText(item.uid) &&
+    isText(item.name) &&
+    (item.barcode === null || typeof item.barcode === 'string') &&
+    isEatenMacros(item.macros) &&
+    (item.calories === undefined || item.calories === null || isAmount(item.calories)) &&
+    (item.grams === null || (typeof item.grams === 'number' && item.grams > 0))
+  );
+}
+
+function isSavedMeal(value: unknown): value is CloudSavedMeal {
+  const meal = value as CloudSavedMeal | null;
+  return !!meal && isText(meal.uid) && isText(meal.name) && isAmount(meal.createdAt) && Array.isArray(meal.items) && meal.items.every(isItem);
+}
+
 function isChanges(value: unknown): value is Changes {
   const changes = value as Changes | null;
   return (
@@ -65,7 +85,9 @@ function isChanges(value: unknown): value is Changes {
     changes.entries.every(isEntry) &&
     Array.isArray(changes.deleted) &&
     changes.deleted.every(isText) &&
-    (changes.goal === undefined || changes.goal === null || readGoal(changes.goal) !== null)
+    (changes.goal === undefined || changes.goal === null || readGoal(changes.goal) !== null) &&
+    (changes.savedMeals === undefined || (Array.isArray(changes.savedMeals) && changes.savedMeals.every(isSavedMeal))) &&
+    (changes.deletedSavedMeals === undefined || (Array.isArray(changes.deletedSavedMeals) && changes.deletedSavedMeals.every(isText)))
   );
 }
 
@@ -96,6 +118,33 @@ export async function saveChanges(request: Request, db: D1Database, userId: numb
     ),
     ...body.deleted.map((uid) => remove.bind(userId, uid)),
   ];
+  const clearItems = db.prepare('DELETE FROM saved_meal_items WHERE user_id = ? AND meal_uid = ?');
+  const saveMeal = db.prepare(
+    `INSERT INTO saved_meals (user_id, uid, name, created_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id, uid) DO UPDATE SET name = excluded.name, created_at = excluded.created_at`,
+  );
+  const saveItem = db.prepare(
+    `INSERT INTO saved_meal_items (user_id, uid, meal_uid, name, barcode, calories, carbs, protein, fat, grams) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, uid) DO UPDATE SET meal_uid = excluded.meal_uid, name = excluded.name, barcode = excluded.barcode, calories = excluded.calories,
+       carbs = excluded.carbs, protein = excluded.protein, fat = excluded.fat, grams = excluded.grams`,
+  );
+  for (const meal of body.savedMeals ?? []) {
+    statements.push(clearItems.bind(userId, meal.uid), saveMeal.bind(userId, meal.uid, meal.name, meal.createdAt));
+    for (const i of meal.items) {
+      statements.push(saveItem.bind(userId, i.uid, meal.uid, i.name, i.barcode, i.calories ?? null, i.macros.carbs, i.macros.protein, i.macros.fat, i.grams));
+    }
+  }
+  for (const uid of body.deletedSavedMeals ?? []) {
+    statements.push(
+      clearItems.bind(userId, uid),
+      db
+        .prepare(
+          `INSERT INTO saved_meals (user_id, uid, name, created_at, deleted) VALUES (?, ?, '', 0, 1)
+           ON CONFLICT(user_id, uid) DO UPDATE SET deleted = 1`,
+        )
+        .bind(userId, uid),
+    );
+  }
   if (body.goal === null) statements.push(db.prepare('DELETE FROM goal WHERE user_id = ?').bind(userId));
   else if (body.goal) {
     const { calories, carbs, protein, fat } = readGoal(body.goal)!;
@@ -115,5 +164,22 @@ export async function readLog(db: D1Database, userId: number): Promise<Response>
     .all<Omit<CloudEntry, 'macros'> & EatenMacros>();
   const entries = results.map(({ carbs, protein, fat, ...rest }) => ({ ...rest, macros: { carbs, protein, fat } }));
   const goal = await db.prepare('SELECT calories, carbs, protein, fat FROM goal WHERE user_id = ?').bind(userId).first<Goal>();
-  return Response.json({ entries, goal });
+  const meals = await db
+    .prepare('SELECT uid, name, created_at AS createdAt FROM saved_meals WHERE user_id = ? AND deleted = 0 ORDER BY created_at, rowid')
+    .bind(userId)
+    .all<Omit<CloudSavedMeal, 'items'>>();
+  const items = await db
+    .prepare(
+      `SELECT meal_uid AS mealUid, uid, name, barcode, calories, carbs, protein, fat, grams
+       FROM saved_meal_items WHERE user_id = ? ORDER BY rowid`,
+    )
+    .bind(userId)
+    .all<Omit<CloudItem, 'macros'> & EatenMacros & { mealUid: string }>();
+  const savedMeals = meals.results.map((meal) => ({
+    ...meal,
+    items: items.results
+      .filter((item) => item.mealUid === meal.uid)
+      .map(({ mealUid, carbs, protein, fat, ...rest }) => ({ ...rest, macros: { carbs, protein, fat } })),
+  }));
+  return Response.json({ entries, goal, savedMeals });
 }
