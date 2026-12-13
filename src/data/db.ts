@@ -130,6 +130,14 @@ function getDb() {
         `);
       });
     }
+    if ((current?.user_version ?? 0) < 7) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(`
+          CREATE TABLE weights (uid TEXT PRIMARY KEY, day TEXT NOT NULL UNIQUE, kg REAL NOT NULL);
+          PRAGMA user_version = 7;
+        `);
+      });
+    }
     return db;
   }).catch((error) => {
     dbPromise = null;
@@ -229,6 +237,33 @@ export async function saveGoal(goal: Goal) {
   });
 }
 
+export type Weight = { day: string; kg: number };
+
+export async function saveWeight(day: string, kg: number) {
+  return serial(async (db) => {
+    await db.runAsync(
+      'INSERT INTO weights (uid, day, kg) VALUES (lower(hex(randomblob(16))), ?, ?) ON CONFLICT (day) DO UPDATE SET kg = excluded.kg',
+      day, Math.round(kg * 10) / 10,
+    );
+  });
+}
+
+export async function deleteWeight(day: string) {
+  return serial(async (db) => {
+    await db.runAsync('DELETE FROM weights WHERE day = ?', day);
+  });
+}
+
+export async function getWeight(day: string): Promise<Weight | null> {
+  const db = await getDb();
+  return db.getFirstAsync<Weight>('SELECT day, kg FROM weights WHERE day = ?', day);
+}
+
+export async function getLatestWeight(): Promise<Weight | null> {
+  const db = await getDb();
+  return db.getFirstAsync<Weight>('SELECT day, kg FROM weights ORDER BY day DESC LIMIT 1');
+}
+
 type WaitingRow = Row & { seq: number; uid: string; createdAt: number; gCalories: number | null; gCarbs: number | null; gProtein: number | null; gFat: number | null };
 
 export async function getWaiting() {
@@ -281,7 +316,7 @@ export async function resetWaiting(queueEverything: boolean) {
 export async function wipe() {
   return serial(async (db) => {
     await db.withTransactionAsync(async () => {
-      await db.execAsync('DELETE FROM entries; DELETE FROM goal; DELETE FROM waiting; DELETE FROM backup_state;');
+      await db.execAsync('DELETE FROM entries; DELETE FROM goal; DELETE FROM weights; DELETE FROM waiting; DELETE FROM backup_state;');
     });
   });
 }

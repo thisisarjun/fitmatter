@@ -116,7 +116,7 @@ export function ProfileScreen({ onDone }: Props) {
         <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{account !== undefined ? 'Profile' : ''}</Text>
         {account === null && (
           <>
-            <Text style={[styles.warning, { color: theme.carbs }]}>Your food log is only on this phone. If you lose the phone or delete the app, it is gone. Sign in to keep a copy in your account.</Text>
+            <Text style={[styles.warning, { color: theme.carbs }]}>Your food log and weights are only on this phone. If you lose the phone or delete the app, it is gone. Sign in to keep a copy in your account.</Text>
             <Field label="Email" value={email} keyboardType="email-address" onChangeText={setEmail} />
             <Field label="Password" value={password} keyboardType="default" secure onChangeText={setPassword} />
             {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}

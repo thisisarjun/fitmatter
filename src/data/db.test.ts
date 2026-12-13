@@ -350,7 +350,7 @@ describe('remembering changes', () => {
     expect(await db.getBackupStatus()).toEqual({ waiting: 3, backedUpAt: null });
     const uids = await uidsOf();
     expect(new Set(uids).size).toBe(2);
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 7 });
 
     launch();
     expect(await uidsOf()).toEqual(uids);
@@ -394,9 +394,9 @@ describe('remembering changes', () => {
     expect(await file.getAllAsync('SELECT id FROM entries ORDER BY id')).toEqual([{ id: 1 }, { id: 2 }]);
   });
 
-  test('reaches version 6 from versions 0 and 2', async () => {
+  test('reaches version 7 from versions 0 and 2', async () => {
     await db.getLoggedDays();
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 7 });
 
     await seedThree(versionTwoTables);
     await file.execAsync(`
@@ -405,7 +405,7 @@ describe('remembering changes', () => {
     `);
     launch();
     expect(await db.getBackupStatus()).toEqual({ waiting: 2, backedUpAt: null });
-    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 6 });
+    expect(await file.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 7 });
   });
 
   test('a saved then edited Entry is one change with the latest values', async () => {
@@ -606,11 +606,61 @@ describe('accounts', () => {
   test('wipe leaves nothing on the phone and nothing waiting', async () => {
     await db.saveEntry(oats);
     await db.saveGoal(caloriesGoal);
+    await db.saveWeight('2026-03-10', 70.5);
 
     await db.wipe();
 
     expect(await db.getEntries('2026-03-10')).toEqual([]);
     expect(await db.getGoal()).toBeNull();
+    expect(await db.getLatestWeight()).toBeNull();
     expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
+  });
+
+  describe('weights', () => {
+    const weightUids = async () => (await file.getAllAsync('SELECT uid FROM weights ORDER BY day')).map((row: any) => row.uid);
+
+    test('there is no weight until one is saved', async () => {
+      expect(await db.getLatestWeight()).toBeNull();
+      expect(await db.getWeight('2026-03-10')).toBeNull();
+    });
+
+    test('saving a weight again for the same day replaces it and keeps its uid', async () => {
+      await db.saveWeight('2026-03-10', 70.5);
+      const [uid] = await weightUids();
+      await db.saveWeight('2026-03-10', 69.8);
+
+      expect(await db.getWeight('2026-03-10')).toEqual({ day: '2026-03-10', kg: 69.8 });
+      expect(await weightUids()).toEqual([uid]);
+      expect(uid).toMatch(/^[0-9a-f]{32}$/);
+    });
+
+    test('the latest weight is the one on the newest day, not the last saved', async () => {
+      await db.saveWeight('2026-03-10', 70);
+      await db.saveWeight('2026-03-05', 72);
+
+      expect(await db.getLatestWeight()).toEqual({ day: '2026-03-10', kg: 70 });
+    });
+
+    test('rounds to one decimal', async () => {
+      await db.saveWeight('2026-03-10', 70.46);
+
+      expect(await db.getWeight('2026-03-10')).toEqual({ day: '2026-03-10', kg: 70.5 });
+    });
+
+    test('deleting a weight removes only that day', async () => {
+      await db.saveWeight('2026-03-10', 70);
+      await db.saveWeight('2026-03-09', 71);
+
+      await db.deleteWeight('2026-03-10');
+
+      expect(await db.getWeight('2026-03-10')).toBeNull();
+      expect(await db.getLatestWeight()).toEqual({ day: '2026-03-09', kg: 71 });
+    });
+
+    test('weights are not queued for backup yet', async () => {
+      await db.saveWeight('2026-03-10', 70);
+
+      expect(await db.getBackupStatus()).toEqual({ waiting: 0, backedUpAt: null });
+    });
   });
 });
