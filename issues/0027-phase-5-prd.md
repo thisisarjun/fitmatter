@@ -1,4 +1,4 @@
-# 0027 — Phase 5 PRD: favorites, weight, reminders, saved meals
+# 0027 — Phase 5 PRD: favorites, weight, reminders, saved meals, common foods
 
 Type: PRD
 Label: ready-for-agent
@@ -11,7 +11,7 @@ I log the same few foods every day and have to hunt through "Eaten before" each 
 
 ## Solution
 
-Pin favorite Foods so they sit above "Eaten before" on the Add screen. Log my weight and see a trend line on Week. Turn on one daily reminder, off by default, that stays quiet on days I have already logged. Save a set of Foods as a **Saved meal** and log all of it in one go. Weights and Saved meals are backed up to my account like Entries; favorites and the reminder setting stay on the phone.
+Pin favorite Foods so they sit above "Eaten before" on the Add screen. Log my weight and see a trend line on Week. Turn on one daily reminder, off by default, that stays quiet on days I have already logged. Save a set of Foods as a **Saved meal** and log all of it in one go. A built-in list of common foods, marked with a green check, saves me typing and tells me which foods are the app's own. Weights and Saved meals are backed up to my account like Entries; favorites and the reminder setting stay on the phone.
 
 ## User Stories
 
@@ -70,6 +70,16 @@ Pin favorite Foods so they sit above "Eaten before" on the Add screen. Log my we
 42. As a user, I want my Saved meals backed up with my account, so that a new phone keeps them.
 43. As a user, I want Saved meals merged with the account's on sign-in, none duplicated, so that nothing is lost or doubled.
 
+### Common foods
+
+46. As a user, I want to find common foods like banana or rice when I search, even if I have never eaten them in the app, so that I do not type them in.
+47. As a user, I want the common foods to work offline, so that logging never waits for signal.
+48. As a user, I want a green check on built-in foods, so that I can tell them from my own.
+49. As a user, I want the check to have a text label for screen readers, so that it is not colour alone.
+50. As a user, I want built-in foods to be impossible to delete or edit as Foods, so that I cannot break the shared list.
+51. As a user, I want an Entry I log from a built-in food to be freely editable and deletable, so that it behaves like every other Entry.
+52. As a user, I want my own food with the same name to win over the built-in one, so that my numbers are used.
+
 ### Everywhere
 
 44. As a signed-in user, I want sign-out to sync weights and Saved meals first, like Entries, so that nothing is lost.
@@ -85,6 +95,7 @@ Pin favorite Foods so they sit above "Eaten before" on the Add screen. Log my we
 - **Reminders**: one local, repeating-per-day notification scheduled by the app, using the platform's local notification support; no server, no push service, no cost. The app reschedules on open, on foreground and after each save: if today is already a Logged day, the next reminder is tomorrow's. Time and on/off are phone-only settings on Profile. Permission is requested only when switching on; denial leaves the switch off with an explanation. An Android notification channel is created once. This adds a native dependency, so it needs a new native build on both platforms.
 - **Logging a Saved meal** uses the same copy path as copying a Meal between days, one transaction, so a failure adds nothing.
 - Modules touched: db layer (new tables, merge, wipe, waiting queue), sync, Add screen, Week screen, Profile screen, a pure module for the weight trend, a pure module that decides the next reminder time, and the Worker's accounts and log endpoints.
+- **Common foods**: a read-only list of about 300–500 generic Foods per 100 g, bundled in the app from public-domain USDA FoodData Central data (source, license and date recorded in docs). Searched locally beside "Eaten before"; no network, no new dependency. Built-in foods are marked with a green check and cannot be deleted or edited as Foods; the Entry they fill is an ordinary Entry. A user's own food with the same name wins and has no check. Not backed up (it ships with the app).
 - Platform rule (ADR 0003): shared code first; only the notification channel setup is platform-specific.
 
 ## Testing Decisions
@@ -114,4 +125,5 @@ Pin favorite Foods so they sit above "Eaten before" on the Add screen. Log my we
 - The repo is public: no secrets, hostnames or tester emails in issues or commits.
 - Recent foods already exist as "Eaten before" (0007); this phase adds only favorites on top.
 - Needs a version and build number bump for the native notification dependency; follow iphone-build and android-release.
-- Suggested order: favorites, Saved meals, weight, reminders.
+- Suggested order: favorites, Saved meals, weight, reminders, common foods (0038, 0039).
+- Indian dishes are thin in USDA data; Estimate still covers them. A list from the Indian Food Composition Tables waits on a license check.

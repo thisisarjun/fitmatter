@@ -6,11 +6,11 @@ Parent: 0027
 
 ## What to build
 
-Install on an iPhone and an Android phone, walk through favorites, Saved meals, weight, reminders and sign-in merge, then ship a TestFlight build and a signed APK. Check the build has the backend URL before uploading, and bump the build number and version code.
+Install on an iPhone and an Android phone, walk through favorites, Saved meals, weight, reminders, common foods and sign-in merge, then ship a TestFlight build and a signed APK. Check the build has the backend URL before uploading, and bump the build number and version code.
 
 ## Acceptance criteria
 
-- [ ] All four features work on both phones
+- [ ] All five features work on both phones, and the green check shows on built-in foods
 - [ ] Weights and Saved meals appear after signing in on a second phone
 - [ ] Reminder fires, and stays quiet on a logged day
 - [ ] TestFlight build and APK shipped
@@ -23,3 +23,5 @@ Install on an iPhone and an Android phone, walk through favorites, Saved meals, 
 - 0033
 - 0034
 - 0036
+- 0038
+- 0039
