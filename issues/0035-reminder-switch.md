@@ -10,11 +10,11 @@ Profile gets a reminder switch, off by default, with a time picker. Switching on
 
 ## Acceptance criteria
 
-- [ ] Off by default; permission asked only when switching on
-- [ ] Denied: switch stays off with how to allow it
-- [ ] On: one reminder at the chosen time every day; changing the time moves it
-- [ ] Off: no reminder is pending
-- [ ] Notification adapter (schedule, cancel, permission) is mocked in tests
+- [x] Off by default; permission asked only when switching on
+- [x] Denied: switch stays off with how to allow it
+- [x] On: one reminder at the chosen time every day; changing the time moves it
+- [x] Off: no reminder is pending
+- [x] Notification adapter (schedule, cancel, permission) is mocked in tests
 
 ## Blocked by
 
