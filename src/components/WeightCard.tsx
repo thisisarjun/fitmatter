@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Svg, { Polyline } from 'react-native-svg';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { Button } from './Button';
 import { DayBar } from './DayBar';
@@ -6,11 +7,12 @@ import { Field } from './Field';
 import { Weight, deleteWeight, getWeight, saveWeight } from '../data/db';
 import { dayKey, dayLabel } from '../logic/days';
 import { parseWeight } from '../logic/validate';
+import { TREND_DAYS, weightTrend } from '../logic/weightTrend';
 import { useTheme } from '../theme';
 
-type Props = { latest: Weight | null; onChanged: () => void };
+type Props = { weights: Weight[]; onChanged: () => void };
 
-export function WeightCard({ latest, onChanged }: Props) {
+export function WeightCard({ weights, onChanged }: Props) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState('');
@@ -18,6 +20,7 @@ export function WeightCard({ latest, onChanged }: Props) {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const today = dayKey(new Date());
+  const { enough, latest, change, points } = weightTrend(weights, today);
 
   useEffect(() => {
     if (!open) return;
@@ -67,6 +70,19 @@ export function WeightCard({ latest, onChanged }: Props) {
       ) : (
         <Text style={[styles.caption, { color: theme.textMuted }]}>No weight logged yet</Text>
       )}
+      {enough ? (
+        <>
+          {change !== null && (
+            <Text style={[styles.caption, { color: theme.textMuted }]}>
+              {change > 0 ? '+' : ''}
+              {change.toFixed(1)} kg over 7 days
+            </Text>
+          )}
+          <TrendLine points={points} />
+        </>
+      ) : (
+        <Text style={[styles.caption, { color: theme.textMuted }]}>Log a weight to see your trend</Text>
+      )}
       <View style={styles.action}>
         <Button title="Log weight" variant="secondary" onPress={show} />
       </View>
@@ -86,7 +102,27 @@ export function WeightCard({ latest, onChanged }: Props) {
   );
 }
 
+function TrendLine({ points }: { points: { offset: number; kg: number }[] }) {
+  const theme = useTheme();
+  const low = Math.min(...points.map((p) => p.kg));
+  const span = Math.max(...points.map((p) => p.kg)) - low || 1;
+  const coords = points
+    .map((p) => `${(p.offset / (TREND_DAYS - 1)) * LINE_WIDTH},${LINE_HEIGHT - ((p.kg - low) / span) * LINE_HEIGHT}`)
+    .join(' ');
+  return (
+    <View style={styles.line} accessible accessibilityLabel="Weight over the last 30 days">
+      <Svg width="100%" height={LINE_HEIGHT + 4} viewBox={`0 -2 ${LINE_WIDTH} ${LINE_HEIGHT + 4}`} preserveAspectRatio="none">
+        <Polyline points={coords} fill="none" stroke={theme.text} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      </Svg>
+    </View>
+  );
+}
+
+const LINE_WIDTH = 300;
+const LINE_HEIGHT = 60;
+
 const styles = StyleSheet.create({
+  line: { marginTop: 12 },
   card: { borderRadius: 18, padding: 16, marginTop: 16, gap: 2 },
   heading: { fontSize: 13, fontWeight: '600' },
   big: { fontSize: 30, fontWeight: '700' },
