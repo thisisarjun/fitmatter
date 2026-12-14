@@ -8,7 +8,8 @@ export type BackupEntry = Food & { meal: Meal; day: string; createdAt: number };
 export type CloudEntry = BackupEntry & { uid: string };
 export type CloudItem = Food & { uid: string };
 export type CloudSavedMeal = { uid: string; name: string; createdAt: number; items: CloudItem[] };
-export type CloudLog = { entries: CloudEntry[]; goal: Goal | null; savedMeals: CloudSavedMeal[] };
+export type CloudWeight = { uid: string; day: string; kg: number };
+export type CloudLog = { entries: CloudEntry[]; goal: Goal | null; savedMeals: CloudSavedMeal[]; weights: CloudWeight[] };
 
 const isAmount = (value: unknown) => typeof value === 'number' && value >= 0;
 
@@ -57,8 +58,13 @@ function isSavedMeal(value: unknown): value is CloudSavedMeal {
   return !!meal && isText(meal.uid) && isText(meal.name) && isAmount(meal.createdAt) && Array.isArray(meal.items) && meal.items.every(isItem);
 }
 
+function isWeight(value: unknown): value is CloudWeight {
+  const weight = value as CloudWeight | null;
+  return !!weight && isText(weight.uid) && typeof weight.day === 'string' && dayKey(dayDate(weight.day)) === weight.day && typeof weight.kg === 'number' && weight.kg > 0;
+}
+
 export function parseCloudLog(data: unknown): CloudLog | null {
-  const log = data as { entries?: unknown; goal?: unknown; savedMeals?: unknown } | null;
+  const log = data as { entries?: unknown; goal?: unknown; savedMeals?: unknown; weights?: unknown } | null;
   if (!log || !Array.isArray(log.entries)) return null;
   const hasUid = (entry: unknown) => isEntry(entry) && typeof (entry as CloudEntry).uid === 'string' && (entry as CloudEntry).uid.trim() !== '';
   if (!log.entries.every(hasUid)) return null;
@@ -66,7 +72,9 @@ export function parseCloudLog(data: unknown): CloudLog | null {
   if (goal === undefined) return null;
   const savedMeals = log.savedMeals ?? [];
   if (!Array.isArray(savedMeals) || !savedMeals.every(isSavedMeal)) return null;
-  return { entries: (log.entries as CloudEntry[]).map(withCalories), goal, savedMeals };
+  const weights = log.weights ?? [];
+  if (!Array.isArray(weights) || !weights.every(isWeight)) return null;
+  return { entries: (log.entries as CloudEntry[]).map(withCalories), goal, savedMeals, weights };
 }
 
 export function formatBackedUpAt(backedUpAt: number, now: Date): string {

@@ -14,7 +14,16 @@ export type CloudEntry = {
 type Goal = EatenMacros & { calories: number };
 type CloudItem = Pick<CloudEntry, 'uid' | 'name' | 'barcode' | 'calories' | 'macros' | 'grams'>;
 type CloudSavedMeal = { uid: string; name: string; createdAt: number; items: CloudItem[] };
-type Changes = { entries: CloudEntry[]; deleted: string[]; goal?: Goal | null; savedMeals?: CloudSavedMeal[]; deletedSavedMeals?: string[] };
+type CloudWeight = { uid: string; day: string; kg: number };
+type Changes = {
+  entries: CloudEntry[];
+  deleted: string[];
+  goal?: Goal | null;
+  savedMeals?: CloudSavedMeal[];
+  deletedSavedMeals?: string[];
+  weights?: CloudWeight[];
+  deletedWeights?: string[];
+};
 
 const MEALS = ['breakfast', 'lunch', 'snacks', 'dinner'];
 
@@ -77,6 +86,11 @@ function isSavedMeal(value: unknown): value is CloudSavedMeal {
   return !!meal && isText(meal.uid) && isText(meal.name) && isAmount(meal.createdAt) && Array.isArray(meal.items) && meal.items.every(isItem);
 }
 
+function isWeight(value: unknown): value is CloudWeight {
+  const weight = value as CloudWeight | null;
+  return !!weight && isText(weight.uid) && isDay(weight.day) && typeof weight.kg === 'number' && weight.kg >= 20 && weight.kg <= 400;
+}
+
 function isChanges(value: unknown): value is Changes {
   const changes = value as Changes | null;
   return (
@@ -87,7 +101,9 @@ function isChanges(value: unknown): value is Changes {
     changes.deleted.every(isText) &&
     (changes.goal === undefined || changes.goal === null || readGoal(changes.goal) !== null) &&
     (changes.savedMeals === undefined || (Array.isArray(changes.savedMeals) && changes.savedMeals.every(isSavedMeal))) &&
-    (changes.deletedSavedMeals === undefined || (Array.isArray(changes.deletedSavedMeals) && changes.deletedSavedMeals.every(isText)))
+    (changes.deletedSavedMeals === undefined || (Array.isArray(changes.deletedSavedMeals) && changes.deletedSavedMeals.every(isText))) &&
+    (changes.weights === undefined || (Array.isArray(changes.weights) && changes.weights.every(isWeight))) &&
+    (changes.deletedWeights === undefined || (Array.isArray(changes.deletedWeights) && changes.deletedWeights.every(isText)))
   );
 }
 
@@ -145,6 +161,29 @@ export async function saveChanges(request: Request, db: D1Database, userId: numb
         .bind(userId, uid),
     );
   }
+  for (const { uid, day, kg } of body.weights ?? []) {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO weights (user_id, uid, day, kg) VALUES (?, ?, ?, ?)
+           ON CONFLICT(user_id, uid) DO UPDATE SET day = excluded.day, kg = excluded.kg`,
+        )
+        .bind(userId, uid, day, kg),
+      db
+        .prepare('DELETE FROM weights WHERE user_id = ? AND day = ? AND uid <> ? AND EXISTS (SELECT 1 FROM weights WHERE user_id = ? AND uid = ? AND deleted = 0)')
+        .bind(userId, day, uid, userId, uid),
+    );
+  }
+  for (const uid of body.deletedWeights ?? []) {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO weights (user_id, uid, day, kg, deleted) VALUES (?, ?, '', 0, 1)
+           ON CONFLICT(user_id, uid) DO UPDATE SET deleted = 1`,
+        )
+        .bind(userId, uid),
+    );
+  }
   if (body.goal === null) statements.push(db.prepare('DELETE FROM goal WHERE user_id = ?').bind(userId));
   else if (body.goal) {
     const { calories, carbs, protein, fat } = readGoal(body.goal)!;
@@ -181,5 +220,9 @@ export async function readLog(db: D1Database, userId: number): Promise<Response>
       .filter((item) => item.mealUid === meal.uid)
       .map(({ mealUid, carbs, protein, fat, ...rest }) => ({ ...rest, macros: { carbs, protein, fat } })),
   }));
-  return Response.json({ entries, goal, savedMeals });
+  const { results: weights } = await db
+    .prepare('SELECT uid, day, kg FROM weights WHERE user_id = ? AND deleted = 0 ORDER BY day, rowid')
+    .bind(userId)
+    .all<CloudWeight>();
+  return Response.json({ entries, goal, savedMeals, weights });
 }

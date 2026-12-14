@@ -27,14 +27,14 @@ test('reads a goal saved before it had its own Calories', () => {
 
 describe('parseCloudLog', () => {
   const cloud = { uid: 'abc', ...entry };
-  const log = { entries: [cloud], goal: backup.goal, savedMeals: [] };
+  const log = { entries: [cloud], goal: backup.goal, savedMeals: [], weights: [] };
 
   test('reads a cloud log', () => {
     expect(parseCloudLog(log)).toEqual(log);
   });
 
   test('reads a log with no goal', () => {
-    expect(parseCloudLog({ entries: [], goal: null })).toEqual({ entries: [], goal: null, savedMeals: [] });
+    expect(parseCloudLog({ entries: [], goal: null })).toEqual({ entries: [], goal: null, savedMeals: [], weights: [] });
   });
 
   test('reads Saved meals with their items', () => {
@@ -42,7 +42,16 @@ describe('parseCloudLog', () => {
     expect(parseCloudLog({ ...log, savedMeals })?.savedMeals).toEqual(savedMeals);
   });
 
+  test('reads weights', () => {
+    const weights = [{ uid: 'w1', day: '2026-03-10', kg: 70.5 }];
+    expect(parseCloudLog({ ...log, weights })?.weights).toEqual(weights);
+  });
+
   test.each([
+    ['a weight list that is not a list', { ...log, weights: {} }],
+    ['a weight with no uid', { ...log, weights: [{ uid: '', day: '2026-03-10', kg: 70 }] }],
+    ['a weight on a bad day', { ...log, weights: [{ uid: 'w1', day: '2026-13-40', kg: 70 }] }],
+    ['a weight of zero', { ...log, weights: [{ uid: 'w1', day: '2026-03-10', kg: 0 }] }],
     ['a Saved meal list that is not a list', { ...log, savedMeals: {} }],
     ['a Saved meal with no name', { ...log, savedMeals: [{ uid: 'm1', name: '', createdAt: 5, items: [] }] }],
     ['a Saved meal item with bad Macros', { ...log, savedMeals: [{ uid: 'm1', name: 'A', createdAt: 5, items: [{ uid: 'i1', name: 'Rice', barcode: null, calories: null, macros: { carbs: -1, protein: 0, fat: 0 }, grams: null }] }] }],

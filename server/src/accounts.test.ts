@@ -28,7 +28,7 @@ function setup() {
     return handle(new Request(`https://x.test${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env, client);
   };
   const tokenOf = async (res: Response) => ((await res.json()) as { token: string }).token;
-  const log = async (token: string) => (await send('GET', '/log', undefined, token)).json() as Promise<{ entries: unknown[]; goal: unknown; savedMeals: unknown[] }>;
+  const log = async (token: string) => (await send('GET', '/log', undefined, token)).json() as Promise<{ entries: unknown[]; goal: unknown; savedMeals: unknown[]; weights: unknown[] }>;
   return { send, tokenOf, log, DB };
 }
 
@@ -36,7 +36,7 @@ test('an invited email signs up, any case and spacing, and gets a working sessio
   const { send, tokenOf, log } = setup();
   const res = await send('POST', '/signup', { email: '  JANE@example.com ', password: jane.password });
   assert.equal(res.status, 200);
-  assert.deepEqual(await log(await tokenOf(res)), { entries: [], goal: null, savedMeals: [] });
+  assert.deepEqual(await log(await tokenOf(res)), { entries: [], goal: null, savedMeals: [], weights: [] });
 });
 
 test('sign-up refuses an uninvited email, a short password, a second account and a bad body', async () => {
@@ -65,8 +65,8 @@ test('each person sees only their own log', async () => {
   await send('POST', '/changes', { entries: [toast], deleted: [], goal }, janeToken);
   await send('POST', '/changes', { entries: [{ ...toast, name: 'Rice' }], deleted: [] }, johnToken);
 
-  assert.deepEqual(await log(janeToken), { entries: [toast], goal, savedMeals: [] });
-  assert.deepEqual(await log(johnToken), { entries: [{ ...toast, name: 'Rice' }], goal: null, savedMeals: [] });
+  assert.deepEqual(await log(janeToken), { entries: [toast], goal, savedMeals: [], weights: [] });
+  assert.deepEqual(await log(johnToken), { entries: [{ ...toast, name: 'Rice' }], goal: null, savedMeals: [], weights: [] });
 });
 
 test('sign-out ends that session only', async () => {
@@ -108,4 +108,18 @@ test('each person sees only their own Saved meals', async () => {
 
   assert.deepEqual((await log(janeToken)).savedMeals, [meal]);
   assert.deepEqual((await log(johnToken)).savedMeals, []);
+});
+
+test('each person sees only their own weights', async () => {
+  const { send, tokenOf, log } = setup();
+  const janeToken = await tokenOf(await send('POST', '/signup', jane));
+  const johnToken = await tokenOf(await send('POST', '/signup', john));
+  const weight = { uid: 'w-1', day: '2026-12-08', kg: 70.5 };
+
+  await send('POST', '/changes', { entries: [], deleted: [], weights: [weight] }, janeToken);
+  await send('POST', '/changes', { entries: [], deleted: [], weights: [{ ...weight, kg: 80 }] }, johnToken);
+  await send('POST', '/changes', { entries: [], deleted: [], deletedWeights: ['w-1'] }, johnToken);
+
+  assert.deepEqual((await log(janeToken)).weights, [weight]);
+  assert.deepEqual((await log(johnToken)).weights, []);
 });
