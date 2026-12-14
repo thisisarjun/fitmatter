@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform } from 'react-native';
+import { AppState, BackHandler, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadAppearance } from './src/data/appearance';
 import { Splash } from './src/components/Splash';
@@ -8,6 +8,7 @@ import { ProfileScreen } from './src/screens/ProfileScreen';
 import { AddScreen } from './src/screens/AddScreen';
 import { Dashboards } from './src/screens/Dashboards';
 import { Entry } from './src/data/db';
+import { refreshReminder } from './src/data/reminder';
 import { FoodScreen } from './src/screens/FoodScreen';
 import { GoalScreen } from './src/screens/GoalScreen';
 import { fillForm } from './src/logic/entryForm';
@@ -24,6 +25,17 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const [splash, setSplash] = useState(true);
   const home = () => setScreen({ name: 'home' });
+
+  useEffect(() => {
+    if (screen.name === 'home') refreshReminder().catch(() => {});
+  }, [screen.name]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshReminder().catch(() => {});
+    });
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     if (screen.name === 'home') return;

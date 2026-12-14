@@ -10,10 +10,10 @@ The app picks the next reminder time: if today is already a **Logged day** the n
 
 ## Acceptance criteria
 
-- [ ] No reminder on a day with an Entry; reminder still on the next day
-- [ ] Rescheduled on open, foreground and save
-- [ ] Survives a restart
-- [ ] Time already passed today, midnight and clock changes handled; next-reminder-time is a pure module with unit tests
+- [x] No reminder on a day with an Entry; reminder still on the next day
+- [x] Rescheduled on open, foreground and save
+- [x] Survives a restart
+- [x] Time already passed today, midnight and clock changes handled; next-reminder-time is a pure module with unit tests
 
 ## Blocked by
 

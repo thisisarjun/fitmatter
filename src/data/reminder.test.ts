@@ -53,7 +53,6 @@ test('changing the time while on moves the single reminder', async () => {
   await setReminderTime(7, 30);
   expect(cancelAll).toHaveBeenCalledTimes(1);
   expect(scheduleAt).toHaveBeenCalledTimes(1);
-  expect(firstScheduled()).toMatchObject({});
   expect([firstScheduled().getHours(), firstScheduled().getMinutes()]).toEqual([7, 30]);
   expect(loadReminder()).toEqual({ on: true, hour: 7, minute: 30 });
 });
