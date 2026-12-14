@@ -8,6 +8,7 @@ import { sync } from '../data/sync';
 import { findFood } from '../data/findFood';
 import { normalizeBarcode } from '../logic/barcode';
 import { emptyForm, EntryForm, Filling, fillForm, isComplete, setBarcode } from '../logic/entryForm';
+import { suggestCommonFoods } from '../logic/commonFoods';
 import { Food, key, suggestFoods } from '../logic/foods';
 import { totalCalories, totalMacros } from '../logic/macros';
 import { Meal, MEAL_LABELS } from '../logic/meals';
@@ -76,6 +77,7 @@ export function AddScreen({ day, meal, onDone }: Props) {
 
   const typed = text.trim() !== '';
   const suggestions = suggestFoods(foods, text);
+  const commonSuggestions = suggestCommonFoods(text, foods);
   const starredFoods = favorites.filter((food) => key(food).includes(text.trim().toLocaleLowerCase()));
   const isStarred = (food: Food) => favorites.some((f) => key(f) === key(food));
 
@@ -234,6 +236,18 @@ export function AddScreen({ day, meal, onDone }: Props) {
             food={food}
             starred={isStarred(food)}
             onToggleStar={() => toggleStar(food)}
+            onPress={() => setMode({ name: 'food', form: fillForm(food, true), editing: false, notice: null })}
+          />
+        ))}
+        {commonSuggestions.length > 0 && (
+          <Text accessibilityRole="header" style={[styles.heading, { color: theme.textMuted }]}>
+            Common foods, per 100 g
+          </Text>
+        )}
+        {commonSuggestions.map((food) => (
+          <FoodRow
+            key={food.name}
+            food={food}
             onPress={() => setMode({ name: 'food', form: fillForm(food, true), editing: false, notice: null })}
           />
         ))}
