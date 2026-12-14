@@ -15,6 +15,7 @@ const light = {
   carbs: '#A35F00',
   protein: '#0072B2',
   fat: '#B8508A',
+  verified: '#1B7A3A',
 };
 
 export type Theme = typeof light;
@@ -33,6 +34,7 @@ const dark: Theme = {
   carbs: '#F0A830',
   protein: '#56B4E9',
   fat: '#E58AB8',
+  verified: '#4CD37E',
 };
 
 const midnight: Theme = {
@@ -49,6 +51,7 @@ const midnight: Theme = {
   carbs: '#F5B841',
   protein: '#5EC8FF',
   fat: '#FF8FB8',
+  verified: '#4CD37E',
 };
 
 const matcha: Theme = {
@@ -65,6 +68,7 @@ const matcha: Theme = {
   carbs: '#9A5B00',
   protein: '#1F64A0',
   fat: '#A3417A',
+  verified: '#1B7A3A',
 };
 
 const ember: Theme = {
@@ -81,6 +85,7 @@ const ember: Theme = {
   carbs: '#FFC15E',
   protein: '#7FD3E8',
   fat: '#F48FB1',
+  verified: '#4CD37E',
 };
 
 const lavender: Theme = {
@@ -97,6 +102,7 @@ const lavender: Theme = {
   carbs: '#94560A',
   protein: '#0068A6',
   fat: '#A8457F',
+  verified: '#1B7A3A',
 };
 
 export const THEMES = { light, dark, midnight, matcha, ember, lavender };

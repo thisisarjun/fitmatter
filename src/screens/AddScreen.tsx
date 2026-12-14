@@ -248,6 +248,7 @@ export function AddScreen({ day, meal, onDone }: Props) {
           <FoodRow
             key={food.name}
             food={food}
+            verified
             onPress={() => setMode({ name: 'food', form: fillForm(food, true), editing: false, notice: null })}
           />
         ))}

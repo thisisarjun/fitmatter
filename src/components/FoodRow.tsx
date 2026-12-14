@@ -5,9 +5,9 @@ import { useTheme } from '../theme';
 
 const DELETE_WIDTH = 88;
 
-type Props = { food: Eaten & { name: string }; onPress: () => void; onDelete?: () => void; starred?: boolean; onToggleStar?: () => void };
+type Props = { food: Eaten & { name: string }; onPress: () => void; onDelete?: () => void; starred?: boolean; onToggleStar?: () => void; verified?: boolean };
 
-export function FoodRow({ food, onPress, onDelete, starred = false, onToggleStar }: Props) {
+export function FoodRow({ food, onPress, onDelete, starred = false, onToggleStar, verified = false }: Props) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -22,7 +22,14 @@ export function FoodRow({ food, onPress, onDelete, starred = false, onToggleStar
       onPress={() => (open.current ? close() : onPress())}
       style={({ pressed }) => [styles.row, { borderColor: theme.border, backgroundColor: theme.background }, width > 0 && { width }, pressed && styles.dimmed]}
     >
-      <Text style={[styles.name, { color: theme.text }]}>{food.name}</Text>
+      <View style={styles.title}>
+        <Text style={[styles.name, { color: theme.text }]}>{food.name}</Text>
+        {verified && (
+          <Text accessibilityLabel="Built-in food" style={[styles.check, { color: theme.verified }]}>
+            ✓
+          </Text>
+        )}
+      </View>
       <View style={styles.numbers}>
         <Text style={[styles.number, { color: theme.textMuted }]}>{Math.round(eatenCalories(food))} kcal</Text>
         {MACROS.map(({ key, letter, label }) => {
@@ -92,6 +99,8 @@ export function FoodRow({ food, onPress, onDelete, starred = false, onToggleStar
 
 const styles = StyleSheet.create({
   row: { paddingVertical: 12, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth },
+  title: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  check: { fontSize: 17, fontWeight: '700' },
   name: { fontSize: 17, fontWeight: '600' },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },
   number: { fontSize: 15 },
