@@ -190,17 +190,51 @@ describe('Saved meals', () => {
   it('reads Saved meals from the log, and an old log without them', async () => {
     const savedMeals = [{ uid: 'm1', name: 'Usual', createdAt: 5, items: [{ uid: 'i1', name: 'Rice', barcode: null, calories: null, macros: oats.macros, grams: 100 }] }];
     mockFetch(async () => reply(200, { entries: [], goal: null, savedMeals }));
-    expect(await syncModule.downloadLog()).toEqual({ entries: [], goal: null, savedMeals });
+    expect(await syncModule.downloadLog()).toEqual({ entries: [], goal: null, savedMeals, weights: [] });
 
     mockFetch(async () => reply(200, { entries: [], goal: null }));
-    expect(await syncModule.downloadLog()).toEqual({ entries: [], goal: null, savedMeals: [] });
+    expect(await syncModule.downloadLog()).toEqual({ entries: [], goal: null, savedMeals: [], weights: [] });
+  });
+});
+
+describe('weights', () => {
+  it('uploads a weight and a delete, then nothing waits', async () => {
+    await db.saveWeight('2026-03-10', 70.5);
+    await db.saveWeight('2026-03-09', 71);
+    await db.deleteWeight('2026-03-09');
+    const mock = mockFetch(async () => reply(204));
+
+    expect(await syncModule.sync()).toBe('done');
+
+    const body = JSON.parse(mock.mock.calls[0][1].body as string);
+    expect(body.weights).toMatchObject([{ day: '2026-03-10', kg: 70.5 }]);
+    expect(body.deletedWeights).toHaveLength(1);
+    expect(await db.getBackupStatus()).toMatchObject({ waiting: 0 });
+  });
+
+  it('keeps a weight waiting when the upload fails', async () => {
+    await db.saveWeight('2026-03-10', 70.5);
+    mockFetch(async () => reply(500));
+
+    expect(await syncModule.sync()).toBe('failed');
+
+    expect((await db.getWaiting()).changes.weights).toMatchObject([{ day: '2026-03-10', kg: 70.5 }]);
+  });
+
+  it('reads weights from the log, and an old log without them', async () => {
+    const weights = [{ uid: 'w1', day: '2026-03-10', kg: 70.5 }];
+    mockFetch(async () => reply(200, { entries: [], goal: null, savedMeals: [], weights }));
+    expect(await syncModule.downloadLog()).toMatchObject({ weights });
+
+    mockFetch(async () => reply(200, { entries: [], goal: null }));
+    expect(await syncModule.downloadLog()).toMatchObject({ weights: [] });
   });
 });
 
 describe('downloadLog', () => {
   it('returns the log on a 200', async () => {
     const mock = mockFetch(async () => reply(200, { entries: [cloudEntry], goal: { calories: 1500, carbs: null, protein: null, fat: null } }));
-    expect(await syncModule.downloadLog()).toEqual({ entries: [cloudEntry], goal: { calories: 1500, carbs: null, protein: null, fat: null }, savedMeals: [] });
+    expect(await syncModule.downloadLog()).toEqual({ entries: [cloudEntry], goal: { calories: 1500, carbs: null, protein: null, fat: null }, savedMeals: [], weights: [] });
     expect(mock.mock.calls[0][0]).toBe('https://backend.example.com/log');
   });
 
