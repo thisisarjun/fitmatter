@@ -8,6 +8,9 @@ A personal food log for iPhone and Android: scan a barcode or type a food in, lo
 Something the user eats, kept in their personal catalog as a template: it fills in a new **Entry**, which can then be changed freely. Comes from a barcode scan, an **Estimate** or what the user types. There is one Food per name, holding the numbers last logged under it.
 _Avoid_: Item, product, ingredient, template
 
+**Common food**:
+A generic **Food** (banana, rice, egg) from the list bundled in the app, per 100 g with **Macros** and **Calories**. Read-only and not part of the user's catalog until an **Entry** is logged from it; a Food the user saved under the same name wins over it.
+
 **Estimate**:
 Claude's best guess at the name, **Macros** and weight of what the user is eating, from up to 4 photos, a note or both. Several photos give one combined Estimate. It fills in a new **Entry** and is not kept itself; once saved, that Entry is like any other.
 _Avoid_: Analysis, AI entry, scan (that is for barcodes)

@@ -1,0 +1,3040 @@
+[
+ {
+  "name": "Banana",
+  "carbs": 22.8,
+  "protein": 1.1,
+  "fat": 0.3,
+  "calories": 89
+ },
+ {
+  "name": "Apple",
+  "carbs": 13.8,
+  "protein": 0.3,
+  "fat": 0.2,
+  "calories": 52
+ },
+ {
+  "name": "Apple, peeled",
+  "carbs": 12.8,
+  "protein": 0.3,
+  "fat": 0.1,
+  "calories": 48
+ },
+ {
+  "name": "Orange",
+  "carbs": 11.8,
+  "protein": 0.9,
+  "fat": 0.1,
+  "calories": 47
+ },
+ {
+  "name": "Orange juice",
+  "carbs": 10.4,
+  "protein": 0.7,
+  "fat": 0.2,
+  "calories": 45
+ },
+ {
+  "name": "Grapes",
+  "carbs": 18.1,
+  "protein": 0.7,
+  "fat": 0.2,
+  "calories": 69
+ },
+ {
+  "name": "Pear",
+  "carbs": 15.2,
+  "protein": 0.4,
+  "fat": 0.1,
+  "calories": 57
+ },
+ {
+  "name": "Peach",
+  "carbs": 9.5,
+  "protein": 0.9,
+  "fat": 0.3,
+  "calories": 39
+ },
+ {
+  "name": "Nectarine",
+  "carbs": 10.6,
+  "protein": 1.1,
+  "fat": 0.3,
+  "calories": 44
+ },
+ {
+  "name": "Plum",
+  "carbs": 11.4,
+  "protein": 0.7,
+  "fat": 0.3,
+  "calories": 46
+ },
+ {
+  "name": "Apricot",
+  "carbs": 11.1,
+  "protein": 1.4,
+  "fat": 0.4,
+  "calories": 48
+ },
+ {
+  "name": "Cherries",
+  "carbs": 16,
+  "protein": 1.1,
+  "fat": 0.2,
+  "calories": 63
+ },
+ {
+  "name": "Strawberries",
+  "carbs": 7.7,
+  "protein": 0.7,
+  "fat": 0.3,
+  "calories": 32
+ },
+ {
+  "name": "Blueberries",
+  "carbs": 14.5,
+  "protein": 0.7,
+  "fat": 0.3,
+  "calories": 57
+ },
+ {
+  "name": "Raspberries",
+  "carbs": 11.9,
+  "protein": 1.2,
+  "fat": 0.7,
+  "calories": 52
+ },
+ {
+  "name": "Blackberries",
+  "carbs": 9.6,
+  "protein": 1.4,
+  "fat": 0.5,
+  "calories": 43
+ },
+ {
+  "name": "Cranberries",
+  "carbs": 12,
+  "protein": 0.5,
+  "fat": 0.1,
+  "calories": 46
+ },
+ {
+  "name": "Watermelon",
+  "carbs": 7.6,
+  "protein": 0.6,
+  "fat": 0.2,
+  "calories": 30
+ },
+ {
+  "name": "Cantaloupe",
+  "carbs": 8.2,
+  "protein": 0.8,
+  "fat": 0.2,
+  "calories": 34
+ },
+ {
+  "name": "Honeydew melon",
+  "carbs": 9.1,
+  "protein": 0.5,
+  "fat": 0.1,
+  "calories": 36
+ },
+ {
+  "name": "Pineapple",
+  "carbs": 13.1,
+  "protein": 0.5,
+  "fat": 0.1,
+  "calories": 50
+ },
+ {
+  "name": "Mango",
+  "carbs": 15,
+  "protein": 0.8,
+  "fat": 0.4,
+  "calories": 60
+ },
+ {
+  "name": "Papaya",
+  "carbs": 10.8,
+  "protein": 0.5,
+  "fat": 0.3,
+  "calories": 43
+ },
+ {
+  "name": "Kiwi",
+  "carbs": 14.7,
+  "protein": 1.1,
+  "fat": 0.5,
+  "calories": 61
+ },
+ {
+  "name": "Pomegranate",
+  "carbs": 18.7,
+  "protein": 1.7,
+  "fat": 1.2,
+  "calories": 83
+ },
+ {
+  "name": "Fig",
+  "carbs": 19.2,
+  "protein": 0.8,
+  "fat": 0.3,
+  "calories": 74
+ },
+ {
+  "name": "Dried figs",
+  "carbs": 63.9,
+  "protein": 3.3,
+  "fat": 0.9,
+  "calories": 249
+ },
+ {
+  "name": "Dates, medjool",
+  "carbs": 75,
+  "protein": 1.8,
+  "fat": 0.2,
+  "calories": 277
+ },
+ {
+  "name": "Raisins",
+  "carbs": 79.3,
+  "protein": 3.3,
+  "fat": 0.3,
+  "calories": 299
+ },
+ {
+  "name": "Prunes",
+  "carbs": 63.9,
+  "protein": 2.2,
+  "fat": 0.4,
+  "calories": 240
+ },
+ {
+  "name": "Dried apricots",
+  "carbs": 62.6,
+  "protein": 3.4,
+  "fat": 0.5,
+  "calories": 241
+ },
+ {
+  "name": "Grapefruit",
+  "carbs": 10.7,
+  "protein": 0.8,
+  "fat": 0.1,
+  "calories": 42
+ },
+ {
+  "name": "Lemon",
+  "carbs": 9.3,
+  "protein": 1.1,
+  "fat": 0.3,
+  "calories": 29
+ },
+ {
+  "name": "Lime",
+  "carbs": 10.5,
+  "protein": 0.7,
+  "fat": 0.2,
+  "calories": 30
+ },
+ {
+  "name": "Tangerine",
+  "carbs": 13.3,
+  "protein": 0.8,
+  "fat": 0.3,
+  "calories": 53
+ },
+ {
+  "name": "Clementine",
+  "carbs": 12,
+  "protein": 0.9,
+  "fat": 0.2,
+  "calories": 47
+ },
+ {
+  "name": "Guava",
+  "carbs": 14.3,
+  "protein": 2.6,
+  "fat": 1,
+  "calories": 68
+ },
+ {
+  "name": "Lychee",
+  "carbs": 16.5,
+  "protein": 0.8,
+  "fat": 0.4,
+  "calories": 66
+ },
+ {
+  "name": "Jackfruit",
+  "carbs": 23.2,
+  "protein": 1.7,
+  "fat": 0.6,
+  "calories": 95
+ },
+ {
+  "name": "Coconut meat",
+  "carbs": 15.2,
+  "protein": 3.3,
+  "fat": 33.5,
+  "calories": 354
+ },
+ {
+  "name": "Coconut water",
+  "carbs": 3.7,
+  "protein": 0.7,
+  "fat": 0.2,
+  "calories": 19
+ },
+ {
+  "name": "Coconut milk",
+  "carbs": 5.5,
+  "protein": 2.3,
+  "fat": 23.8,
+  "calories": 230
+ },
+ {
+  "name": "Avocado",
+  "carbs": 8.5,
+  "protein": 2,
+  "fat": 14.7,
+  "calories": 160
+ },
+ {
+  "name": "Plantain, ripe",
+  "carbs": 31.9,
+  "protein": 1.3,
+  "fat": 0.4,
+  "calories": 122
+ },
+ {
+  "name": "Apple juice",
+  "carbs": 11.3,
+  "protein": 0.1,
+  "fat": 0.1,
+  "calories": 46
+ },
+ {
+  "name": "Grape juice",
+  "carbs": 14.8,
+  "protein": 0.4,
+  "fat": 0.1,
+  "calories": 60
+ },
+ {
+  "name": "Pineapple juice",
+  "carbs": 12.9,
+  "protein": 0.4,
+  "fat": 0.1,
+  "calories": 53
+ },
+ {
+  "name": "Applesauce, unsweetened",
+  "carbs": 11.3,
+  "protein": 0.2,
+  "fat": 0.1,
+  "calories": 42
+ },
+ {
+  "name": "Potato, baked",
+  "carbs": 21.2,
+  "protein": 2.5,
+  "fat": 0.1,
+  "calories": 93
+ },
+ {
+  "name": "Potato, boiled",
+  "carbs": 20,
+  "protein": 1.7,
+  "fat": 0.1,
+  "calories": 86
+ },
+ {
+  "name": "Potato, raw",
+  "carbs": 15.7,
+  "protein": 1.7,
+  "fat": 0.1,
+  "calories": 69
+ },
+ {
+  "name": "Sweet potato, baked",
+  "carbs": 20.7,
+  "protein": 2,
+  "fat": 0.2,
+  "calories": 90
+ },
+ {
+  "name": "Sweet potato, boiled",
+  "carbs": 17.7,
+  "protein": 1.4,
+  "fat": 0.1,
+  "calories": 76
+ },
+ {
+  "name": "Sweet potato, raw",
+  "carbs": 20.1,
+  "protein": 1.6,
+  "fat": 0.1,
+  "calories": 86
+ },
+ {
+  "name": "French fries",
+  "carbs": 25.6,
+  "protein": 2.8,
+  "fat": 5.5,
+  "calories": 158
+ },
+ {
+  "name": "Mashed potatoes",
+  "carbs": 16.8,
+  "protein": 1.9,
+  "fat": 4.2,
+  "calories": 113
+ },
+ {
+  "name": "Hash browns",
+  "carbs": 35.1,
+  "protein": 3,
+  "fat": 12.5,
+  "calories": 265
+ },
+ {
+  "name": "Carrot",
+  "carbs": 9.6,
+  "protein": 0.9,
+  "fat": 0.2,
+  "calories": 41
+ },
+ {
+  "name": "Carrot, boiled",
+  "carbs": 8.2,
+  "protein": 0.8,
+  "fat": 0.2,
+  "calories": 35
+ },
+ {
+  "name": "Broccoli",
+  "carbs": 6.6,
+  "protein": 2.8,
+  "fat": 0.4,
+  "calories": 34
+ },
+ {
+  "name": "Broccoli, boiled",
+  "carbs": 7.2,
+  "protein": 2.4,
+  "fat": 0.4,
+  "calories": 35
+ },
+ {
+  "name": "Cauliflower",
+  "carbs": 5,
+  "protein": 1.9,
+  "fat": 0.3,
+  "calories": 25
+ },
+ {
+  "name": "Cauliflower, boiled",
+  "carbs": 4.1,
+  "protein": 1.8,
+  "fat": 0.5,
+  "calories": 23
+ },
+ {
+  "name": "Spinach",
+  "carbs": 3.6,
+  "protein": 2.9,
+  "fat": 0.4,
+  "calories": 23
+ },
+ {
+  "name": "Spinach, boiled",
+  "carbs": 3.8,
+  "protein": 3,
+  "fat": 0.3,
+  "calories": 23
+ },
+ {
+  "name": "Kale",
+  "carbs": 4.4,
+  "protein": 2.9,
+  "fat": 1.5,
+  "calories": 35
+ },
+ {
+  "name": "Kale, boiled",
+  "carbs": 5.3,
+  "protein": 2.9,
+  "fat": 1.2,
+  "calories": 36
+ },
+ {
+  "name": "Lettuce, romaine",
+  "carbs": 3.3,
+  "protein": 1.2,
+  "fat": 0.3,
+  "calories": 17
+ },
+ {
+  "name": "Lettuce, iceberg",
+  "carbs": 3,
+  "protein": 0.9,
+  "fat": 0.1,
+  "calories": 14
+ },
+ {
+  "name": "Cabbage",
+  "carbs": 5.8,
+  "protein": 1.3,
+  "fat": 0.1,
+  "calories": 25
+ },
+ {
+  "name": "Cabbage, boiled",
+  "carbs": 5.5,
+  "protein": 1.3,
+  "fat": 0.1,
+  "calories": 23
+ },
+ {
+  "name": "Red cabbage",
+  "carbs": 7.4,
+  "protein": 1.4,
+  "fat": 0.2,
+  "calories": 31
+ },
+ {
+  "name": "Brussels sprouts",
+  "carbs": 9,
+  "protein": 3.4,
+  "fat": 0.3,
+  "calories": 43
+ },
+ {
+  "name": "Brussels sprouts, boiled",
+  "carbs": 7.1,
+  "protein": 2.6,
+  "fat": 0.5,
+  "calories": 36
+ },
+ {
+  "name": "Cucumber",
+  "carbs": 3.6,
+  "protein": 0.7,
+  "fat": 0.1,
+  "calories": 15
+ },
+ {
+  "name": "Tomato",
+  "carbs": 3.9,
+  "protein": 0.9,
+  "fat": 0.2,
+  "calories": 18
+ },
+ {
+  "name": "Tomato, canned",
+  "carbs": 3.5,
+  "protein": 0.8,
+  "fat": 0.3,
+  "calories": 16
+ },
+ {
+  "name": "Tomato sauce",
+  "carbs": 5.3,
+  "protein": 1.2,
+  "fat": 0.3,
+  "calories": 24
+ },
+ {
+  "name": "Tomato paste",
+  "carbs": 18.9,
+  "protein": 4.3,
+  "fat": 0.5,
+  "calories": 82
+ },
+ {
+  "name": "Tomato juice",
+  "carbs": 3.5,
+  "protein": 0.9,
+  "fat": 0.3,
+  "calories": 17
+ },
+ {
+  "name": "Ketchup",
+  "carbs": 27.4,
+  "protein": 1,
+  "fat": 0.1,
+  "calories": 101
+ },
+ {
+  "name": "Onion",
+  "carbs": 9.3,
+  "protein": 1.1,
+  "fat": 0.1,
+  "calories": 40
+ },
+ {
+  "name": "Onion, boiled",
+  "carbs": 10.2,
+  "protein": 1.4,
+  "fat": 0.2,
+  "calories": 44
+ },
+ {
+  "name": "Spring onion",
+  "carbs": 7.3,
+  "protein": 1.8,
+  "fat": 0.2,
+  "calories": 32
+ },
+ {
+  "name": "Garlic",
+  "carbs": 33.1,
+  "protein": 6.4,
+  "fat": 0.5,
+  "calories": 149
+ },
+ {
+  "name": "Ginger",
+  "carbs": 17.8,
+  "protein": 1.8,
+  "fat": 0.8,
+  "calories": 80
+ },
+ {
+  "name": "Bell pepper, green",
+  "carbs": 4.6,
+  "protein": 0.9,
+  "fat": 0.2,
+  "calories": 20
+ },
+ {
+  "name": "Bell pepper, red",
+  "carbs": 6,
+  "protein": 1,
+  "fat": 0.3,
+  "calories": 26
+ },
+ {
+  "name": "Bell pepper, yellow",
+  "carbs": 6.3,
+  "protein": 1,
+  "fat": 0.2,
+  "calories": 27
+ },
+ {
+  "name": "Jalapeno",
+  "carbs": 6.5,
+  "protein": 0.9,
+  "fat": 0.4,
+  "calories": 29
+ },
+ {
+  "name": "Chili pepper, green",
+  "carbs": 9.5,
+  "protein": 2,
+  "fat": 0.2,
+  "calories": 40
+ },
+ {
+  "name": "Chili pepper, red",
+  "carbs": 8.8,
+  "protein": 1.9,
+  "fat": 0.4,
+  "calories": 40
+ },
+ {
+  "name": "Zucchini",
+  "carbs": 3.1,
+  "protein": 1.2,
+  "fat": 0.3,
+  "calories": 17
+ },
+ {
+  "name": "Zucchini, boiled",
+  "carbs": 2.7,
+  "protein": 1.1,
+  "fat": 0.4,
+  "calories": 15
+ },
+ {
+  "name": "Butternut squash",
+  "carbs": 11.7,
+  "protein": 1,
+  "fat": 0.1,
+  "calories": 45
+ },
+ {
+  "name": "Butternut squash, baked",
+  "carbs": 10.5,
+  "protein": 0.9,
+  "fat": 0.1,
+  "calories": 40
+ },
+ {
+  "name": "Pumpkin",
+  "carbs": 6.5,
+  "protein": 1,
+  "fat": 0.1,
+  "calories": 26
+ },
+ {
+  "name": "Pumpkin, canned",
+  "carbs": 8.1,
+  "protein": 1.1,
+  "fat": 0.3,
+  "calories": 34
+ },
+ {
+  "name": "Eggplant",
+  "carbs": 5.9,
+  "protein": 1,
+  "fat": 0.2,
+  "calories": 25
+ },
+ {
+  "name": "Eggplant, boiled",
+  "carbs": 8.7,
+  "protein": 0.8,
+  "fat": 0.2,
+  "calories": 35
+ },
+ {
+  "name": "Okra",
+  "carbs": 7.5,
+  "protein": 1.9,
+  "fat": 0.2,
+  "calories": 33
+ },
+ {
+  "name": "Okra, boiled",
+  "carbs": 4.5,
+  "protein": 1.9,
+  "fat": 0.2,
+  "calories": 22
+ },
+ {
+  "name": "Asparagus",
+  "carbs": 3.9,
+  "protein": 2.2,
+  "fat": 0.1,
+  "calories": 20
+ },
+ {
+  "name": "Asparagus, boiled",
+  "carbs": 4.1,
+  "protein": 2.4,
+  "fat": 0.2,
+  "calories": 22
+ },
+ {
+  "name": "Green beans",
+  "carbs": 7,
+  "protein": 1.8,
+  "fat": 0.2,
+  "calories": 31
+ },
+ {
+  "name": "Green beans, boiled",
+  "carbs": 7.9,
+  "protein": 1.9,
+  "fat": 0.3,
+  "calories": 35
+ },
+ {
+  "name": "Green peas",
+  "carbs": 14.4,
+  "protein": 5.4,
+  "fat": 0.4,
+  "calories": 81
+ },
+ {
+  "name": "Green peas, boiled",
+  "carbs": 15.6,
+  "protein": 5.4,
+  "fat": 0.2,
+  "calories": 84
+ },
+ {
+  "name": "Sweet corn",
+  "carbs": 18.7,
+  "protein": 3.3,
+  "fat": 1.4,
+  "calories": 86
+ },
+ {
+  "name": "Sweet corn, boiled",
+  "carbs": 21,
+  "protein": 3.4,
+  "fat": 1.5,
+  "calories": 96
+ },
+ {
+  "name": "Celery",
+  "carbs": 3,
+  "protein": 0.7,
+  "fat": 0.2,
+  "calories": 14
+ },
+ {
+  "name": "Beetroot",
+  "carbs": 9.6,
+  "protein": 1.6,
+  "fat": 0.2,
+  "calories": 43
+ },
+ {
+  "name": "Beetroot, boiled",
+  "carbs": 10,
+  "protein": 1.7,
+  "fat": 0.2,
+  "calories": 44
+ },
+ {
+  "name": "Radish",
+  "carbs": 3.4,
+  "protein": 0.7,
+  "fat": 0.1,
+  "calories": 16
+ },
+ {
+  "name": "Turnip",
+  "carbs": 6.4,
+  "protein": 0.9,
+  "fat": 0.1,
+  "calories": 28
+ },
+ {
+  "name": "Parsnip",
+  "carbs": 18,
+  "protein": 1.2,
+  "fat": 0.3,
+  "calories": 75
+ },
+ {
+  "name": "Leek",
+  "carbs": 14.2,
+  "protein": 1.5,
+  "fat": 0.3,
+  "calories": 61
+ },
+ {
+  "name": "Mushrooms",
+  "carbs": 3.3,
+  "protein": 3.1,
+  "fat": 0.3,
+  "calories": 22
+ },
+ {
+  "name": "Mushrooms, cooked",
+  "carbs": 5.3,
+  "protein": 2.2,
+  "fat": 0.5,
+  "calories": 28
+ },
+ {
+  "name": "Mushrooms, portobello",
+  "carbs": 3.9,
+  "protein": 2.1,
+  "fat": 0.4,
+  "calories": 22
+ },
+ {
+  "name": "Mushrooms, shiitake",
+  "carbs": 6.8,
+  "protein": 2.2,
+  "fat": 0.5,
+  "calories": 34
+ },
+ {
+  "name": "Cabbage, Chinese",
+  "carbs": 2.2,
+  "protein": 1.5,
+  "fat": 0.2,
+  "calories": 13
+ },
+ {
+  "name": "Bitter gourd",
+  "carbs": 3.7,
+  "protein": 1,
+  "fat": 0.2,
+  "calories": 17
+ },
+ {
+  "name": "Drumstick pods",
+  "carbs": 8.5,
+  "protein": 2.1,
+  "fat": 0.2,
+  "calories": 37
+ },
+ {
+  "name": "Cassava",
+  "carbs": 38.1,
+  "protein": 1.4,
+  "fat": 0.3,
+  "calories": 160
+ },
+ {
+  "name": "Yam",
+  "carbs": 27.9,
+  "protein": 1.5,
+  "fat": 0.2,
+  "calories": 118
+ },
+ {
+  "name": "Taro",
+  "carbs": 26.5,
+  "protein": 1.5,
+  "fat": 0.2,
+  "calories": 112
+ },
+ {
+  "name": "Jicama",
+  "carbs": 8.8,
+  "protein": 0.7,
+  "fat": 0.1,
+  "calories": 38
+ },
+ {
+  "name": "Fennel",
+  "carbs": 7.3,
+  "protein": 1.2,
+  "fat": 0.2,
+  "calories": 31
+ },
+ {
+  "name": "Coriander leaves",
+  "carbs": 3.7,
+  "protein": 2.1,
+  "fat": 0.5,
+  "calories": 23
+ },
+ {
+  "name": "Parsley",
+  "carbs": 6.3,
+  "protein": 3,
+  "fat": 0.8,
+  "calories": 36
+ },
+ {
+  "name": "Mustard greens",
+  "carbs": 4.7,
+  "protein": 2.9,
+  "fat": 0.4,
+  "calories": 27
+ },
+ {
+  "name": "Swiss chard",
+  "carbs": 3.7,
+  "protein": 1.8,
+  "fat": 0.2,
+  "calories": 19
+ },
+ {
+  "name": "Collard greens",
+  "carbs": 5.4,
+  "protein": 3,
+  "fat": 0.6,
+  "calories": 32
+ },
+ {
+  "name": "Arugula",
+  "carbs": 3.7,
+  "protein": 2.6,
+  "fat": 0.7,
+  "calories": 25
+ },
+ {
+  "name": "Watercress",
+  "carbs": 1.3,
+  "protein": 2.3,
+  "fat": 0.1,
+  "calories": 11
+ },
+ {
+  "name": "Sauerkraut",
+  "carbs": 4.3,
+  "protein": 0.9,
+  "fat": 0.1,
+  "calories": 19
+ },
+ {
+  "name": "Kimchi",
+  "carbs": 2.4,
+  "protein": 1.1,
+  "fat": 0.5,
+  "calories": 15
+ },
+ {
+  "name": "Pickles, dill",
+  "carbs": 2.4,
+  "protein": 0.5,
+  "fat": 0.3,
+  "calories": 12
+ },
+ {
+  "name": "Olives",
+  "carbs": 6,
+  "protein": 0.8,
+  "fat": 10.9,
+  "calories": 116
+ },
+ {
+  "name": "Rice, white, cooked",
+  "carbs": 28.2,
+  "protein": 2.7,
+  "fat": 0.3,
+  "calories": 130
+ },
+ {
+  "name": "Rice, white, raw",
+  "carbs": 80,
+  "protein": 7.1,
+  "fat": 0.7,
+  "calories": 365
+ },
+ {
+  "name": "Rice, brown, cooked",
+  "carbs": 25.6,
+  "protein": 2.7,
+  "fat": 1,
+  "calories": 123
+ },
+ {
+  "name": "Rice, brown, raw",
+  "carbs": 76.2,
+  "protein": 7.5,
+  "fat": 3.2,
+  "calories": 367
+ },
+ {
+  "name": "Rice, basmati, cooked",
+  "carbs": 26,
+  "protein": 2.9,
+  "fat": 0.4,
+  "calories": 123
+ },
+ {
+  "name": "Rice, wild, cooked",
+  "carbs": 21.3,
+  "protein": 4,
+  "fat": 0.3,
+  "calories": 101
+ },
+ {
+  "name": "Rice noodles, cooked",
+  "carbs": 24,
+  "protein": 1.8,
+  "fat": 0.2,
+  "calories": 108
+ },
+ {
+  "name": "Pasta, cooked",
+  "carbs": 30.9,
+  "protein": 5.8,
+  "fat": 0.9,
+  "calories": 158
+ },
+ {
+  "name": "Pasta, dry",
+  "carbs": 74.7,
+  "protein": 13,
+  "fat": 1.5,
+  "calories": 371
+ },
+ {
+  "name": "Pasta, whole wheat, cooked",
+  "carbs": 30.1,
+  "protein": 6,
+  "fat": 1.7,
+  "calories": 149
+ },
+ {
+  "name": "Egg noodles, cooked",
+  "carbs": 25.2,
+  "protein": 4.5,
+  "fat": 2.1,
+  "calories": 138
+ },
+ {
+  "name": "Couscous, cooked",
+  "carbs": 23.2,
+  "protein": 3.8,
+  "fat": 0.2,
+  "calories": 112
+ },
+ {
+  "name": "Quinoa, cooked",
+  "carbs": 21.3,
+  "protein": 4.4,
+  "fat": 1.9,
+  "calories": 120
+ },
+ {
+  "name": "Quinoa, raw",
+  "carbs": 64.2,
+  "protein": 14.1,
+  "fat": 6.1,
+  "calories": 368
+ },
+ {
+  "name": "Oats, rolled, dry",
+  "carbs": 67.7,
+  "protein": 13.2,
+  "fat": 6.5,
+  "calories": 379
+ },
+ {
+  "name": "Oatmeal, cooked",
+  "carbs": 12,
+  "protein": 2.5,
+  "fat": 1.5,
+  "calories": 71
+ },
+ {
+  "name": "Oat bran, cooked",
+  "carbs": 11.4,
+  "protein": 3.2,
+  "fat": 0.9,
+  "calories": 40
+ },
+ {
+  "name": "Barley, pearled, cooked",
+  "carbs": 28.2,
+  "protein": 2.3,
+  "fat": 0.4,
+  "calories": 123
+ },
+ {
+  "name": "Bulgur, cooked",
+  "carbs": 18.6,
+  "protein": 3.1,
+  "fat": 0.2,
+  "calories": 83
+ },
+ {
+  "name": "Millet, cooked",
+  "carbs": 23.7,
+  "protein": 3.5,
+  "fat": 1,
+  "calories": 119
+ },
+ {
+  "name": "Corn flour",
+  "carbs": 76.8,
+  "protein": 6.9,
+  "fat": 3.9,
+  "calories": 361
+ },
+ {
+  "name": "Cornmeal",
+  "carbs": 76.9,
+  "protein": 8.1,
+  "fat": 3.6,
+  "calories": 362
+ },
+ {
+  "name": "Wheat flour, white",
+  "carbs": 76.3,
+  "protein": 10.3,
+  "fat": 1,
+  "calories": 364
+ },
+ {
+  "name": "Wheat flour, whole",
+  "carbs": 72,
+  "protein": 13.2,
+  "fat": 2.5,
+  "calories": 340
+ },
+ {
+  "name": "Rye flour",
+  "carbs": 75.4,
+  "protein": 10.9,
+  "fat": 1.5,
+  "calories": 349
+ },
+ {
+  "name": "Rice flour",
+  "carbs": 80.1,
+  "protein": 6,
+  "fat": 1.4,
+  "calories": 366
+ },
+ {
+  "name": "Chickpea flour",
+  "carbs": 57.8,
+  "protein": 22.4,
+  "fat": 6.7,
+  "calories": 387
+ },
+ {
+  "name": "Semolina",
+  "carbs": 72.8,
+  "protein": 12.7,
+  "fat": 1.1,
+  "calories": 360
+ },
+ {
+  "name": "Cornstarch",
+  "carbs": 91.3,
+  "protein": 0.3,
+  "fat": 0.1,
+  "calories": 381
+ },
+ {
+  "name": "Bread, white",
+  "carbs": 49.2,
+  "protein": 9.4,
+  "fat": 3.6,
+  "calories": 270
+ },
+ {
+  "name": "Bread, whole wheat",
+  "carbs": 42.7,
+  "protein": 12.4,
+  "fat": 3.5,
+  "calories": 252
+ },
+ {
+  "name": "Bread, rye",
+  "carbs": 48.3,
+  "protein": 8.5,
+  "fat": 3.3,
+  "calories": 259
+ },
+ {
+  "name": "Bread, multigrain",
+  "carbs": 43.3,
+  "protein": 13.4,
+  "fat": 4.2,
+  "calories": 265
+ },
+ {
+  "name": "Bread, pita",
+  "carbs": 55.7,
+  "protein": 9.1,
+  "fat": 1.2,
+  "calories": 275
+ },
+ {
+  "name": "Bread, naan",
+  "carbs": 50.4,
+  "protein": 9.6,
+  "fat": 5.7,
+  "calories": 291
+ },
+ {
+  "name": "Bagel",
+  "carbs": 52.4,
+  "protein": 10.6,
+  "fat": 1.3,
+  "calories": 264
+ },
+ {
+  "name": "English muffin",
+  "carbs": 46,
+  "protein": 7.7,
+  "fat": 1.8,
+  "calories": 235
+ },
+ {
+  "name": "Tortilla, flour",
+  "carbs": 49.3,
+  "protein": 8,
+  "fat": 7.6,
+  "calories": 297
+ },
+ {
+  "name": "Tortilla, corn",
+  "carbs": 44.6,
+  "protein": 5.7,
+  "fat": 2.9,
+  "calories": 218
+ },
+ {
+  "name": "Croissant",
+  "carbs": 45.8,
+  "protein": 8.2,
+  "fat": 21,
+  "calories": 406
+ },
+ {
+  "name": "Hamburger bun",
+  "carbs": 50.1,
+  "protein": 9.8,
+  "fat": 3.9,
+  "calories": 279
+ },
+ {
+  "name": "Pancakes",
+  "carbs": 28.3,
+  "protein": 6.4,
+  "fat": 9.7,
+  "calories": 227
+ },
+ {
+  "name": "Waffle",
+  "carbs": 32.9,
+  "protein": 7.9,
+  "fat": 14.1,
+  "calories": 291
+ },
+ {
+  "name": "Donut",
+  "carbs": 51.3,
+  "protein": 4.9,
+  "fat": 25.2,
+  "calories": 452
+ },
+ {
+  "name": "Crackers, saltine",
+  "carbs": 74,
+  "protein": 9.5,
+  "fat": 8.6,
+  "calories": 418
+ },
+ {
+  "name": "Crackers, whole wheat",
+  "carbs": 69.6,
+  "protein": 10.6,
+  "fat": 14.1,
+  "calories": 427
+ },
+ {
+  "name": "Rice cake",
+  "carbs": 81.5,
+  "protein": 8.2,
+  "fat": 2.8,
+  "calories": 387
+ },
+ {
+  "name": "Popcorn, air-popped",
+  "carbs": 77.8,
+  "protein": 12.9,
+  "fat": 4.5,
+  "calories": 387
+ },
+ {
+  "name": "Potato chips",
+  "carbs": 53.8,
+  "protein": 6.4,
+  "fat": 34,
+  "calories": 532
+ },
+ {
+  "name": "Tortilla chips",
+  "carbs": 67.8,
+  "protein": 7.1,
+  "fat": 20.7,
+  "calories": 472
+ },
+ {
+  "name": "Pretzels",
+  "carbs": 80.4,
+  "protein": 10,
+  "fat": 2.9,
+  "calories": 384
+ },
+ {
+  "name": "Granola",
+  "carbs": 53.9,
+  "protein": 13.7,
+  "fat": 24.3,
+  "calories": 489
+ },
+ {
+  "name": "Cornflakes",
+  "carbs": 88,
+  "protein": 5.9,
+  "fat": 0.9,
+  "calories": 384
+ },
+ {
+  "name": "Chocolate chip cookie",
+  "carbs": 67.5,
+  "protein": 6,
+  "fat": 17.9,
+  "calories": 451
+ },
+ {
+  "name": "Brownie",
+  "carbs": 63.9,
+  "protein": 4.8,
+  "fat": 16.3,
+  "calories": 405
+ },
+ {
+  "name": "Chocolate cake",
+  "carbs": 52.8,
+  "protein": 3.5,
+  "fat": 20,
+  "calories": 389
+ },
+ {
+  "name": "Apple pie",
+  "carbs": 34,
+  "protein": 1.9,
+  "fat": 11,
+  "calories": 237
+ },
+ {
+  "name": "Egg, boiled",
+  "carbs": 1.1,
+  "protein": 12.6,
+  "fat": 10.6,
+  "calories": 155
+ },
+ {
+  "name": "Egg, fried",
+  "carbs": 0.8,
+  "protein": 13.6,
+  "fat": 14.8,
+  "calories": 196
+ },
+ {
+  "name": "Egg, scrambled",
+  "carbs": 1.6,
+  "protein": 10,
+  "fat": 11,
+  "calories": 149
+ },
+ {
+  "name": "Egg, poached",
+  "carbs": 0.7,
+  "protein": 12.5,
+  "fat": 9.5,
+  "calories": 143
+ },
+ {
+  "name": "Egg, raw",
+  "carbs": 0.7,
+  "protein": 12.6,
+  "fat": 9.5,
+  "calories": 143
+ },
+ {
+  "name": "Egg white",
+  "carbs": 0.7,
+  "protein": 10.9,
+  "fat": 0.2,
+  "calories": 52
+ },
+ {
+  "name": "Egg yolk",
+  "carbs": 3.6,
+  "protein": 15.9,
+  "fat": 26.5,
+  "calories": 322
+ },
+ {
+  "name": "Omelet",
+  "carbs": 0.6,
+  "protein": 10.6,
+  "fat": 11.7,
+  "calories": 154
+ },
+ {
+  "name": "Milk, whole",
+  "carbs": 4.8,
+  "protein": 3.2,
+  "fat": 3.3,
+  "calories": 61
+ },
+ {
+  "name": "Milk, 2%",
+  "carbs": 4.8,
+  "protein": 3.3,
+  "fat": 2,
+  "calories": 50
+ },
+ {
+  "name": "Milk, 1%",
+  "carbs": 5,
+  "protein": 3.4,
+  "fat": 1,
+  "calories": 42
+ },
+ {
+  "name": "Milk, skim",
+  "carbs": 4.9,
+  "protein": 3.4,
+  "fat": 0.2,
+  "calories": 35
+ },
+ {
+  "name": "Buttermilk",
+  "carbs": 4.8,
+  "protein": 3.3,
+  "fat": 1.1,
+  "calories": 40
+ },
+ {
+  "name": "Milk, goat",
+  "carbs": 4.5,
+  "protein": 3.6,
+  "fat": 4.1,
+  "calories": 69
+ },
+ {
+  "name": "Milk powder, whole",
+  "carbs": 38.4,
+  "protein": 26.3,
+  "fat": 26.7,
+  "calories": 496
+ },
+ {
+  "name": "Milk powder, nonfat",
+  "carbs": 52,
+  "protein": 36.2,
+  "fat": 0.8,
+  "calories": 362
+ },
+ {
+  "name": "Condensed milk, sweetened",
+  "carbs": 54.4,
+  "protein": 7.9,
+  "fat": 8.7,
+  "calories": 321
+ },
+ {
+  "name": "Evaporated milk",
+  "carbs": 10,
+  "protein": 6.8,
+  "fat": 7.6,
+  "calories": 134
+ },
+ {
+  "name": "Cream, heavy",
+  "carbs": 2.8,
+  "protein": 2.8,
+  "fat": 36.1,
+  "calories": 340
+ },
+ {
+  "name": "Cream, light",
+  "carbs": 3.7,
+  "protein": 3,
+  "fat": 19.1,
+  "calories": 195
+ },
+ {
+  "name": "Half and half",
+  "carbs": 4.3,
+  "protein": 3.1,
+  "fat": 11.5,
+  "calories": 131
+ },
+ {
+  "name": "Sour cream",
+  "carbs": 4.6,
+  "protein": 2.4,
+  "fat": 19.4,
+  "calories": 198
+ },
+ {
+  "name": "Yogurt, plain, whole milk",
+  "carbs": 4.7,
+  "protein": 3.5,
+  "fat": 3.3,
+  "calories": 61
+ },
+ {
+  "name": "Yogurt, plain, low fat",
+  "carbs": 7,
+  "protein": 5.3,
+  "fat": 1.6,
+  "calories": 63
+ },
+ {
+  "name": "Yogurt, Greek, plain",
+  "carbs": 3.6,
+  "protein": 10.2,
+  "fat": 0.4,
+  "calories": 59
+ },
+ {
+  "name": "Yogurt, vanilla",
+  "carbs": 13.8,
+  "protein": 4.9,
+  "fat": 1.3,
+  "calories": 85
+ },
+ {
+  "name": "Butter",
+  "carbs": 0.1,
+  "protein": 0.9,
+  "fat": 81.1,
+  "calories": 717
+ },
+ {
+  "name": "Ghee",
+  "carbs": 0,
+  "protein": 0,
+  "fat": 100,
+  "calories": 900
+ },
+ {
+  "name": "Margarine",
+  "carbs": 0.7,
+  "protein": 0.2,
+  "fat": 80.7,
+  "calories": 717
+ },
+ {
+  "name": "Cheese, cheddar",
+  "carbs": 3.4,
+  "protein": 22.9,
+  "fat": 33.3,
+  "calories": 403
+ },
+ {
+  "name": "Cheese, mozzarella",
+  "carbs": 2.4,
+  "protein": 22.2,
+  "fat": 22.1,
+  "calories": 299
+ },
+ {
+  "name": "Cheese, mozzarella, part skim",
+  "carbs": 2.8,
+  "protein": 24.3,
+  "fat": 15.9,
+  "calories": 254
+ },
+ {
+  "name": "Cheese, parmesan",
+  "carbs": 3.2,
+  "protein": 35.8,
+  "fat": 25,
+  "calories": 392
+ },
+ {
+  "name": "Cheese, swiss",
+  "carbs": 1.4,
+  "protein": 27,
+  "fat": 31,
+  "calories": 393
+ },
+ {
+  "name": "Cheese, feta",
+  "carbs": 3.9,
+  "protein": 14.2,
+  "fat": 21.5,
+  "calories": 265
+ },
+ {
+  "name": "Cheese, cream",
+  "carbs": 5.5,
+  "protein": 6.2,
+  "fat": 34.4,
+  "calories": 350
+ },
+ {
+  "name": "Cheese, cottage",
+  "carbs": 3.4,
+  "protein": 11.1,
+  "fat": 4.3,
+  "calories": 98
+ },
+ {
+  "name": "Cheese, cottage, low fat",
+  "carbs": 4.8,
+  "protein": 10.4,
+  "fat": 2.3,
+  "calories": 81
+ },
+ {
+  "name": "Cheese, ricotta",
+  "carbs": 7.3,
+  "protein": 7.5,
+  "fat": 10.2,
+  "calories": 150
+ },
+ {
+  "name": "Cheese, goat",
+  "carbs": 0,
+  "protein": 18.5,
+  "fat": 21.1,
+  "calories": 264
+ },
+ {
+  "name": "Cheese, brie",
+  "carbs": 0.5,
+  "protein": 20.8,
+  "fat": 27.7,
+  "calories": 334
+ },
+ {
+  "name": "Cheese, blue",
+  "carbs": 2.3,
+  "protein": 21.4,
+  "fat": 28.7,
+  "calories": 353
+ },
+ {
+  "name": "Cheese, gouda",
+  "carbs": 2.2,
+  "protein": 24.9,
+  "fat": 27.4,
+  "calories": 356
+ },
+ {
+  "name": "Cheese, provolone",
+  "carbs": 2.1,
+  "protein": 25.6,
+  "fat": 26.6,
+  "calories": 351
+ },
+ {
+  "name": "Cheese, American, processed",
+  "carbs": 3.7,
+  "protein": 18.1,
+  "fat": 31.8,
+  "calories": 371
+ },
+ {
+  "name": "Ice cream, vanilla",
+  "carbs": 23.6,
+  "protein": 3.5,
+  "fat": 11,
+  "calories": 207
+ },
+ {
+  "name": "Ice cream, chocolate",
+  "carbs": 28.2,
+  "protein": 3.8,
+  "fat": 11,
+  "calories": 216
+ },
+ {
+  "name": "Frozen yogurt",
+  "carbs": 21.6,
+  "protein": 3,
+  "fat": 3.6,
+  "calories": 127
+ },
+ {
+  "name": "Whipped cream",
+  "carbs": 12.5,
+  "protein": 3.2,
+  "fat": 22.2,
+  "calories": 257
+ },
+ {
+  "name": "Chicken breast, roasted",
+  "carbs": 0,
+  "protein": 31,
+  "fat": 3.6,
+  "calories": 165
+ },
+ {
+  "name": "Chicken breast with skin, roasted",
+  "carbs": 0,
+  "protein": 29.8,
+  "fat": 7.8,
+  "calories": 197
+ },
+ {
+  "name": "Chicken thigh, roasted",
+  "carbs": 0,
+  "protein": 24.8,
+  "fat": 8.2,
+  "calories": 179
+ },
+ {
+  "name": "Chicken wing, roasted",
+  "carbs": 0,
+  "protein": 23.8,
+  "fat": 16.9,
+  "calories": 254
+ },
+ {
+  "name": "Chicken, whole, roasted",
+  "carbs": 0,
+  "protein": 27.3,
+  "fat": 13.6,
+  "calories": 239
+ },
+ {
+  "name": "Chicken, ground, raw",
+  "carbs": 0,
+  "protein": 17.4,
+  "fat": 8.1,
+  "calories": 143
+ },
+ {
+  "name": "Chicken liver",
+  "carbs": 0.9,
+  "protein": 24.5,
+  "fat": 6.5,
+  "calories": 167
+ },
+ {
+  "name": "Chicken, fried",
+  "carbs": 9.4,
+  "protein": 22.5,
+  "fat": 17.4,
+  "calories": 289
+ },
+ {
+  "name": "Turkey breast, roasted",
+  "carbs": 0,
+  "protein": 28.7,
+  "fat": 7.4,
+  "calories": 189
+ },
+ {
+  "name": "Turkey, ground, cooked",
+  "carbs": 0,
+  "protein": 27.4,
+  "fat": 10.4,
+  "calories": 203
+ },
+ {
+  "name": "Turkey, ground, raw",
+  "carbs": 0,
+  "protein": 19.7,
+  "fat": 7.7,
+  "calories": 148
+ },
+ {
+  "name": "Turkey thigh, roasted",
+  "carbs": 0,
+  "protein": 27.7,
+  "fat": 6,
+  "calories": 165
+ },
+ {
+  "name": "Duck, roasted",
+  "carbs": 0,
+  "protein": 23.5,
+  "fat": 11.2,
+  "calories": 201
+ },
+ {
+  "name": "Beef, ground 80%, raw",
+  "carbs": 0,
+  "protein": 17.2,
+  "fat": 20,
+  "calories": 254
+ },
+ {
+  "name": "Beef, ground 90%, raw",
+  "carbs": 0,
+  "protein": 20,
+  "fat": 10,
+  "calories": 176
+ },
+ {
+  "name": "Beef, ground 80%, pan-broiled",
+  "carbs": 0,
+  "protein": 24,
+  "fat": 15.9,
+  "calories": 246
+ },
+ {
+  "name": "Beef, ground 90%, pan-broiled",
+  "carbs": 0,
+  "protein": 25.2,
+  "fat": 10.7,
+  "calories": 204
+ },
+ {
+  "name": "Beef steak, sirloin, grilled",
+  "carbs": 0,
+  "protein": 29.3,
+  "fat": 9.7,
+  "calories": 212
+ },
+ {
+  "name": "Beef steak, ribeye, grilled",
+  "carbs": 0,
+  "protein": 24.8,
+  "fat": 19,
+  "calories": 271
+ },
+ {
+  "name": "Beef steak, tenderloin, grilled",
+  "carbs": 0,
+  "protein": 26.5,
+  "fat": 17.1,
+  "calories": 267
+ },
+ {
+  "name": "Beef roast, chuck, braised",
+  "carbs": 0,
+  "protein": 28.9,
+  "fat": 19.2,
+  "calories": 297
+ },
+ {
+  "name": "Beef brisket, braised",
+  "carbs": 0,
+  "protein": 32.9,
+  "fat": 8,
+  "calories": 213
+ },
+ {
+  "name": "Beef liver, pan-fried",
+  "carbs": 5.2,
+  "protein": 26.5,
+  "fat": 4.7,
+  "calories": 175
+ },
+ {
+  "name": "Beef jerky",
+  "carbs": 2.8,
+  "protein": 31.1,
+  "fat": 1.9,
+  "calories": 153
+ },
+ {
+  "name": "Pork chop, broiled",
+  "carbs": 0,
+  "protein": 25.6,
+  "fat": 11.1,
+  "calories": 209
+ },
+ {
+  "name": "Pork loin, roasted",
+  "carbs": 0,
+  "protein": 27.1,
+  "fat": 14.6,
+  "calories": 248
+ },
+ {
+  "name": "Pork tenderloin, roasted",
+  "carbs": 0,
+  "protein": 26,
+  "fat": 4,
+  "calories": 147
+ },
+ {
+  "name": "Pork, ground, cooked",
+  "carbs": 1.4,
+  "protein": 22.8,
+  "fat": 32.9,
+  "calories": 393
+ },
+ {
+  "name": "Pork belly, raw",
+  "carbs": 0,
+  "protein": 9.3,
+  "fat": 53,
+  "calories": 518
+ },
+ {
+  "name": "Pork ribs, cooked",
+  "carbs": 0,
+  "protein": 23,
+  "fat": 21.5,
+  "calories": 292
+ },
+ {
+  "name": "Bacon, cooked",
+  "carbs": 1.4,
+  "protein": 35.7,
+  "fat": 43.3,
+  "calories": 548
+ },
+ {
+  "name": "Ham, sliced",
+  "carbs": 0.5,
+  "protein": 22,
+  "fat": 7.7,
+  "calories": 165
+ },
+ {
+  "name": "Hot dog",
+  "carbs": 2.7,
+  "protein": 11.7,
+  "fat": 29.4,
+  "calories": 322
+ },
+ {
+  "name": "Salami",
+  "carbs": 1.2,
+  "protein": 21.7,
+  "fat": 37,
+  "calories": 425
+ },
+ {
+  "name": "Lamb chop, grilled",
+  "carbs": 0,
+  "protein": 25.2,
+  "fat": 23.1,
+  "calories": 316
+ },
+ {
+  "name": "Lamb leg, roasted",
+  "carbs": 0,
+  "protein": 25.6,
+  "fat": 16.5,
+  "calories": 258
+ },
+ {
+  "name": "Lamb, ground, cooked",
+  "carbs": 0,
+  "protein": 24.8,
+  "fat": 19.6,
+  "calories": 283
+ },
+ {
+  "name": "Veal cutlet, cooked",
+  "carbs": 0,
+  "protein": 36.2,
+  "fat": 6.3,
+  "calories": 211
+ },
+ {
+  "name": "Venison, roasted",
+  "carbs": 0,
+  "protein": 30.2,
+  "fat": 3.2,
+  "calories": 158
+ },
+ {
+  "name": "Salmon, Atlantic, farmed, raw",
+  "carbs": 0,
+  "protein": 20.4,
+  "fat": 13.4,
+  "calories": 208
+ },
+ {
+  "name": "Salmon, Atlantic, farmed, cooked",
+  "carbs": 0,
+  "protein": 22.1,
+  "fat": 12.4,
+  "calories": 206
+ },
+ {
+  "name": "Salmon, canned",
+  "carbs": 0,
+  "protein": 19.7,
+  "fat": 5,
+  "calories": 129
+ },
+ {
+  "name": "Tuna, canned in water",
+  "carbs": 0,
+  "protein": 19.4,
+  "fat": 1,
+  "calories": 86
+ },
+ {
+  "name": "Tuna, canned in oil",
+  "carbs": 0,
+  "protein": 29.1,
+  "fat": 8.2,
+  "calories": 198
+ },
+ {
+  "name": "Tuna, fresh, raw",
+  "carbs": 0,
+  "protein": 24.4,
+  "fat": 0.5,
+  "calories": 109
+ },
+ {
+  "name": "Tuna, fresh, cooked",
+  "carbs": 0,
+  "protein": 29.9,
+  "fat": 6.3,
+  "calories": 184
+ },
+ {
+  "name": "Cod, raw",
+  "carbs": 0,
+  "protein": 17.8,
+  "fat": 0.7,
+  "calories": 82
+ },
+ {
+  "name": "Cod, cooked",
+  "carbs": 0,
+  "protein": 22.8,
+  "fat": 0.9,
+  "calories": 105
+ },
+ {
+  "name": "Haddock, cooked",
+  "carbs": 0,
+  "protein": 20,
+  "fat": 0.6,
+  "calories": 90
+ },
+ {
+  "name": "Tilapia, cooked",
+  "carbs": 0,
+  "protein": 26.2,
+  "fat": 2.7,
+  "calories": 128
+ },
+ {
+  "name": "Tilapia, raw",
+  "carbs": 0,
+  "protein": 20.1,
+  "fat": 1.7,
+  "calories": 96
+ },
+ {
+  "name": "Trout, rainbow, cooked",
+  "carbs": 0,
+  "protein": 23.8,
+  "fat": 7.4,
+  "calories": 168
+ },
+ {
+  "name": "Mackerel, cooked",
+  "carbs": 0,
+  "protein": 23.8,
+  "fat": 17.8,
+  "calories": 262
+ },
+ {
+  "name": "Sardines, canned in oil",
+  "carbs": 0,
+  "protein": 24.6,
+  "fat": 11.4,
+  "calories": 208
+ },
+ {
+  "name": "Herring, cooked",
+  "carbs": 0,
+  "protein": 23,
+  "fat": 11.6,
+  "calories": 203
+ },
+ {
+  "name": "Sea bass, cooked",
+  "carbs": 0,
+  "protein": 22.7,
+  "fat": 3,
+  "calories": 124
+ },
+ {
+  "name": "Catfish, cooked",
+  "carbs": 0,
+  "protein": 18.4,
+  "fat": 7.2,
+  "calories": 144
+ },
+ {
+  "name": "Halibut, cooked",
+  "carbs": 0,
+  "protein": 22.5,
+  "fat": 1.6,
+  "calories": 111
+ },
+ {
+  "name": "Swordfish, cooked",
+  "carbs": 0,
+  "protein": 23.4,
+  "fat": 7.9,
+  "calories": 172
+ },
+ {
+  "name": "Anchovies, canned",
+  "carbs": 0,
+  "protein": 28.9,
+  "fat": 9.7,
+  "calories": 210
+ },
+ {
+  "name": "Fish sticks",
+  "carbs": 21.7,
+  "protein": 11,
+  "fat": 16.2,
+  "calories": 277
+ },
+ {
+  "name": "Shrimp, cooked",
+  "carbs": 0.2,
+  "protein": 24,
+  "fat": 0.3,
+  "calories": 99
+ },
+ {
+  "name": "Shrimp, raw",
+  "carbs": 0,
+  "protein": 20.1,
+  "fat": 0.5,
+  "calories": 85
+ },
+ {
+  "name": "Crab, cooked",
+  "carbs": 0,
+  "protein": 17.9,
+  "fat": 0.7,
+  "calories": 83
+ },
+ {
+  "name": "Lobster, cooked",
+  "carbs": 0,
+  "protein": 19,
+  "fat": 0.9,
+  "calories": 89
+ },
+ {
+  "name": "Mussels, cooked",
+  "carbs": 7.4,
+  "protein": 23.8,
+  "fat": 4.5,
+  "calories": 172
+ },
+ {
+  "name": "Oysters, raw",
+  "carbs": 2.7,
+  "protein": 5.7,
+  "fat": 1.7,
+  "calories": 51
+ },
+ {
+  "name": "Clams, cooked",
+  "carbs": 5.1,
+  "protein": 25.6,
+  "fat": 2,
+  "calories": 148
+ },
+ {
+  "name": "Scallops, cooked",
+  "carbs": 5.4,
+  "protein": 20.5,
+  "fat": 0.8,
+  "calories": 111
+ },
+ {
+  "name": "Squid, raw",
+  "carbs": 3.1,
+  "protein": 15.6,
+  "fat": 1.4,
+  "calories": 92
+ },
+ {
+  "name": "Lentils, cooked",
+  "carbs": 20.1,
+  "protein": 9,
+  "fat": 0.4,
+  "calories": 116
+ },
+ {
+  "name": "Lentils, raw",
+  "carbs": 63.4,
+  "protein": 24.6,
+  "fat": 1.1,
+  "calories": 352
+ },
+ {
+  "name": "Lentils, red, raw",
+  "carbs": 63.1,
+  "protein": 23.9,
+  "fat": 2.2,
+  "calories": 358
+ },
+ {
+  "name": "Chickpeas, cooked",
+  "carbs": 27.4,
+  "protein": 8.9,
+  "fat": 2.6,
+  "calories": 164
+ },
+ {
+  "name": "Chickpeas, raw",
+  "carbs": 63,
+  "protein": 20.5,
+  "fat": 6,
+  "calories": 378
+ },
+ {
+  "name": "Chickpeas, canned",
+  "carbs": 22.5,
+  "protein": 7.1,
+  "fat": 2.8,
+  "calories": 139
+ },
+ {
+  "name": "Kidney beans, cooked",
+  "carbs": 22.8,
+  "protein": 8.7,
+  "fat": 0.5,
+  "calories": 127
+ },
+ {
+  "name": "Kidney beans, raw",
+  "carbs": 60,
+  "protein": 23.6,
+  "fat": 0.8,
+  "calories": 333
+ },
+ {
+  "name": "Black beans, cooked",
+  "carbs": 23.7,
+  "protein": 8.9,
+  "fat": 0.5,
+  "calories": 132
+ },
+ {
+  "name": "Pinto beans, cooked",
+  "carbs": 26.2,
+  "protein": 9,
+  "fat": 0.7,
+  "calories": 143
+ },
+ {
+  "name": "Navy beans, cooked",
+  "carbs": 26,
+  "protein": 8.2,
+  "fat": 0.6,
+  "calories": 140
+ },
+ {
+  "name": "White beans, cooked",
+  "carbs": 25.1,
+  "protein": 9.7,
+  "fat": 0.4,
+  "calories": 139
+ },
+ {
+  "name": "Lima beans, cooked",
+  "carbs": 20.9,
+  "protein": 7.8,
+  "fat": 0.4,
+  "calories": 115
+ },
+ {
+  "name": "Black-eyed peas, cooked",
+  "carbs": 20.8,
+  "protein": 7.7,
+  "fat": 0.5,
+  "calories": 116
+ },
+ {
+  "name": "Split peas, cooked",
+  "carbs": 21.1,
+  "protein": 8.3,
+  "fat": 0.4,
+  "calories": 118
+ },
+ {
+  "name": "Mung beans, cooked",
+  "carbs": 19.2,
+  "protein": 7,
+  "fat": 0.4,
+  "calories": 105
+ },
+ {
+  "name": "Mung beans, raw",
+  "carbs": 62.6,
+  "protein": 23.9,
+  "fat": 1.2,
+  "calories": 347
+ },
+ {
+  "name": "Pigeon peas, cooked",
+  "carbs": 23.2,
+  "protein": 6.8,
+  "fat": 0.4,
+  "calories": 121
+ },
+ {
+  "name": "Baked beans, canned",
+  "carbs": 21.1,
+  "protein": 4.8,
+  "fat": 0.4,
+  "calories": 94
+ },
+ {
+  "name": "Refried beans",
+  "carbs": 13.6,
+  "protein": 5,
+  "fat": 2,
+  "calories": 90
+ },
+ {
+  "name": "Edamame",
+  "carbs": 8.9,
+  "protein": 11.9,
+  "fat": 5.2,
+  "calories": 121
+ },
+ {
+  "name": "Soybeans, cooked",
+  "carbs": 8.4,
+  "protein": 18.2,
+  "fat": 9,
+  "calories": 172
+ },
+ {
+  "name": "Tofu, firm",
+  "carbs": 2.8,
+  "protein": 17.3,
+  "fat": 8.7,
+  "calories": 144
+ },
+ {
+  "name": "Tofu, soft",
+  "carbs": 1.9,
+  "protein": 8.1,
+  "fat": 4.8,
+  "calories": 76
+ },
+ {
+  "name": "Tempeh",
+  "carbs": 7.6,
+  "protein": 20.3,
+  "fat": 10.8,
+  "calories": 192
+ },
+ {
+  "name": "Soy milk",
+  "carbs": 3.5,
+  "protein": 2.9,
+  "fat": 2,
+  "calories": 45
+ },
+ {
+  "name": "Hummus",
+  "carbs": 15,
+  "protein": 7.8,
+  "fat": 17.8,
+  "calories": 237
+ },
+ {
+  "name": "Falafel",
+  "carbs": 31.8,
+  "protein": 13.3,
+  "fat": 17.8,
+  "calories": 333
+ },
+ {
+  "name": "Peanut butter",
+  "carbs": 22.3,
+  "protein": 22.2,
+  "fat": 51.4,
+  "calories": 598
+ },
+ {
+  "name": "Peanuts, roasted",
+  "carbs": 21.3,
+  "protein": 24.4,
+  "fat": 49.7,
+  "calories": 587
+ },
+ {
+  "name": "Almonds",
+  "carbs": 21.6,
+  "protein": 21.2,
+  "fat": 49.9,
+  "calories": 579
+ },
+ {
+  "name": "Almond butter",
+  "carbs": 18.8,
+  "protein": 21,
+  "fat": 55.5,
+  "calories": 614
+ },
+ {
+  "name": "Cashews",
+  "carbs": 30.2,
+  "protein": 18.2,
+  "fat": 43.8,
+  "calories": 553
+ },
+ {
+  "name": "Cashews, roasted",
+  "carbs": 32.7,
+  "protein": 15.3,
+  "fat": 46.4,
+  "calories": 574
+ },
+ {
+  "name": "Walnuts",
+  "carbs": 13.7,
+  "protein": 15.2,
+  "fat": 65.2,
+  "calories": 654
+ },
+ {
+  "name": "Pecans",
+  "carbs": 13.9,
+  "protein": 9.2,
+  "fat": 72,
+  "calories": 691
+ },
+ {
+  "name": "Pistachios",
+  "carbs": 27.2,
+  "protein": 20.2,
+  "fat": 45.3,
+  "calories": 560
+ },
+ {
+  "name": "Hazelnuts",
+  "carbs": 16.7,
+  "protein": 15,
+  "fat": 60.8,
+  "calories": 628
+ },
+ {
+  "name": "Macadamia nuts",
+  "carbs": 13.8,
+  "protein": 7.9,
+  "fat": 75.8,
+  "calories": 718
+ },
+ {
+  "name": "Brazil nuts",
+  "carbs": 11.7,
+  "protein": 14.3,
+  "fat": 67.1,
+  "calories": 659
+ },
+ {
+  "name": "Pine nuts",
+  "carbs": 13.1,
+  "protein": 13.7,
+  "fat": 68.4,
+  "calories": 673
+ },
+ {
+  "name": "Chestnuts, roasted",
+  "carbs": 53,
+  "protein": 3.2,
+  "fat": 2.2,
+  "calories": 245
+ },
+ {
+  "name": "Sunflower seeds",
+  "carbs": 20,
+  "protein": 20.8,
+  "fat": 51.5,
+  "calories": 584
+ },
+ {
+  "name": "Pumpkin seeds",
+  "carbs": 10.7,
+  "protein": 30.2,
+  "fat": 49,
+  "calories": 559
+ },
+ {
+  "name": "Sesame seeds",
+  "carbs": 23.4,
+  "protein": 17.7,
+  "fat": 49.7,
+  "calories": 573
+ },
+ {
+  "name": "Flaxseed",
+  "carbs": 28.9,
+  "protein": 18.3,
+  "fat": 42.2,
+  "calories": 534
+ },
+ {
+  "name": "Chia seeds",
+  "carbs": 42.1,
+  "protein": 16.5,
+  "fat": 30.7,
+  "calories": 486
+ },
+ {
+  "name": "Poppy seeds",
+  "carbs": 28.1,
+  "protein": 18,
+  "fat": 41.6,
+  "calories": 525
+ },
+ {
+  "name": "Tahini",
+  "carbs": 21.2,
+  "protein": 17,
+  "fat": 53.8,
+  "calories": 595
+ },
+ {
+  "name": "Trail mix",
+  "carbs": 44.9,
+  "protein": 13.8,
+  "fat": 29.4,
+  "calories": 462
+ },
+ {
+  "name": "Olive oil",
+  "carbs": 0,
+  "protein": 0,
+  "fat": 100,
+  "calories": 884
+ },
+ {
+  "name": "Canola oil",
+  "carbs": 0,
+  "protein": 0,
+  "fat": 100,
+  "calories": 884
+ },
+ {
+  "name": "Coconut oil",
+  "carbs": 0,
+  "protein": 0,
+  "fat": 99.1,
+  "calories": 892
+ },
+ {
+  "name": "Sunflower oil",
+  "carbs": 0,
+  "protein": 0,
+  "fat": 100,
+  "calories": 884
+ },
+ {
+  "name": "Sesame oil",
+  "carbs": 0,
+  "protein": 0,
+  "fat": 100,
+  "calories": 884
+ },
+ {
+  "name": "Vegetable oil",
+  "carbs": 0,
+  "protein": 0,
+  "fat": 100,
+  "calories": 884
+ },
+ {
+  "name": "Peanut oil",
+  "carbs": 0,
+  "protein": 0,
+  "fat": 100,
+  "calories": 884
+ },
+ {
+  "name": "Corn oil",
+  "carbs": 0,
+  "protein": 0,
+  "fat": 100,
+  "calories": 900
+ },
+ {
+  "name": "Mayonnaise",
+  "carbs": 0.6,
+  "protein": 1,
+  "fat": 74.8,
+  "calories": 680
+ },
+ {
+  "name": "Ranch dressing",
+  "carbs": 5.9,
+  "protein": 1.3,
+  "fat": 44.5,
+  "calories": 430
+ },
+ {
+  "name": "Italian dressing",
+  "carbs": 12.1,
+  "protein": 0.4,
+  "fat": 21.1,
+  "calories": 240
+ },
+ {
+  "name": "Vinaigrette",
+  "carbs": 2.5,
+  "protein": 0,
+  "fat": 50.1,
+  "calories": 449
+ },
+ {
+  "name": "Mustard",
+  "carbs": 5.8,
+  "protein": 3.7,
+  "fat": 3.3,
+  "calories": 60
+ },
+ {
+  "name": "Soy sauce",
+  "carbs": 4.9,
+  "protein": 8.1,
+  "fat": 0.6,
+  "calories": 53
+ },
+ {
+  "name": "Hot sauce",
+  "carbs": 19.2,
+  "protein": 1.9,
+  "fat": 0.9,
+  "calories": 93
+ },
+ {
+  "name": "Pasta sauce",
+  "carbs": 7.4,
+  "protein": 1.4,
+  "fat": 1.6,
+  "calories": 50
+ },
+ {
+  "name": "Salsa",
+  "carbs": 6.6,
+  "protein": 1.5,
+  "fat": 0.2,
+  "calories": 29
+ },
+ {
+  "name": "Pesto",
+  "carbs": 10.1,
+  "protein": 9.8,
+  "fat": 37.6,
+  "calories": 418
+ },
+ {
+  "name": "Vinegar",
+  "carbs": 0.9,
+  "protein": 0,
+  "fat": 0,
+  "calories": 21
+ },
+ {
+  "name": "Honey",
+  "carbs": 82.4,
+  "protein": 0.3,
+  "fat": 0,
+  "calories": 304
+ },
+ {
+  "name": "Sugar, white",
+  "carbs": 100,
+  "protein": 0,
+  "fat": 0,
+  "calories": 387
+ },
+ {
+  "name": "Sugar, brown",
+  "carbs": 98.1,
+  "protein": 0.1,
+  "fat": 0,
+  "calories": 380
+ },
+ {
+  "name": "Maple syrup",
+  "carbs": 67,
+  "protein": 0,
+  "fat": 0.1,
+  "calories": 260
+ },
+ {
+  "name": "Jam",
+  "carbs": 68.9,
+  "protein": 0.4,
+  "fat": 0.1,
+  "calories": 278
+ },
+ {
+  "name": "Molasses",
+  "carbs": 74.7,
+  "protein": 0,
+  "fat": 0.1,
+  "calories": 290
+ },
+ {
+  "name": "Chocolate, dark",
+  "carbs": 60,
+  "protein": 5.1,
+  "fat": 32.2,
+  "calories": 550
+ },
+ {
+  "name": "Chocolate, milk",
+  "carbs": 59.4,
+  "protein": 7.7,
+  "fat": 29.7,
+  "calories": 535
+ },
+ {
+  "name": "Cocoa powder",
+  "carbs": 57.9,
+  "protein": 19.6,
+  "fat": 13.7,
+  "calories": 228
+ },
+ {
+  "name": "Chocolate hazelnut spread",
+  "carbs": 62.4,
+  "protein": 5.4,
+  "fat": 29.7,
+  "calories": 539
+ },
+ {
+  "name": "Gelatin dessert",
+  "carbs": 14.2,
+  "protein": 1.2,
+  "fat": 0,
+  "calories": 60
+ },
+ {
+  "name": "Pudding, chocolate",
+  "carbs": 23,
+  "protein": 2.1,
+  "fat": 4.6,
+  "calories": 142
+ },
+ {
+  "name": "Coffee, brewed",
+  "carbs": 0,
+  "protein": 0.1,
+  "fat": 0,
+  "calories": 1
+ },
+ {
+  "name": "Tea, brewed",
+  "carbs": 0.3,
+  "protein": 0,
+  "fat": 0,
+  "calories": 1
+ },
+ {
+  "name": "Green tea, brewed",
+  "carbs": 0,
+  "protein": 0.2,
+  "fat": 0,
+  "calories": 1
+ },
+ {
+  "name": "Cola",
+  "carbs": 10.4,
+  "protein": 0,
+  "fat": 0.3,
+  "calories": 42
+ },
+ {
+  "name": "Lemon-lime soda",
+  "carbs": 10.4,
+  "protein": 0.1,
+  "fat": 0,
+  "calories": 41
+ },
+ {
+  "name": "Orange soda",
+  "carbs": 12.3,
+  "protein": 0,
+  "fat": 0,
+  "calories": 48
+ },
+ {
+  "name": "Diet cola",
+  "carbs": 10.6,
+  "protein": 0,
+  "fat": 0,
+  "calories": 41
+ },
+ {
+  "name": "Beer",
+  "carbs": 3.6,
+  "protein": 0.5,
+  "fat": 0,
+  "calories": 43
+ },
+ {
+  "name": "Beer, light",
+  "carbs": 1.6,
+  "protein": 0.2,
+  "fat": 0,
+  "calories": 29
+ },
+ {
+  "name": "Red wine",
+  "carbs": 2.6,
+  "protein": 0.1,
+  "fat": 0,
+  "calories": 85
+ },
+ {
+  "name": "White wine",
+  "carbs": 2.6,
+  "protein": 0.1,
+  "fat": 0,
+  "calories": 82
+ },
+ {
+  "name": "Vodka",
+  "carbs": 0,
+  "protein": 0,
+  "fat": 0,
+  "calories": 231
+ },
+ {
+  "name": "Whiskey",
+  "carbs": 0.1,
+  "protein": 0,
+  "fat": 0,
+  "calories": 250
+ },
+ {
+  "name": "Rum",
+  "carbs": 0,
+  "protein": 0,
+  "fat": 0,
+  "calories": 231
+ },
+ {
+  "name": "Almond milk, unsweetened",
+  "carbs": 1.3,
+  "protein": 0.4,
+  "fat": 1,
+  "calories": 15
+ },
+ {
+  "name": "Whey protein powder",
+  "carbs": 6.3,
+  "protein": 78.1,
+  "fat": 1.6,
+  "calories": 352
+ },
+ {
+  "name": "Pizza, cheese",
+  "carbs": 29,
+  "protein": 10.4,
+  "fat": 12.3,
+  "calories": 268
+ },
+ {
+  "name": "Pizza, pepperoni",
+  "carbs": 24.7,
+  "protein": 14.4,
+  "fat": 13.1,
+  "calories": 274
+ },
+ {
+  "name": "Hamburger, plain",
+  "carbs": 31.5,
+  "protein": 16.5,
+  "fat": 12,
+  "calories": 297
+ },
+ {
+  "name": "Cheeseburger",
+  "carbs": 28,
+  "protein": 16.5,
+  "fat": 14.7,
+  "calories": 308
+ },
+ {
+  "name": "Chicken nuggets",
+  "carbs": 16.2,
+  "protein": 14.4,
+  "fat": 15.4,
+  "calories": 261
+ },
+ {
+  "name": "Burrito, bean",
+  "carbs": 32.9,
+  "protein": 6.5,
+  "fat": 6.2,
+  "calories": 206
+ },
+ {
+  "name": "Taco, beef",
+  "carbs": 19.8,
+  "protein": 8.9,
+  "fat": 12.7,
+  "calories": 226
+ },
+ {
+  "name": "Chicken soup",
+  "carbs": 6.1,
+  "protein": 2.4,
+  "fat": 1.6,
+  "calories": 48
+ },
+ {
+  "name": "Tomato soup",
+  "carbs": 15.2,
+  "protein": 1.5,
+  "fat": 0.4,
+  "calories": 66
+ },
+ {
+  "name": "Lentil soup",
+  "carbs": 8.2,
+  "protein": 3.7,
+  "fat": 1.1,
+  "calories": 56
+ },
+ {
+  "name": "Mac and cheese",
+  "carbs": 11.5,
+  "protein": 3.4,
+  "fat": 2.5,
+  "calories": 82
+ },
+ {
+  "name": "Spring roll",
+  "carbs": 28.5,
+  "protein": 10.4,
+  "fat": 4.5,
+  "calories": 197
+ },
+ {
+  "name": "Tofu, fried",
+  "carbs": 8.9,
+  "protein": 18.8,
+  "fat": 20.2,
+  "calories": 270
+ },
+ {
+  "name": "Granola bar",
+  "carbs": 67.3,
+  "protein": 7.4,
+  "fat": 17.2,
+  "calories": 443
+ },
+ {
+  "name": "Marshmallow",
+  "carbs": 81.3,
+  "protein": 1.8,
+  "fat": 0.2,
+  "calories": 318
+ },
+ {
+  "name": "Jelly beans",
+  "carbs": 93.6,
+  "protein": 0,
+  "fat": 0.1,
+  "calories": 375
+ },
+ {
+  "name": "Chicken breast with skin, raw",
+  "carbs": 0,
+  "protein": 20.8,
+  "fat": 9.3,
+  "calories": 172
+ },
+ {
+  "name": "Chicken drumstick with skin, roasted",
+  "carbs": 0,
+  "protein": 23.4,
+  "fat": 10.2,
+  "calories": 191
+ },
+ {
+  "name": "Blueberry muffin",
+  "carbs": 53,
+  "protein": 4.5,
+  "fat": 16.1,
+  "calories": 375
+ },
+ {
+  "name": "Italian sausage, raw",
+  "carbs": 3,
+  "protein": 13.9,
+  "fat": 24.3,
+  "calories": 290
+ },
+ {
+  "name": "Vegetable broth",
+  "carbs": 0.9,
+  "protein": 0.2,
+  "fat": 0.1,
+  "calories": 5
+ }
+]
