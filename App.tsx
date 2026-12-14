@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { BackHandler, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadAppearance } from './src/data/appearance';
+import { Splash } from './src/components/Splash';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { AddScreen } from './src/screens/AddScreen';
 import { Dashboards } from './src/screens/Dashboards';
@@ -21,6 +22,7 @@ loadAppearance();
 export default function App() {
   const { day, today, setDay } = useDay();
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  const [splash, setSplash] = useState(true);
   const home = () => setScreen({ name: 'home' });
 
   useEffect(() => {
@@ -61,6 +63,7 @@ export default function App() {
           />
         )}
       </KeyboardAvoidingView>
+      {splash && <Splash onDone={() => setSplash(false)} />}
       <StatusBar style="auto" />
     </SafeAreaProvider>
   );
