@@ -1,5 +1,8 @@
 import Storage from 'expo-sqlite/kv-store';
-import { askPermission, cancelAll, scheduleDaily } from './notifications';
+import { reminderTimes } from '../logic/reminderTimes';
+import { dayKey } from '../logic/days';
+import { getLoggedDays } from './db';
+import { askPermission, cancelAll, scheduleAt } from './notifications';
 
 export type Reminder = { on: boolean; hour: number; minute: number };
 
@@ -19,9 +22,17 @@ function save(reminder: Reminder) {
   Storage.setItemSync(KEY, JSON.stringify(reminder));
 }
 
-async function schedule({ hour, minute }: Reminder) {
+const DAYS_AHEAD = 14;
+
+async function schedule({ hour, minute }: Reminder, now = new Date()) {
+  const loggedToday = (await getLoggedDays()).includes(dayKey(now));
   await cancelAll();
-  await scheduleDaily(hour, minute, TEXT);
+  await scheduleAt(reminderTimes({ now, hour, minute, loggedToday, count: DAYS_AHEAD }), TEXT);
+}
+
+export async function refreshReminder(now = new Date()) {
+  const reminder = loadReminder();
+  if (reminder.on) await schedule(reminder, now);
 }
 
 export async function switchReminderOn() {

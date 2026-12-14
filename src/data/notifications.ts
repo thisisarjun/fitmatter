@@ -10,7 +10,7 @@ export async function askPermission() {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
-export async function scheduleDaily(hour: number, minute: number, text: string) {
+export async function scheduleAt(times: Date[], text: string) {
   if (!channelReady) {
     await Notifications.setNotificationChannelAsync(CHANNEL, {
       name: 'Daily reminder',
@@ -18,10 +18,12 @@ export async function scheduleDaily(hour: number, minute: number, text: string) 
     });
     channelReady = true;
   }
-  await Notifications.scheduleNotificationAsync({
-    content: { body: text },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: CHANNEL },
-  });
+  for (const date of times) {
+    await Notifications.scheduleNotificationAsync({
+      content: { body: text },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL },
+    });
+  }
 }
 
 export async function cancelAll() {
